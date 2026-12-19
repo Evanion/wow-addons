@@ -23,6 +23,8 @@ local FILES = {
   "Core/Sources.lua",
   "Core/Loadouts.lua",
   "Core/GearScore.lua",
+  "Core/Damage.lua",
+  "Generated/Damage.lua",
   "Core/Settings.lua",
   "Core/Shopping.lua",
   "@UI",
@@ -470,10 +472,21 @@ describe("the game layer", function()
     assert.is_table(ns.Caps.Status(contexts[1].scale, contexts[1].gear, contexts[1].bonuses))
     assert.is_table(ns.State.ScaleRefs("DRUID"))
     assert.is_false(ns.State.Evaluate(1))
-    for _, tab in ipairs({ "bis", "compare", "scales", "guide", "settings" }) do
+    for _, tab in ipairs({ "bis", "compare", "damage", "scales", "guide", "settings" }) do
       ns.Window.tab = tab
       assert.same({}, ns.Layout.Validate(ns.Window.Tree()))
     end
+  end)
+
+  it("shows what the worn gear can do on the player's own class, and other classes' lines", function()
+    local W = ns.Window
+    W.tab = "damage"
+    local body = W.Tree().children[3].children
+    assert.same({}, ns.Layout.Validate(W.Tree()))
+    assert.equals("Your gear", body[2].children[2].props.cols[2][1])
+    W.damageClass = "MAGE"
+    body = W.Tree().children[3].children
+    assert.equals("Pre-raid", body[2].children[2].props.cols[2][1])
   end)
 
   it("draws the Guide", function()

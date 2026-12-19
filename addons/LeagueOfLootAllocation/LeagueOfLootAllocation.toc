@@ -56,6 +56,8 @@ Core\Lines.lua
 Core\Sources.lua
 Core\Loadouts.lua
 Core\GearScore.lua
+Core\Damage.lua
+Generated\Damage.lua
 Core\Settings.lua
 Core\Shopping.lua
 Core\Loot\Codec.lua
@@ -74,9 +76,11 @@ Core\UI\Layout.lua
 Core\UI\Widgets.lua
 Core\UI\Parts\Items.lua
 Core\UI\Parts\Table.lua
+Core\UI\Parts\Chart.lua
 Core\UI\Parts\Loot.lua
 Core\UI\Screens\Bis.lua
 Core\UI\Screens\Compare.lua
+Core\UI\Screens\Damage.lua
 Core\UI\Screens\Scales.lua
 Core\UI\Screens\NoData.lua
 Core\UI\Screens\Settings.lua

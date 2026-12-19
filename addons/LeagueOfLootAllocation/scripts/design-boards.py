@@ -4,6 +4,7 @@ board draws the window the same way. The look is AME's (Core/UI/Tokens.lua there
 is green. Run: python scripts/design-boards.py"""
 import json
 import os
+import re
 import sys
 
 import roll_cards
@@ -147,7 +148,7 @@ def item(name, quality, size=16, gap=6):
     )
 
 
-TABS = ("Best in slot", "Compare", "Scales", "Guide", "Settings")
+TABS = ("Best in slot", "Compare", "Damage", "Scales", "Guide", "Settings")
 
 
 def tabs(active):
@@ -1215,6 +1216,119 @@ BOARDS["Scales.dc.html"] = (
     W,
     DOLL_H,
     window("Scales", SCALES, STATUS_L, STATUS_R, h=DOLL_H),
+)
+
+# Damage as gear improves (the Damage tab): a line per build of the class, over GearScore; the numbers are the game's
+# own (Generated/Damage.lua, scripts/generate.sh). GearScore leaves enchants and stats out, so the player's dot on each
+# build stands at the damage their gear's score under that build's scale points to, enchants counted: on the line for
+# a set as good as LOLA's at that GearScore, under it for less. Colours by the build's place in the list, checked for
+# colour blindness on PANEL; the list beside the chart names each line and gives its numbers.
+SERIES = ("#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b")
+
+
+def damage_curves():
+    """{ class: [{ name, points: [(GearScore, score, dps at 180 s, dps at 300 s)] }] } from the generated file"""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Generated", "Damage.lua")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    out = {}
+    for m in re.finditer(r"^  ([A-Z]+) = \{$|\{ name = \"([^\"]+)\"|^      \{ ([\d., ]+?),? \},$", text, re.M):
+        if m[1]:
+            builds = out[m[1]] = []
+        elif m[2]:
+            builds.append({"name": m[2], "points": []})
+        else:
+            builds[-1]["points"].append(tuple(float(v) for v in m[3].split(",")))
+    return out
+
+
+CURVES = damage_curves()
+# an example player's gear: how far along each build's scores it is, from its first step to its last
+EXAMPLE = {"gearScore": 753, "along": (0.43, 0.43, 0.43, 0.42, 0.36)}
+
+
+def damage_at(points, score, col=2):
+    """The damage a score points to: a straight line between two steps of gear; past either end, the end's number."""
+    if score <= points[0][1]:
+        return points[0][col]
+    for a, b in zip(points, points[1:]):
+        if score <= b[1]:
+            return a[col] + (b[col] - a[col]) * (score - a[1]) / (b[1] - a[1])
+    return points[-1][col]
+
+
+def damage_chart(builds, mine, gear_score, w, h):
+    left, right, top, bottom = 16, 46, 24, 22
+    vals = [p[2] for b in builds for p in b["points"]]
+    steps = [p[0] for b in builds for p in b["points"]]
+    x0, x1 = (min(steps) - 1) // 50 * 50, -(-(max(steps) + 1) // 50) * 50
+    y0, y1 = min(vals) // 100 * 100, -(-max(vals) // 100) * 100
+
+    def sx(v):
+        return left + (v - x0) / (x1 - x0) * (w - left - right)
+
+    def sy(v):
+        return h - bottom - (v - y0) / (y1 - y0) * (h - top - bottom)
+
+    out = [f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" style="display: block; font-size: 11px">']
+    for v in range(int(y0), int(y1) + 1, 100):
+        out.append(f'<line x1="{left}" x2="{w - right}" y1="{sy(v):.1f}" y2="{sy(v):.1f}" stroke="{LINE}"/>')
+        out.append(f'<text x="{w - right + 6}" y="{sy(v) + 4:.1f}" fill="{DIM}">{v}</text>')
+    for v in range(int(-(-x0 // 100) * 100), int(x1) + 1, 100):
+        out.append(f'<text x="{sx(v):.1f}" y="{h - 6}" fill="{DIM}" text-anchor="middle">{v}</text>')
+    x = sx(gear_score)
+    out.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{top}" y2="{h - bottom}" stroke="{HEADING}" stroke-width="1"/>')
+    out.append(f'<text x="{x:.1f}" y="{top - 8}" fill="{HEADING}" text-anchor="middle">You, {gear_score}</text>')
+    for b, color in zip(builds, SERIES):
+        pts = " ".join(f"{sx(p[0]):.1f},{sy(p[2]):.1f}" for p in b["points"])
+        out.append(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="2"/>')
+    for b, color in zip(builds, SERIES):
+        cy = sy(damage_at(b["points"], mine[b["name"]]))
+        out.append(f'<circle cx="{x:.1f}" cy="{cy:.1f}" r="5" fill="{color}" stroke="{PANEL}" stroke-width="2"/>')
+    return "".join(out) + "</svg>"
+
+
+def damage_tab(title, builds, example):
+    first_last = [(b["points"][0][1], b["points"][-1][1]) for b in builds]
+    mine = {b["name"]: lo + (hi - lo) * t for b, (lo, hi), t in zip(builds, first_last, example["along"])}
+    here = {b["name"]: damage_at(b["points"], mine[b["name"]]) for b in builds}
+    best = max(here, key=here.get)
+    rows = []
+    for b, color in zip(builds, SERIES):
+        rows.append(
+            f'<div style="height: 26px; {COLS}; border-top: 1px solid {LINE_SOFT}">'
+            + cell(0, f'<span style="color: {color}; margin-right: 4px">●</span>{b["name"]}', TEXT, grow=True)
+            + cell(58, f"{here[b['name']]:.0f}", HEADING if b["name"] == best else TEXT, "right")
+            + cell(58, f"{b['points'][-1][2]:.0f}", SOFT, "right")
+            + "</div>"
+        )
+    return (
+        '<div style="display: flex; gap: 8px; align-items: center; height: 24px; flex: none">'
+        f'<span style="flex: 1; font-weight: 600; color: {HEADING}">Damage per second as gear improves</span>'
+        + dropdown(title, 130)
+        + segmented(("3 minutes", "5 minutes"), "3 minutes")
+        + "</div>"
+        + '<div style="flex: none; display: flex; gap: 10px; height: 400px">'
+        + f'<div style="width: 530px; flex: none; box-sizing: border-box; padding: 4px; background: {PANEL}; '
+        f'border: 1px solid {LINE}">' + damage_chart(builds, mine, example["gearScore"], 520, 372)
+        + f'<div style="font-size: 11px; color: {DIM}; text-align: center">GearScore</div></div>'
+        + '<div style="flex: 1; min-width: 0">'
+        + table(cell(0, "Build", DIM, grow=True) + cell(58, "Your gear", DIM, "right") + cell(58, "Raid BiS", DIM, "right"),
+                rows)
+        + "</div></div>"
+        + f'<div style="flex: none; color: {SOFT}; line-height: 16px">A dot is the gear you wear under that build\'s '
+        "scale, enchants counted. Under its line: enchants are missing, or the stats suit another build better.</div>"
+        + f'<div style="flex: none; font-size: 11px; line-height: 15px; color: {DIM}">Simulated with WoWSims Forever '
+        "(wowsims.com/forever): one raid boss, full raid buffs, the best set LOLA finds at each step. What the gear can "
+        "do, not your own damage.</div>"
+    )
+
+
+BOARDS["Damage.dc.html"] = (
+    "Damage as gear improves: a line per build of the class (G16)",
+    W,
+    DOLL_H,
+    window("Damage", damage_tab("Hunter", CURVES["HUNTER"], EXAMPLE), STATUS_L, STATUS_R, h=DOLL_H),
 )
 
 PAWN = '( Pawn: v1: "Bear": Class=Druid, Stamina=1, Armor=0.12, Agility=0.6, DefenseRating=1.4, Dodge=0.9 )'
@@ -2528,7 +2642,7 @@ ROWS = [
     ["Main.dc.html", "Slot.dc.html", "Enchant.dc.html", "Loadouts.dc.html", "Rename.dc.html", "NoData.dc.html"],
     ["Caps.dc.html", "CharCaps.dc.html"],
     ["Tooltip.dc.html", "Bags.dc.html", "Options.dc.html"],
-    ["Compare.dc.html", "Sets.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
+    ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
     ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "Awards.dc.html", "RaidChat.dc.html"],

@@ -123,6 +123,21 @@ Guide.SECTIONS = {
     },
   },
   {
+    "Damage as gear improves",
+    {
+      "The Damage tab shows what each damage build of a class can do at five steps of gear, from dungeon blues to "
+        .. "Raid BiS, in a 3 or a 5 minute fight.",
+      "The numbers are simulated with WoWSims Forever (wowsims.com/forever): one raid boss, full raid buffs, and the "
+        .. "best set LOLA finds at each step. They are what the gear can do, not your own damage.",
+      "On your own class, a dot on each line is the gear you wear:",
+      "- Its place to the right is your GearScore, which comes from item level and quality only.",
+      "- Its height is your gear's score under that build's scale, enchants counted. Under the line, enchants are "
+        .. "missing or the stats suit another build better.",
+      "- A number with < before it: your gear scores less than the first step.",
+      "Healers, tanks and Frost Mages have no line yet.",
+    },
+  },
+  {
     "For a real answer",
     {
       "Compare, then Copy for WoWSims, and paste it in WoWSims' JSON import to sim both sets.",

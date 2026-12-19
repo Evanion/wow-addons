@@ -91,6 +91,7 @@ and where each item drops) on WoW Forever (Interface 16001). Research notes: `do
 | G8 | read how it works | a Guide: scales and Pawn import, how sets and procs are valued and what is not, where the data comes from |
 | G9 | see what changes before I equip an item | a comparison view (from the tooltip or the BiS window) shows the new item against what it would replace: each stat up or down, the score change, a set bonus it completes or breaks, procs and on-use effects marked "estimated"; both rings and both trinkets offered, a two-hander weighed against main hand + off hand |
 | G10 | get a real sim of the change | a button copies my gear, with the new item swapped in, as a WoWSims import string to paste on the WoWSims site, which sims both setups. LOLA runs no combat sim itself |
+| G16 | see what better gear is worth to my class | the Damage tab draws a line per damage build over GearScore: what WoWSims Forever makes of the best sets LOLA finds at five steps of gear, in 3 and 5 minute fights. On my own class, a dot on each build is the gear I wear, enchants counted, and the best build for it stands out. Healers, tanks and Frost Mages have no line yet |
 
 Not planned: a combat sim inside the addon. It would need a rotation and formulas per class and spec (Forever
 reworked every class's talents), would go stale with each balance patch, and cannot run long in game; WoWSims

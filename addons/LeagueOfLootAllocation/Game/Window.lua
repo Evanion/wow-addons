@@ -15,6 +15,7 @@ Window.triedEnchant = {} -- slot -> { item, e }: an enchant picked from a slot's
 local TABS = {
   { id = "bis", label = "Best in slot" },
   { id = "compare", label = "Compare" },
+  { id = "damage", label = "Damage" },
   { id = "scales", label = "Scales" },
   { id = "guide", label = "Guide" },
   { id = "settings", label = "Settings" },
@@ -579,7 +580,38 @@ local function placeholder(text) -- a tab with nothing to show yet: why
   }
 end
 
-local NEEDS_DATA = { bis = true, compare = true, scales = true }
+-- damageState() -> the Damage tab: the class picked, or the player's; what the player wears, scored under the default
+-- scale of each build of their own class
+local function damageState()
+  local who = ns.State.Character()
+  local class = Window.damageClass or who.class
+  if not ns.Damage.CURVES[class] then
+    class = "MAGE"
+  end
+  local names = LOCALIZED_CLASS_NAMES_MALE or {}
+  local s = { class = class, className = names[class] or class, classes = {}, length = Window.damageLength or "180" }
+  s.builds = ns.Damage.CURVES[class]
+  for key in pairs(ns.Damage.CURVES) do
+    s.classes[#s.classes + 1] = { key = key, label = names[key] or key }
+  end
+  table.sort(s.classes, function(a, b)
+    return a.label < b.label
+  end)
+  if class == who.class then
+    local gear, worn, bonuses = ns.State.Worn(), {}, ns.Gear.Bonuses(LOLA_Data)
+    for slot, it in pairs(gear) do
+      worn[slot] = it.link and tonumber(it.link:match("item:%d+:(%d+)")) or nil
+    end
+    s.me = { gearScore = ns.GearScoreLive.Entry("player").score, scores = {} }
+    for _, b in ipairs(s.builds) do
+      local scale = ns.State.Scale(ns.Damage.Ref(b, LOLA_Data.scales))
+      s.me.scores[b.name] = ns.Damage.Score(scale, gear, worn, LOLA_Data.enchants, bonuses)
+    end
+  end
+  return s
+end
+
+local NEEDS_DATA = { bis = true, compare = true, damage = true, scales = true }
 
 function Window.Tree()
   local body, left, right
@@ -600,6 +632,8 @@ function Window.Tree()
     else
       body = placeholder("LOLA has no scale for your spec: pick one on the Scales tab")
     end
+  elseif Window.tab == "damage" then
+    body = ns.DamageTab.Tree(damageState())
   elseif Window.tab == "scales" then
     local sc = scalesState()
     body, left = ns.ScalesTab.Tree(sc), sc.left
@@ -764,6 +798,16 @@ end
 function handlers.tab(id)
   Window.notice = nil
   Window.tab, Window.exported, Window.import, Window.exportScale = id, false, nil, false
+  Window:Refresh()
+end
+
+function handlers.damageClass(p)
+  Window.damageClass = p.key
+  Window:Refresh()
+end
+
+function handlers.damageLength(p)
+  Window.damageLength = p.key
   Window:Refresh()
 end
 

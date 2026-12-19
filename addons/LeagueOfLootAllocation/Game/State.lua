@@ -412,7 +412,8 @@ end
 
 local SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 
-local function worn()
+-- Worn() -> { [slot] = item }: what the player wears
+function State.Worn()
   local gear = {}
   for _, slot in ipairs(SLOTS) do
     local id = GetInventoryItemID("player", slot)
@@ -467,7 +468,7 @@ function State.Contexts()
     return contexts
   end
   local who = State.Character()
-  local wornGear = worn()
+  local wornGear = State.Worn()
   contexts = {}
   LOLA_DB.setSpecs = LOLA_DB.setSpecs or {}
   for _, setId in ipairs(C_EquipmentSet.GetEquipmentSetIDs() or {}) do
