@@ -152,14 +152,15 @@ local function sources(known, race)
   end)
   local r = race and Talents.RACES[race]
   if r then
-    out[#out + 1] = { name = r.name, rank = 1, effects = r.effects }
+    out[#out + 1] = { name = r.name, rank = 1, effects = r.effects, race = true }
   end
   return out
 end
 
 -- Adds(scale, known, race) -> { { kind = "add" | "mult" | "cap", stat, add, why } }. Additions (Bloom, a stat that
 -- adds another) come first, on the scale's own weights; then the bonuses to a stat's total, which multiply what the
--- stat is then worth, additions included; then caps.
+-- stat is then worth, additions included; then caps. A measured scale (scale.measured: WoWSims' weights, from a
+-- character with talents) has the talents' additions and bonuses in it already: only the race's and caps apply.
 function Talents.Adds(scale, known, race)
   local w, spec, out = scale.weights or {}, scale.specId, {}
   local now = {}
@@ -172,7 +173,7 @@ function Talents.Adds(scale, known, race)
       now[entry.stat] = (now[entry.stat] or 0) + entry.add
     end
   end
-  if known and known[Talents.BLOOM] and (w.healing or 0) > 0 then
+  if not scale.measured and known and known[Talents.BLOOM] and (w.healing or 0) > 0 then
     -- a Bloom heals for your spirit: a point of spirit is that many HPS, worth what that much healing power is
     add({
       kind = "add",
@@ -184,7 +185,7 @@ function Talents.Adds(scale, known, race)
   local list = sources(known, race)
   for _, src in ipairs(list) do
     for _, e in ipairs(src.effects) do
-      if e.convert and applies(e, spec) then
+      if e.convert and applies(e, spec) and (src.race or not scale.measured) then
         for _, to in ipairs(e.to) do
           if (w[to] or 0) > 0 then
             add({ kind = "add", stat = e.convert, add = value(e, src.rank) * w[to], why = src.name })
@@ -197,7 +198,7 @@ function Talents.Adds(scale, known, race)
   local caps = ns.Scales.Caps(scale) or {}
   for _, src in ipairs(list) do
     for _, e in ipairs(src.effects) do
-      if e.mult and applies(e, spec) and (now[e.mult] or 0) > 0 then
+      if e.mult and applies(e, spec) and (now[e.mult] or 0) > 0 and (src.race or not scale.measured) then
         add({ kind = "mult", stat = e.mult, add = value(e, src.rank), why = src.name })
       elseif e.cap and applies(e, spec) and caps[e.cap] then
         add({ kind = "cap", stat = e.cap, add = value(e, src.rank), why = src.name })
@@ -240,11 +241,11 @@ function Talents.Apply(scale, known, race)
   return copy
 end
 
--- Text(adds, who, label, mark) -> "Your Secondary talents and race: Spirit +0.76 (Bloom, …), …" or nil; label(stat)
--- names a stat, mark(text) colours each change (optional)
-function Talents.Text(adds, who, label, mark)
+-- Text(adds, who, label, mark, measured) -> "Your Secondary talents and race: Spirit +0.76 (Bloom, …), …" or nil;
+-- label(stat) names a stat, mark(text) colours each change (optional), measured = scale.measured
+function Talents.Text(adds, who, label, mark, measured)
   if not adds or #adds == 0 then
-    return nil
+    return measured and "The weights above already count talents, as WoWSims measured them." or nil
   end
   local parts = {}
   for _, a in ipairs(adds) do
@@ -258,5 +259,10 @@ function Talents.Text(adds, who, label, mark)
     end
     parts[#parts + 1] = (mark and mark(change) or change) .. " (" .. a.why .. ")"
   end
-  return ("Your %s talents and race: %s. The weights above are without them."):format(who, table.concat(parts, ", "))
+  return ("Your %s talents and race: %s. %s"):format(
+    who,
+    table.concat(parts, ", "),
+    measured and "The weights above already count your other talents, as WoWSims measured them."
+      or "The weights above are without them."
+  )
 end

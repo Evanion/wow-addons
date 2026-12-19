@@ -51,10 +51,12 @@ end
 table.sort(specIds)
 for _, spec in ipairs(specIds) do
   for tree = 0, 3 do
-    local ref = ns.Scales.DefaultRef(spec, tree > 0 and tree or nil, LOLA_Data.scales)
-    if ref and not seen[ref] then
-      seen[ref] = true
-      refs[#refs + 1] = { spec = spec, ref = ref }
+    for _, build in ipairs({ false, "ranged", "weave" }) do -- Scales.Build
+      local ref = ns.Scales.DefaultRef(spec, tree > 0 and tree or nil, LOLA_Data.scales, build)
+      if ref and not seen[ref] then
+        seen[ref] = true
+        refs[#refs + 1] = { spec = spec, ref = ref }
+      end
     end
   end
 end
@@ -100,17 +102,17 @@ local _, ns = ...
 local LootScales = {}
 ns.LootScales = LootScales
 
-LootScales.VERSION = 4 -- raised with every change, and carried in every loot report
+LootScales.VERSION = 5 -- raised with every change, and carried in every loot report
 
 LootScales.SCALES = {
 ]] .. table.concat(lines, "\n") .. [[
 
 }
 
--- For(spec, tree, data) -> the loot scale for a character of that spec whose talents are mostly in that tree (nil when
--- not known), a fresh copy; or nil. data = LOLA_Data (its scales)
-function LootScales.For(spec, tree, data)
-  local ref = ns.Scales.DefaultRef(spec, tree, data and data.scales)
+-- For(spec, tree, data, build) -> the loot scale for a character of that spec whose talents are mostly in that tree
+-- (nil when not known), of that build (Scales.Build), a fresh copy; or nil. data = LOLA_Data (its scales)
+function LootScales.For(spec, tree, data, build)
+  local ref = ns.Scales.DefaultRef(spec, tree, data and data.scales, build)
   local row = ref and LootScales.SCALES[ref]
   if not row then
     return nil

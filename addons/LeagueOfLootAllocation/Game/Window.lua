@@ -488,7 +488,7 @@ local function scalesState()
       local adds = ns.Talents.Adds(s.scale, ns.State.Known(group), ns.State.Race())
       s.talents = ns.Talents.Text(adds, group == 1 and "Primary" or "Secondary", ns.ScalesTab.Label, function(part)
         return ns.Kit.Color("text", part)
-      end)
+      end, s.scale.measured)
     end
   end
   s.suggest = Window.Suggestions(who, s.users, byRef)
@@ -681,9 +681,9 @@ function Window.Suggestions(who, users, byRef)
     if u.group then
       u.treeName = ns.Specs.TreeName(who.class, u.tree)
       add(ns.Suggest.Spec(u, ns.Specs.Name))
-      local want = u.spec and ns.Scales.DefaultRef(u.spec, u.tree, LOLA_Data and LOLA_Data.scales)
+      local want = u.spec and ns.Scales.DefaultRef(u.spec, u.tree, LOLA_Data and LOLA_Data.scales, u.build)
       local p, w = u.pickedScale and byRef[u.pickedScale], want and byRef[want]
-      add(ns.Suggest.Tree(u, want, w and w.name, p and p.name, p and p.spec, ns.Scales.BY_TREE[u.spec]))
+      add(ns.Suggest.Tree(u, want, w and w.name, p and p.name, p and p.spec, ns.Scales.OtherTrees(u.spec, u.tree)))
     end
   end
   local names = {}

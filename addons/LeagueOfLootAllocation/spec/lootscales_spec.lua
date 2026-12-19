@@ -42,9 +42,9 @@ describe("LootScales", function()
       return a.id < b.id
     end)
     local bonuses = ns.Gear.Bonuses(D)
-    for _, c in ipairs({ { 4 }, { 6, 2 }, { 11, 2 }, { 16 } }) do
+    for _, c in ipairs({ { 4 }, { 6, 2 }, { 11, 2 }, { 16 }, { 5, 3, "weave" } }) do
       local spec = c[1]
-      local scale = ns.LootScales.For(spec, c[2], D)
+      local scale = ns.LootScales.For(spec, c[2], D, c[3])
       local opts = {
         class = ns.Scales.SPECS[spec].class,
         level = 60,
@@ -67,6 +67,8 @@ describe("LootScales", function()
     assert.equals("preset:6:fire", ns.LootScales.For(6, 2, D).ref)
     assert.equals("wowsims:priest/healer/Disc Raid Healing", ns.LootScales.For(18, 1, D).ref)
     assert.equals("wowsims:hunter/dps/Melee", ns.LootScales.For(5, 3, D).ref)
+    assert.equals("wowsims:hunter/dps/Weave", ns.LootScales.For(5, 3, D, "weave").ref)
+    assert.equals("wowsims:hunter/dps/Turret", ns.LootScales.For(5, 3, D, "ranged").ref)
   end)
 
   it("leaves the spec's own default scale as it is", function()
