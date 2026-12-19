@@ -66,7 +66,7 @@ function ScalesTab.Rows(scale, own)
   if own then
     local rest = {}
     for stat in pairs(ns.Stats.KNOWN) do
-      if not seen[stat] and stat ~= "weaponSpeed" then
+      if not seen[stat] then
         rest[#rest + 1] = { stat = stat, label = ScalesTab.Label(stat), weight = 0 }
       end
     end
