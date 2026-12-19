@@ -58,6 +58,9 @@ Guide.SECTIONS = {
         .. "Low effort (quests, dungeons, vendors, crafting). WoWSims' loadouts are listed too.",
       "Only items you can use at your level, or could after training a weapon skill. Bind-on-pickup crafts "
         .. "only with the profession.",
+      "Weapons your talents fight with: daggers with Mutilate; one in each hand with a warrior's Dual Wield "
+        .. "Specialization or a hunter's Predator's Edge, unless the scale leaves the off hand out. No throwing "
+        .. "weapons for hunters.",
       "Only your faction's items, quests and vendors. Unique-Equipped limits hold: one Watchers' signet, "
         .. "two crafted tier 1 pieces.",
       "Each slot of LOLA's loadouts gets the enchant whose stats score best on its item. Enchants that "

@@ -39,7 +39,9 @@ end
 Lines.UP_MARK = "|A:bags-greenarrow:12:12|a"
 
 local function change(row)
-  if row.needsMain then
+  if row.misfit then
+    return row.misfit, Lines.COLOR.dim
+  elseif row.needsMain then
     return "needs a main hand", Lines.COLOR.dim
   elseif row.delta > 0.05 then
     local text = Lines.UP_MARK .. " +" .. number(row.delta)
@@ -104,7 +106,13 @@ function Lines.Build(item, rows, opts)
       add(out, ("With your %s in the main hand"):format(opts.linkOf(row.with)), nil, Lines.COLOR.dim)
     end
     local main = row.replaced[16]
-    if row.slot == 16 and item.equipLoc ~= "INVTYPE_2HWEAPON" and main and main.equipLoc == "INVTYPE_2HWEAPON" then
+    if
+      not row.misfit
+      and row.slot == 16
+      and item.equipLoc ~= "INVTYPE_2HWEAPON"
+      and main
+      and main.equipLoc == "INVTYPE_2HWEAPON"
+    then
       add(out, "With an empty off hand", nil, Lines.COLOR.dim)
     end
   end
