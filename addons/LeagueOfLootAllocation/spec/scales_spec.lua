@@ -73,24 +73,37 @@ describe("Scales", function()
 
   it("gives each Survival build its own scale, by talents and weapons", function()
     local S = ns.Scales
-    local data =
-      { ["hunter/dps/Turret"] = { spec = 5 }, ["hunter/dps/Melee"] = { spec = 5 }, ["hunter/dps/Weave"] = { spec = 5 } }
     local function ref(known, offHand, tree)
       tree = tree or 3
-      return S.DefaultRef(5, tree, data, S.Build(5, tree, known, offHand))
+      return S.DefaultRef(5, tree, {}, S.Build(5, tree, known, offHand))
     end
     local edge, shots = S.PREDATORS_EDGE, S.MORTAL_SHOTS
-    assert.equals("wowsims:hunter/dps/Turret", ref({ [shots] = 3 }))
-    assert.equals("wowsims:hunter/dps/Weave", ref({ [edge] = 5, [shots] = 4 }))
-    assert.equals("wowsims:hunter/dps/Melee", ref({ [edge] = 5, [shots] = 4 }, true)) -- two weapons
-    assert.equals("wowsims:hunter/dps/Melee", ref({ [edge] = 5 }))
-    assert.equals("wowsims:hunter/dps/Melee", ref({})) -- talents not read
-    assert.equals("wowsims:hunter/dps/Turret", ref({ [edge] = 5, [shots] = 4 }, nil, 2)) -- Marksmanship
-    data["hunter/dps/Weave"] = nil -- LOLA Data without it
-    assert.equals("wowsims:hunter/dps/Melee", ref({ [edge] = 5, [shots] = 4 }))
-    assert.same({ "wowsims:hunter/dps/Melee" }, S.OtherTrees(5, 1))
+    assert.equals("preset:5:ranged", ref({ [shots] = 3 }))
+    assert.equals("preset:5:weave", ref({ [edge] = 5, [shots] = 4 }))
+    assert.equals("preset:5:melee", ref({ [edge] = 5, [shots] = 4 }, true)) -- two weapons
+    assert.equals("preset:5:melee", ref({ [edge] = 5 }))
+    assert.equals("preset:5:melee", ref({})) -- talents not read
+    assert.equals("preset:5:ranged", ref({ [edge] = 5, [shots] = 4 }, nil, 2)) -- Marksmanship
+    assert.same({ "preset:5:melee" }, S.OtherTrees(5, 1))
     assert.same({}, S.OtherTrees(5, 3)) -- each is a Survival build's
     assert.same({ "preset:6:arcane", "preset:6:frost" }, S.OtherTrees(6, 2))
+  end)
+
+  it("gives each melee and Warlock tree LOLA's measured scale, read in full", function()
+    local S = ns.Scales
+    local combat = S.Default((S.DefaultRef(11, 2, {}):gsub("^preset:", "")))
+    assert.equals(8, combat.weights.mainHandDps)
+    assert.equals(3.55, combat.weights.offHandDps)
+    assert.equals(140, combat.weights.weaponSpeed)
+    assert.near(17.8 / 14, combat.weights.crit, 1e-9)
+    assert.equals("preset:11:subtlety", S.DefaultRef(11, nil, {}))
+    assert.equals("preset:16:arms", S.DefaultRef(16, nil, {}))
+    for _, key in ipairs({ 9, 12, 13, "11:combat", "15:affliction", "16:arms", "16:fury" }) do
+      assert.is_true(S.Default(key).measured, tostring(key)) -- talents are in them already
+    end
+    assert.is_nil(S.Default("6:fire").measured)
+    assert.equals(-16, S.Default("5:ranged").weights.rangedSpeed)
+    assert.equals(95, S.Default("5:weave").weights.weaponSpeed)
   end)
 
   it("has a name and class for every spec a loadout can name", function()
@@ -98,6 +111,46 @@ describe("Scales", function()
       assert.is_string(spec.class)
       assert.is_string(spec.name)
     end
+  end)
+end)
+
+describe("Weaponmaster", function()
+  local ns = load({
+    "Core/Init.lua",
+    "Core/Stats.lua",
+    "Core/Scales.lua",
+    "Core/Procs.lua",
+    "Core/Talents.lua",
+    "Core/Gear.lua",
+  })
+  local scale = { specId = 16, measured = true, weights = { attackPower = 1, effectDamage = 4 } }
+  local sword = { equipLoc = "INVTYPE_2HWEAPON", weaponType = 9, stats = {} }
+  local mace = { equipLoc = "INVTYPE_2HWEAPON", weaponType = 4, stats = {} }
+  local blade = { equipLoc = "INVTYPE_WEAPON", weaponType = 9, stats = {} }
+  local apply, score = ns.Talents.Apply, ns.Gear.ItemScore
+
+  it("adds points for the weapon's type, by its rank, on a measured scale too", function()
+    local full, half = apply(scale, { [1290261] = 5 }), apply(scale, { [1290261] = 2 })
+    assert.equals(71 * 4, (score(full, sword, 16)))
+    assert.equals(18 * 4, (score(full, mace, 16)))
+    assert.near(71 * 4 * 2 / 5, (score(half, sword, 16)), 1e-9)
+    assert.equals(35 * 4, (score(full, blade, 16)))
+    assert.equals(14 * 4, (score(full, blade, 17)))
+    assert.equals(0, (score(full, { equipLoc = "INVTYPE_2HWEAPON", weaponType = 99, stats = {} }, 16)))
+    assert.equals(0, (score(full, { stats = {} }, 1)))
+  end)
+
+  it("adds nothing without the talent, or for a tank", function()
+    assert.equals(0, (score(apply(scale, {}), sword, 16)))
+    local tank = { specId = 17, weights = { attackPower = 1 } }
+    assert.equals(tank, apply(tank, { [1290261] = 5 }))
+  end)
+
+  it("says so under the weights", function()
+    local text = ns.Talents.Text(apply(scale, { [1290261] = 5 }).talents, "Primary", tostring, nil, true)
+    assert.truthy(
+      text:find("two-handed swords +284, axes and polearms +176, maces and staves +72 (Weaponmaster)", 1, true)
+    )
   end)
 end)
 
@@ -163,6 +216,8 @@ describe("Talents", function()
     local s = T.Apply(hunter, { [1223984] = 5 }, "Dwarf")
     assert.near(1, s.weights.intellect, 0.001)
     assert.equals(70, ns.Scales.Caps(s).hit)
+    local weave = { specId = 5, measured = true, weights = { agility = 1 } }
+    assert.equals(50, ns.Scales.Caps(T.Apply(weave, { [19290] = 3 })).hit) -- Surefooted
     local mage = T.Apply({ specId = 6, weights = { spellDamage = 1 } }, { [29438] = 3 })
     assert.equals(110, ns.Scales.Caps(mage).hit)
     assert.equals(170, ns.Scales.CAPS[6].hit) -- the spec's own caps stay as they are

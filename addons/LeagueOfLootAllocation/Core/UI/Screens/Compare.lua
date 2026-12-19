@@ -25,6 +25,9 @@ local NAMES = {
   dodge = "Dodge rating",
   parry = "Parry rating",
   block = "Block rating",
+  weaponSpeed = "Main hand speed",
+  rangedSpeed = "Ranged weapon speed",
+  effectDamage = "Effect damage a second",
 }
 
 function Compare.StatName(key)
@@ -84,6 +87,18 @@ function Compare.Rows(scale, worn, trying, slot, opts)
       good = good,
     }
   end
+  local typeA = worn and ns.Gear.TypeBonus(scale, worn, slot) or 0
+  local typeB = trying and ns.Gear.TypeBonus(scale, trying, slot) or 0
+  if typeA ~= 0 or typeB ~= 0 then
+    local change, good = delta(typeA, typeB)
+    rows[#rows + 1] = {
+      label = "Weaponmaster, in points",
+      worn = typeA ~= 0 and ("%.1f"):format(typeA) or "\226\128\148",
+      new = typeB ~= 0 and ("%.1f"):format(typeB) or "\226\128\148",
+      change = change,
+      good = good,
+    }
+  end
 
   local sets = {}
   for _, it in ipairs({ worn or {}, trying or {} }) do
@@ -115,7 +130,7 @@ function Compare.Rows(scale, worn, trying, slot, opts)
   if #effects > 0 then
     rows[#rows + 1] = { section = "Effects" }
     for _, e in ipairs(effects) do
-      local value = ns.Procs.Value(scale, e.effect)
+      local value = ns.Procs.Value(scale, e.effect, slot, e.item.speed)
       local on = e.effect.on == "use" and "use" or e.effect.on == "equip" and "equip" or "chance on hit"
       local mine = e.item == worn
       rows[#rows + 1] = {
