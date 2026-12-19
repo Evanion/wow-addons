@@ -1,4 +1,7 @@
 Libs/
+# written by scripts/generate.sh and scripts/design-boards.py
+/Generated/
+/docs/design/canvas/
 .release/
 .vscode/
 Thumbs.db

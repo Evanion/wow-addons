@@ -18,6 +18,7 @@ describe("LootScales", function()
     "Core/Pawn.lua",
     "Core/Scales.lua",
     "Core/LootScales.lua",
+    "Generated/LootScales.lua",
     "Core/Items.lua",
     "Core/Procs.lua",
     "Core/Gear.lua",
@@ -33,7 +34,7 @@ describe("LootScales", function()
     end
   end)
 
-  it("makes Pre-raid BiS to Raid BiS worth 1000 points (run scripts/loot-scales.lua when this fails)", function()
+  it("makes Pre-raid BiS to Raid BiS worth 1000 points (run scripts/generate.sh when this fails)", function()
     local items = {}
     for id, row in pairs(D.items) do
       items[#items + 1] = ns.Items.FromData(id, row)

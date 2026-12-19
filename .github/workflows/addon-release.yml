@@ -88,6 +88,8 @@ jobs:
           # LOLA Data is checked with LOLA, whose folder it is in
           cd "$(cut -d/ -f1,2 <<<"$ADDON_PATH")"
           bash scripts/fetch-libs.sh
+          # the files an addon does not commit; the zip below takes them too
+          if [ -f scripts/generate.sh ]; then bash scripts/generate.sh; fi
           luacheck .
           busted
 
