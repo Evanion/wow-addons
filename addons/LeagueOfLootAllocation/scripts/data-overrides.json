@@ -1310,5 +1310,20 @@
         ]
       ]
     }
+  },
+  "scales": {
+    "_about": "Single weights where WoWSims' own simulator (v1.0.99, full raid buffs, 3 and 5 minute fights, pre-raid and raid gear) gave another worth than its preset. In the preset's unit.",
+    "hunter/dps/Turret": {
+      "_why": "intellect: 1.1-1.7 ranged attack power measured for Beast Mastery, Marksmanship and ranged Survival, 2.4 in the preset",
+      "w": {
+        "3": 0.5
+      }
+    },
+    "shaman/enhancement/Pre-BiS": {
+      "_why": "intellect: 2.3-2.6 attack power measured in raid gear, 2.21 in the preset",
+      "w": {
+        "3": 2.4
+      }
+    }
   }
 }
