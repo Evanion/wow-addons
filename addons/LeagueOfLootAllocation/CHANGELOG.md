@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.1](https://github.com/Evanion/wow-addons/compare/lola-v0.1.0...lola-v0.1.1) (2026-12-19)
+
+
+### Fixes
+
+* **lola-data:** intellect's weight for hunters and Enhancement shamans, as simulated ([4375ae4](https://github.com/Evanion/wow-addons/commit/4375ae4722a25cc0cb964efa00a49f19105a2477))
+* **lola:** talents no longer count twice in WoWSims' scales, and each Survival build gets its own ([80b460d](https://github.com/Evanion/wow-addons/commit/80b460dab9b14d02e72d1cf29e40fec532405f21))
+* **lola:** the Scales tab's lists stay inside their boxes, however many sets you have ([263907c](https://github.com/Evanion/wow-addons/commit/263907cdd2bf5740973e176f998e77f92c266083))
+
 ## 0.1.0 (2026-12-19)
 
 
