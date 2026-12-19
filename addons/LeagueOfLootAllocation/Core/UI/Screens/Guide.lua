@@ -46,6 +46,8 @@ Guide.SECTIONS = {
         .. "worth that much more.",
       "- A stat that adds another, such as Careful Aim's intellect to attack power, adds that stat's weight.",
       "- Hit from talents or race, such as Precision, lowers the hit gear needs.",
+      "- A warrior's Weaponmaster adds points to a weapon for its type: most to swords, then axes and polearms, "
+        .. "then maces and staves.",
       "WoWSims measures its weights on a character with talents, so those scales, LOLA's scales made from them "
         .. "(Balance, Hunter, Shadow, Rogue, Warrior, Enhancement, Elemental, Retribution and each Warlock tree) and your "
         .. "copies count the talents already. Only racials and the lower hit cap are added.",

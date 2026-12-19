@@ -42,6 +42,15 @@ local DPS_STAT = { [16] = "mainHandDps", [17] = "offHandDps", [18] = "rangedDps"
 Gear.SPEED = 2.6
 Gear.RANGED_SPEED = 2.8
 
+-- TypeBonus(scale, item, slot) -> what a talent adds for the weapon's type (scale.weaponTypes, Core/Talents.lua), or 0
+function Gear.TypeBonus(scale, item, slot)
+  if not scale.weaponTypes or not item.weaponType or (slot ~= 16 and slot ~= 17) then
+    return 0
+  end
+  local hand = item.equipLoc == "INVTYPE_2HWEAPON" and "two" or slot == 16 and "main" or "off"
+  return scale.weaponTypes[hand][item.weaponType] or 0
+end
+
 -- ItemScore(scale, item, slot) -> its stats under the scale (those against a creature type as often as the phase's
 -- bosses are it), its weapon damage under the slot's weight, a main hand's or ranged weapon's speed, and the
 -- estimated value of its effects (Core/Procs.lua); the effects part is also returned on its own
@@ -62,6 +71,7 @@ function Gear.ItemScore(scale, item, slot)
       score = score + (item.speed - Gear.RANGED_SPEED) * (scale.weights.rangedSpeed or 0)
     end
   end
+  score = score + Gear.TypeBonus(scale, item, slot)
   local effects = 0
   for _, effect in ipairs(item.effects or {}) do
     effects = effects + (ns.Procs.Value(scale, effect, slot, item.speed) or 0)
