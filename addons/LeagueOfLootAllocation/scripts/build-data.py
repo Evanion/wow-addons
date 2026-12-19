@@ -591,7 +591,8 @@ def main():
             if not k.startswith("_"):
                 items[int(k)] = numeric({f: x for f, x in v.items() if not f.startswith("_")})
 
-        for table, rows in (("items", items), ("loadouts", loadouts), ("enchants", enchants)):
+        for table, rows in (("items", items), ("loadouts", loadouts), ("enchants", enchants),
+                            ("scales", scales)):
             for k, v in over.get(table, {}).items():
                 if k.startswith("_"):
                     continue  # a comment
@@ -600,6 +601,8 @@ def main():
                     rows.pop(k, None)
                 elif table == "items" and k not in rows:
                     print(f"warning: override for item {k}, which the data does not have", file=sys.stderr)
+                elif table == "scales":
+                    rows[k]["w"].update(numeric(v["w"]))  # single weights; WoWSims' others stay
                 else:
                     v = {f: x for f, x in v.items() if not f.startswith("_")}
                     rows.setdefault(k, {}).update(numeric(v))
