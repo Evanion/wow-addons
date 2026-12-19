@@ -114,6 +114,46 @@ describe("Scales", function()
   end)
 end)
 
+describe("Weaponmaster", function()
+  local ns = load({
+    "Core/Init.lua",
+    "Core/Stats.lua",
+    "Core/Scales.lua",
+    "Core/Procs.lua",
+    "Core/Talents.lua",
+    "Core/Gear.lua",
+  })
+  local scale = { specId = 16, measured = true, weights = { attackPower = 1, effectDamage = 4 } }
+  local sword = { equipLoc = "INVTYPE_2HWEAPON", weaponType = 9, stats = {} }
+  local mace = { equipLoc = "INVTYPE_2HWEAPON", weaponType = 4, stats = {} }
+  local blade = { equipLoc = "INVTYPE_WEAPON", weaponType = 9, stats = {} }
+  local apply, score = ns.Talents.Apply, ns.Gear.ItemScore
+
+  it("adds points for the weapon's type, by its rank, on a measured scale too", function()
+    local full, half = apply(scale, { [1290261] = 5 }), apply(scale, { [1290261] = 2 })
+    assert.equals(71 * 4, (score(full, sword, 16)))
+    assert.equals(18 * 4, (score(full, mace, 16)))
+    assert.near(71 * 4 * 2 / 5, (score(half, sword, 16)), 1e-9)
+    assert.equals(35 * 4, (score(full, blade, 16)))
+    assert.equals(14 * 4, (score(full, blade, 17)))
+    assert.equals(0, (score(full, { equipLoc = "INVTYPE_2HWEAPON", weaponType = 99, stats = {} }, 16)))
+    assert.equals(0, (score(full, { stats = {} }, 1)))
+  end)
+
+  it("adds nothing without the talent, or for a tank", function()
+    assert.equals(0, (score(apply(scale, {}), sword, 16)))
+    local tank = { specId = 17, weights = { attackPower = 1 } }
+    assert.equals(tank, apply(tank, { [1290261] = 5 }))
+  end)
+
+  it("says so under the weights", function()
+    local text = ns.Talents.Text(apply(scale, { [1290261] = 5 }).talents, "Primary", tostring, nil, true)
+    assert.truthy(
+      text:find("two-handed swords +284, axes and polearms +176, maces and staves +72 (Weaponmaster)", 1, true)
+    )
+  end)
+end)
+
 describe("Talents", function()
   local ns = load({ "Core/Init.lua", "Core/Stats.lua", "Core/Scales.lua", "Core/Procs.lua", "Core/Talents.lua" })
   local T = ns.Talents
