@@ -44,6 +44,21 @@ describe("Gear.Compare", function()
     assert.equals(2, best.replaced[17].id)
   end)
 
+  it("counts a main hand's speed, slow over fast, and never an off hand's", function()
+    local speedy = { name = "speed", weights = { mainHandDps = 2, offHandDps = 1, weaponSpeed = 100 } }
+    local function score(speed, slot)
+      return (ns.Gear.ItemScore(speedy, item(1, "INVTYPE_WEAPON", {}, { dps = 50, speed = speed }), slot))
+    end
+    assert.equals(100, score(2.6, 16))
+    assert.near(130, score(2.9, 16), 1e-9)
+    assert.near(20, score(1.8, 16), 1e-9)
+    assert.equals(50, score(1.8, 17))
+    assert.equals(score(nil, 16), score(2.6, 16)) -- a weapon whose speed is not known
+    local bows = { name = "bows", weights = { rangedDps = 3, rangedSpeed = -16, weaponSpeed = 100 } }
+    local bow = item(2, "INVTYPE_RANGED", {}, { dps = 40, speed = 1.8 })
+    assert.near(136, (ns.Gear.ItemScore(bows, bow, 18)), 1e-9) -- a fast bow, for a hunter who only shoots
+  end)
+
   it("takes the two-hander off for an off-hand item and an owned main hand, or says it needs one", function()
     local gear = { [16] = item(1, "INVTYPE_2HWEAPON", { strength = 20 }, { dps = 50 }) }
     local off = item(2, "INVTYPE_HOLDABLE", { strength = 5 })
