@@ -64,7 +64,7 @@ function Gear.ItemScore(scale, item, slot)
   end
   local effects = 0
   for _, effect in ipairs(item.effects or {}) do
-    effects = effects + (ns.Procs.Value(scale, effect) or 0)
+    effects = effects + (ns.Procs.Value(scale, effect, slot, item.speed) or 0)
   end
   return score + effects, effects
 end

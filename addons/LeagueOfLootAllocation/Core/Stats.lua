@@ -55,7 +55,7 @@ Stats.KNOWN = {}
 for _, name in pairs(Stats.FROM_WOWSIMS) do
   Stats.KNOWN[name] = true
 end
-for _, name in ipairs({ "mainHandDps", "offHandDps", "rangedDps", "weaponSpeed", "rangedSpeed" }) do
+for _, name in ipairs({ "mainHandDps", "offHandDps", "rangedDps", "weaponSpeed", "rangedSpeed", "effectDamage" }) do
   Stats.KNOWN[name] = true
 end
 
@@ -107,6 +107,7 @@ Stats.FROM_PAWN = {
   rangeddps = "rangedDps",
   speed = "weaponSpeed",
   rangedspeed = "rangedSpeed",
+  effectdamage = "effectDamage",
 }
 
 -- LOLA's name -> the Pawn name it exports as (the first, plainest spelling)
@@ -152,6 +153,7 @@ Stats.TO_PAWN = {
   rangedDps = "RangedDps",
   weaponSpeed = "Speed",
   rangedSpeed = "RangedSpeed",
+  effectDamage = "EffectDamage",
 }
 
 -- The game's GetItemStats keys -> LOLA's names, for items LOLA Data does not have (or random suffixes)

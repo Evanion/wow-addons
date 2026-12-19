@@ -94,7 +94,11 @@ Guide.SECTIONS = {
         .. "spec's main stat: the share of damage or healing it adds, about 15 spell power or 20 attack power "
         .. "per 1%. Survival and utility bonuses count nothing.",
       "A proc that gives stats counts as how often it is up, times those stats; an on-use effect as its "
-        .. "length over its cooldown. Other effects are not scored: the tooltip says so.",
+        .. "length over its cooldown.",
+      "An effect that does damage, such as Buriza-Do Kyanon's, counts as the damage a second it adds in your hands: "
+        .. "nothing for a caster whose weapon never hits. It is worth what simulated fights say for your spec, and "
+        .. "your own scale can give Effect damage a second its own weight.",
+      "Effects whose rate is not known are not scored: the tooltip says so.",
       "A proc that heals, such as Taldramir's wisp, counts as the healing bonus that heals as much per second, "
         .. "taking 1 healing bonus as 0.4 healing a second for a healer casting all fight.",
       "Idols, librams and totems: an estimate from Forever's best-in-slot lists, in the spec's main stat. "
