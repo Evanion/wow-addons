@@ -35,7 +35,7 @@ Scales.BY_TREE = {
   [15] = { "preset:15:affliction", "preset:15:demonology", "preset:15:destruction" },
   [11] = { "preset:11:assassination", "preset:11:combat", "preset:11:subtlety" },
   [16] = { "preset:16:arms", "preset:16:fury" },
-  [18] = { "wowsims:priest/healer/Disc Raid Healing", "wowsims:priest/healer/Holy Raid Healing" },
+  [18] = { "wowsims:priest/healer/Disc Raid Healing", "preset:18:holy" },
 }
 
 -- The scale a tree's other builds get: spec -> talent tree -> build (Scales.Build) -> scale reference
@@ -82,7 +82,7 @@ Scales.PREFERRED = {
   [5] = "preset:5:ranged", -- ranged
   [11] = "preset:11:subtlety",
   [16] = "preset:16:arms",
-  [18] = "wowsims:priest/healer/Holy Raid Healing",
+  [18] = "preset:18:holy",
 }
 
 local function exists(ref, scales)
@@ -224,6 +224,10 @@ Scales.DEFAULTS = {
   -- Shadow priest: WoWSims' Shadow weights, corrected by simulating LOLA's own sets; haste 0 (measured as nothing)
   [10] = '( Pawn: v1: "LOLA Shadow": SpellDamage=1, ShadowSpellDamage=1, SpellHitRating=8, '
     .. "SpellCritRating=14, SpellHasteRating=0, SpellPenetration=3.2, Intellect=0.26, Mp5=0.01, EffectDamage=1.85 )",
+  -- Holy priest: from a model of the spec, moved halfway to it from WoWSims' weights, which count no overhealing
+  -- (docs/research/healing.md)
+  ["18:holy"] = '( Pawn: v1: "LOLA Holy Priest": Healing=1, Spirit=1.1, Intellect=0.9, Mp5=1.8, '
+    .. "SpellCritRating=8.4, SpellHasteRating=5, Stamina=0.1 )",
   -- the developer's Restoration druid scale for Forever phase 1; intellect, mana per 5, crit and haste moved halfway
   -- to what a model of the spec measured (docs/research/healing.md)
   [4] = '( Pawn: v1: "Resto Druid Forever P1": Healing=1, Spirit=1.4, SpellCritRating=11, SpellHasteRating=8, '
@@ -250,6 +254,7 @@ Scales.MEASURED = {
   ["16:arms"] = true,
   ["16:fury"] = true,
   [17] = true,
+  ["18:holy"] = true,
 }
 
 -- Caps per spec, in rating (Forever: 10 hit or expertise rating = 1%; defense in skill points), against a raid
