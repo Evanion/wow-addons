@@ -71,6 +71,16 @@ describe("LootScales", function()
     assert.equals("preset:5:ranged", ns.LootScales.For(5, 3, D, "ranged").ref)
   end)
 
+  it("says what an upgrade adds in damage, for damage specs only", function()
+    local arms = ns.LootScales.For(16, 1, D)
+    assert.is_true(arms.dps > 50 and arms.dps < 300)
+    assert.near(arms.dps / 10, ns.LootScales.Damage(arms, 100), 0.051)
+    assert.is_nil(ns.LootScales.Damage(arms, 0))
+    assert.is_nil(ns.LootScales.Damage(arms, -20))
+    assert.is_nil(ns.LootScales.Damage(ns.LootScales.For(4, nil, D), 100)) -- a healer
+    assert.is_nil(ns.LootScales.Damage(ns.LootScales.For(17, nil, D), 100)) -- a tank
+  end)
+
   it("leaves the spec's own default scale as it is", function()
     local loot = ns.LootScales.For(4, nil, D)
     local factor = ns.LootScales.SCALES["preset:4"].factor

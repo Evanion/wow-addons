@@ -828,6 +828,14 @@ local function pickedItem()
   return s, s and s.items[tonumber(n)], tonumber(n)
 end
 
+-- damageText(dps) -> "~7 dps", or nil when the report has none: healers, tanks, no upgrade, an older LOLA
+local function damageText(dps)
+  if type(dps) ~= "number" or dps <= 0 then
+    return nil
+  end
+  return dps < 1 and "<1 dps" or ("~%d dps"):format(math.floor(dps + 0.5))
+end
+
 local function wantersRows(it)
   local db = Loot.DB()
   local standings = Loot.Standings()
@@ -850,6 +858,7 @@ local function wantersRows(it)
       priority = Kit.Color("text", ("%.2f"):format(w.pr)) .. ("  %d / %d"):format(w.ep, w.gp),
       upgrade = r and (r.d > 0 and ("+" .. r.d) or tostring(r.d)) or "\226\128\148",
       upgradeColor = r and r.d > 0 and "up" or "dim",
+      damage = r and damageText(r.dp),
       replaces = r and r.r,
       report = r,
       -- typed in chat: LOLA knows nothing of their gear; their LOLA without a report: it cannot score the item
@@ -1026,7 +1035,8 @@ local function councilState()
         .. "bosses here; at the end, offer them to the raid."
   end
   local n2 = #db.log.entries
-  c.statusLeft = "Upgrade in loot points (Raid BiS from Pre-raid BiS = 1000) \194\183 loot scales v"
+  c.statusLeft = "Upgrade in loot points (Raid BiS from Pre-raid BiS = 1000) \194\183 Damage is estimated from simulated "
+    .. "raid fights \194\183 loot scales v"
     .. ns.LootScales.VERSION
   c.statusRight = ("EP/GP log: %d entries"):format(n2)
   if not officer then
