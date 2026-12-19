@@ -98,6 +98,13 @@ describe("LeagueOfLootAllocation_Data", function()
     end
   end)
 
+  it("has the dungeon sets' bonuses, for healers too", function()
+    assert.same({ [4] = 18, [5] = 18 }, D.setBonuses[182][3].st) -- Vestments of the Devout: +18 damage and healing
+    assert.same({ [31] = 8 }, D.setBonuses[182][6].st) -- 8 mana per 5 sec
+    assert.same({ [4] = 23, [5] = 23 }, D.setBonuses[344][2].st) -- a set WoWSims builds with a helper
+    assert.same({ [9] = 29 }, D.setBonuses[1968][6].st) -- Blessed Plate: Holy damage, not the next set's bonuses
+  end)
+
   it("knows the phase's raid bosses' creature types", function()
     local fights = 0
     for _, raid in pairs(D.raids) do
