@@ -134,7 +134,7 @@ Scales.DEFAULTS = {
     .. "DefenseRating=1.2, DodgeRating=0.6, ExpertiseRating=5, HitRating=4, Strength=0.25, Ap=0.1, FeralAp=0.1, "
     .. "CritRating=1.4, HasteRating=1 )",
   -- LOLA's own for the specs WoWSims has no weights for, Forever phase 1, in the spell damage; spell hit 12 per
-  -- 1% (up to the cap), crit and intellect from the scales audit (docs/research/scales-audit.md)
+  -- 1% (up to the cap), crit and intellect from the measured scales (docs/research/scales/)
   [6] = '( Pawn: v1: "LOLA Mage": SpellDamage=1, FireSpellDamage=0.4, FrostSpellDamage=0.4, '
     .. "ArcaneSpellDamage=0.3, SpellHitRating=12, SpellCritRating=9, SpellHasteRating=10, Intellect=0.4, "
     .. "Spirit=0.05, Mp5=0.1, Stamina=0.05 )",

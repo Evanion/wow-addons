@@ -1,0 +1,113 @@
+{
+ "_about": "What we conclude from the measurements, written by hand. status: Kept (LOLA's scale stands, perhaps after the correction the text names) or To change (a correction is due). pages.py puts these on the pages.",
+ "order": [
+  "Balance",
+  "Feral",
+  "Beast Mastery",
+  "Marksmanship",
+  "Survival (ranged)",
+  "Survival (melee)",
+  "Survival (weave)",
+  "Arcane",
+  "Fire",
+  "Retribution",
+  "Shadow",
+  "Assassination",
+  "Combat",
+  "Subtlety",
+  "Elemental",
+  "Enhancement",
+  "Affliction",
+  "Demonology",
+  "Destruction",
+  "Arms",
+  "Fury"
+ ],
+ "builds": {
+  "Balance": {
+   "status": "Kept",
+   "text": "Every weight is close to the simulator's."
+  },
+  "Feral": {
+   "status": "Kept",
+   "text": "Every weight is close. Haste is worth a little more (1.1) than LOLA counts (0.85), hit and expertise a little less."
+  },
+  "Beast Mastery": {
+   "status": "Kept",
+   "text": "Intellect was counted twice (3.4; measured 1.1 to 1.7 in ranged attack power) and is corrected. Agility, crit, haste and weapon damage are close. Melee weapon damage and expertise matter a little (Raptor Strike, the pet), which the scale leaves out."
+  },
+  "Marksmanship": {
+   "status": "Kept",
+   "text": "Intellect is corrected, as for Beast Mastery: LOLA's order of 40 gear swaps went from a 0.40 to a 0.86 correlation with simulated damage. Haste is worth more in raid gear (1.0) than LOLA counts (0.71)."
+  },
+  "Survival (ranged)": {
+   "status": "Kept",
+   "text": "Uses the ranged scale now, not the melee one: correlation with simulated gear swaps went from 0.01 to 0.58. Crit is worth a little less than LOLA counts."
+  },
+  "Survival (melee)": {
+   "status": "Kept",
+   "text": "Intellect is corrected. Hit past the special attacks' cap still counts for the off hand (0.8)."
+  },
+  "Survival (weave)": {
+   "status": "Kept",
+   "text": "Has its own scale now: correlation with simulated gear swaps went from 0.40 to 0.70. It still misses some upgrades: main hand damage is worth less (2.1) than LOLA counts (2.9), ranged damage more (1.9 against 1.6)."
+  },
+  "Arcane": {
+   "status": "Kept",
+   "text": "LOLA was right about 93% of simulated gear swaps. In long fights mana runs out: at 5 minutes spirit and mana are worth 3 to 6 times as much as LOLA counts, and haste next to nothing. Hit is worth more before its cap (1.5 to 1.8) than LOLA counts (1.2)."
+  },
+  "Fire": {
+   "status": "To change",
+   "text": "Hit is worth 1.6 to 2.0 before its cap; LOLA counts 1.2. Spirit (0.3 to 0.7) and mana per 5 (0.5 to 0.9) are worth far more than LOLA counts (0.05 and 0.1). The rest is close."
+  },
+  "Retribution": {
+   "status": "Kept",
+   "text": "Every weight is close; hit, expertise and haste are 10 to 20% lower than LOLA counts."
+  },
+  "Shadow": {
+   "status": "Kept",
+   "text": "Every weight is close. Haste is worth nothing in a short fight, as LOLA has it."
+  },
+  "Assassination": {
+   "status": "To change",
+   "text": "Haste is worth half of what LOLA counts (1.0 against 1.9), expertise and off hand damage about 30% less. Needs daggers for Mutilate; LOLA's sets do not know that yet."
+  },
+  "Combat": {
+   "status": "To change",
+   "text": "Haste (1.1 to 1.3 against 1.7), crit (1.2 to 1.3 against 1.7) and main hand damage (8 against 10.6) are worth less than LOLA counts, off hand damage more (3.5 against 2.9). Expertise is capped in raid gear."
+  },
+  "Subtlety": {
+   "status": "To change",
+   "text": "Haste (0.8 against 1.4), expertise and weapon damage are worth about a third less than LOLA counts; hit before its cap more (2.8 to 3.2 against 2.1)."
+  },
+  "Elemental": {
+   "status": "To change",
+   "text": "Hit before its cap (1.5 against 1.2), crit (0.8 against 0.6) and nature damage (0.9 against 0.7) are worth more than LOLA counts, haste less (0.85 to 1.0 against 1.2)."
+  },
+  "Enhancement": {
+   "status": "Kept",
+   "text": "Intellect was counted twice and is corrected (2.4). Spell damage (1.8 to 2.1 against 1.4), and in pre-raid gear haste and crit, are worth more than LOLA counts. Correlation with simulated gear swaps is 0.47, so some upgrades are still missed."
+  },
+  "Affliction": {
+   "status": "To change",
+   "text": "Crit is worth twice what LOLA counts (1.0 against 0.5), haste nearly twice (0.7 against 0.4); spirit less."
+  },
+  "Demonology": {
+   "status": "To change",
+   "text": "Mostly shadow: shadow damage 0.9 and fire 0.1, where LOLA has 0.6 and 0.4. Crit is worth twice what LOLA counts (0.9 against 0.43), haste nearly twice (0.85 against 0.5)."
+  },
+  "Destruction": {
+   "status": "To change",
+   "text": "Crit is worth more than LOLA counts (0.73 against 0.5). The rest is close."
+  },
+  "Arms": {
+   "status": "Kept",
+   "text": "Most weights are close. Haste is worth more than LOLA counts (1.6 to 2.1 against 1.3)."
+  },
+  "Fury": {
+   "status": "To change",
+   "text": "Main hand damage is worth less (9.3 to 10 against 12.6) and off hand damage more (3.9 against 2.7) than LOLA counts. Expertise is capped in raid gear. Needs two one-handers; LOLA's sets do not know that yet."
+  }
+ },
+ "missing": "healers (WoWSims counts no overhealing, and has no Restoration druid or shaman), tanks, and Frost mages (a PvP spec)."
+}
