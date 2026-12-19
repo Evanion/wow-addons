@@ -21,8 +21,8 @@ Worth of a point, in healing power, on 10 raid bosses. LOLA's columns count the 
 | Crit | 0.7 | 0.86 | 0.79 |
 | Haste | 0.7 | 1.0 | 0.8 |
 
-- The weights go halfway because ranked druids' logs do not show mana per 5 to be worth that much (at most about 1.5).
-  They put spirit at 1.2 to 2.9 and intellect at 1.7 or less.
+- The weights go halfway because the model is not checked against a raid. Ranked druids' logs (2,117 rankings on 22
+  bosses) agree on spirit (1.0 to 4.0) and on more intellect (0.7 to 4.8); they cannot tell what mana per 5 is worth.
 - The fight's length decides most: in 90 seconds haste is the best stat and mana counts for little; from 3 minutes on
   spirit and mana per 5 lead.
 - In the model LOLA's best sets heal about 0.3% more than before up to mid-raid gear, 0.2% less in 2 minute fights, and
