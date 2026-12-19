@@ -94,10 +94,11 @@ Guide.SECTIONS = {
   {
     "Set bonuses and effects",
     {
-      "Set bonuses that give stats count in every score, and a loadout takes a set's pieces when the bonus is "
-        .. "worth it. A bonus that changes a spell, such as Grovekeeper's Swiftmend, counts as an estimate in the "
-        .. "spec's main stat: the share of damage or healing it adds, about 15 spell power or 20 attack power "
-        .. "per 1%. Survival and utility bonuses count nothing.",
+      "Set bonuses count in every score, and a loadout takes a set's pieces when the bonus is worth it.",
+      "A bonus that does something else than give stats, such as the energy three Stormshroud pieces restore, counts "
+        .. "as the damage a second it adds for your spec in simulated fights.",
+      "For healers and tanks, a bonus that changes a spell, such as Grovekeeper's Swiftmend, counts as an estimate "
+        .. "in the spec's main stat: about 15 healing per 1%. Survival and utility bonuses count nothing.",
       "A proc that gives stats counts as how often it is up, times those stats; an on-use effect as its "
         .. "length over its cooldown.",
       "An effect that does damage, such as Buriza-Do Kyanon's, counts as the damage a second it adds in your hands: "

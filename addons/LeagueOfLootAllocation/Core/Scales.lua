@@ -314,6 +314,7 @@ function Scales.Default(key)
   end
   local scale = assert(ns.Pawn.Parse(text))
   scale.specId = tonumber(tostring(key):match("^%d+"))
+  scale.build = tostring(key) -- what LOLA Data's set bonuses are measured by (Gear.BonusScore)
   scale.source = "default"
   scale.measured = Scales.MEASURED[key] or Scales.MEASURED[tonumber(key) or false]
   return scale

@@ -90,16 +90,46 @@ function Gear.SetPieces(gear)
   return counts
 end
 
+-- BonusScore(scale, bonus) -> a set bonus's score: its stats, and the damage a second its effect adds for the
+-- scale's build (bonus.damage = { [build or spec] = damage a second }, simulated) at the scale's weight for that
+function Gear.BonusScore(scale, bonus)
+  local score = ns.Scales.Score(scale, bonus.stats)
+  local dps = bonus.damage and (bonus.damage[scale.build or false] or bonus.damage[tostring(scale.specId)])
+  return score + (dps and dps * ns.Procs.DamageWeight(scale) or 0)
+end
+
+-- PiecesValue(scale, setId, pieces, bonuses) -> the score of a set's bonuses with that many pieces on
+function Gear.PiecesValue(scale, setId, pieces, bonuses)
+  local total = 0
+  for needed, bonus in pairs(bonuses and bonuses[setId] or {}) do
+    if pieces >= needed then
+      total = total + Gear.BonusScore(scale, bonus)
+    end
+  end
+  return total
+end
+
+-- SetSize(setId, items) -> how many pieces a set has: one per slot, whatever versions a piece comes in (rings and
+-- trinkets: two). items = LOLA_Data.items
+function Gear.SetSize(setId, items)
+  local perType, size = {}, 0
+  for _, row in pairs(items or {}) do
+    if row.set == setId then
+      perType[row.t] = (perType[row.t] or 0) + 1
+    end
+  end
+  for t, n in pairs(perType) do
+    size = size + ((t == 11 or t == 12) and math.min(n, 2) or 1)
+  end
+  return size
+end
+
 -- SetValue(scale, gear, bonuses) -> the score of every set bonus the gear has on.
--- bonuses = { [setId] = { [pieces needed] = stats } }, as read from the set items' tooltips.
+-- bonuses = Gear.Bonuses' answer: { [setId] = { [pieces needed] = { stats, damage? } } }.
 function Gear.SetValue(scale, gear, bonuses)
   local total = 0
   for setId, pieces in pairs(Gear.SetPieces(gear)) do
-    for needed, stats in pairs(bonuses and bonuses[setId] or {}) do
-      if pieces >= needed then
-        total = total + ns.Scales.Score(scale, stats)
-      end
-    end
+    total = total + Gear.PiecesValue(scale, setId, pieces, bonuses)
   end
   return total
 end
@@ -119,9 +149,9 @@ function Gear.Totals(caps, gear, bonuses)
     add(item.stats or {})
   end
   for setId, pieces in pairs(Gear.SetPieces(gear)) do
-    for needed, stats in pairs(bonuses and bonuses[setId] or {}) do
+    for needed, bonus in pairs(bonuses and bonuses[setId] or {}) do
       if pieces >= needed then
-        add(stats)
+        add(bonus.stats)
       end
     end
   end
@@ -261,24 +291,24 @@ function Gear.Compare(scale, gear, item, bonuses, canDualWield, mains)
   return best
 end
 
--- Bonuses(data) -> { [setId] = { [pieces] = stats } } from LOLA_Data.setBonuses (WoWSims' set bonus spells, the stat
--- part of each: a bonus that changes a spell or procs counts nothing; one against a creature type counts as often as
--- the phase's bosses are it), in LOLA's stat names; read once
+-- Bonuses(data) -> { [setId] = { [pieces] = { stats, damage? } } } from LOLA_Data.setBonuses, read once. stats: the
+-- stat part of WoWSims' set bonus spells in LOLA's stat names (against a creature type, as often as the phase's bosses
+-- are it). damage: what the rest of the bonus adds, by build (BonusScore); without it, the rest counts nothing.
 local bonusCache
 function Gear.Bonuses(data)
   if not bonusCache then
     bonusCache = {}
     for setId, rows in pairs(data and data.setBonuses or {}) do
       for pieces, row in pairs(rows) do
-        if row.st then
-          local stats = ns.Stats.FromData(row.st)
+        if row.st or row.dps then
+          local stats = ns.Stats.FromData(row.st or {})
           if row.mob and ns.Raids then
             for stat, v in pairs(ns.Raids.Against(row.mob, ns.Raids.Share(data.raids, ns.Raids.PHASE))) do
               stats[stat] = (stats[stat] or 0) + v
             end
           end
           bonusCache[setId] = bonusCache[setId] or {}
-          bonusCache[setId][pieces] = stats
+          bonusCache[setId][pieces] = { stats = stats, damage = row.dps }
         end
       end
     end

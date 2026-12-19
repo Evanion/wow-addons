@@ -347,11 +347,7 @@ end
 -- ------------------------------------------------------------------------------------------------ compare tab
 
 local function setSize(setId)
-  local n = 0
-  for _, row in pairs(LOLA_Data and LOLA_Data.items or {}) do
-    n = n + (row.set == setId and 1 or 0)
-  end
-  return n
+  return ns.Gear.SetSize(setId, LOLA_Data and LOLA_Data.items)
 end
 
 local function compareState()
@@ -380,6 +376,7 @@ local function compareState()
       return pieces[id] or 0
     end,
     setSize = setSize,
+    bonuses = ctx.bonuses,
     setName = function(id)
       return C_Item.GetItemSetInfo and C_Item.GetItemSetInfo(id) or "Set"
     end,

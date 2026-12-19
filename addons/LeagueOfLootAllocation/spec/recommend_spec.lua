@@ -236,7 +236,7 @@ describe("Set bonuses in loadouts", function()
   it("reads the stat part of WoWSims' set bonuses", function()
     local bonuses =
       ns.Gear.Bonuses({ setBonuses = { [81] = { [3] = { st = { [4] = 23, [5] = 23 } }, [4] = { x = true } } } })
-    assert.same({ healing = 23, spellDamage = 23 }, bonuses[81][3])
+    assert.same({ stats = { healing = 23, spellDamage = 23 } }, bonuses[81][3])
     assert.is_nil(bonuses[81][4]) -- a bonus with no stats counts nothing
   end)
 
@@ -246,12 +246,12 @@ describe("Set bonuses in loadouts", function()
     local setHead = item(3, "INVTYPE_HEAD", { intellect = 15 }, { setId = 9 })
     local setLegs = item(4, "INVTYPE_LEGS", { intellect = 15 }, { setId = 9 })
     local items = { head, legs, setHead, setLegs }
-    local opts = { class = "DRUID", level = 60, phase = 1, bonuses = { [9] = { [2] = { healing = 15 } } } }
+    local opts = { class = "DRUID", level = 60, phase = 1, bonuses = { [9] = { [2] = { stats = { healing = 15 } } } } }
     local gear, total = ns.Recommend.Build(scale, items, "raid", opts)
     assert.equals(3, gear[1].id)
     assert.equals(4, gear[7].id)
     assert.equals(45, total)
-    opts.bonuses = { [9] = { [2] = { healing = 5 } } }
+    opts.bonuses = { [9] = { [2] = { stats = { healing = 5 } } } }
     gear = ns.Recommend.Build(scale, items, "raid", opts)
     assert.equals(1, gear[1].id)
     assert.equals(2, gear[7].id)
@@ -324,6 +324,50 @@ describe("Unique-Equipped and factions", function()
   end)
 end)
 
+describe("The search for the best set", function()
+  local ns = load(CORE)
+  local scale = { weights = { healing = 1 } }
+  local function build(items, bonuses)
+    local opts = { class = "DRUID", level = 60, phase = 1, bonuses = bonuses }
+    local gear, score = ns.Recommend.Build(scale, items, "lowEffort", opts)
+    local ids = {}
+    for slot, it in pairs(gear) do
+      ids[slot] = it.id
+    end
+    return ids, score
+  end
+
+  it("comes back to a set when a later one has changed the gear", function()
+    local items = {
+      -- set 1 goes in first; set 2 pays more, without it
+      item(1, "INVTYPE_HEAD", { healing = 10 }, { setId = 1 }),
+      item(2, "INVTYPE_CHEST", { healing = 10 }, { setId = 1 }),
+      item(3, "INVTYPE_CHEST", { healing = 12 }, { setId = 2 }),
+      item(4, "INVTYPE_LEGS", { healing = 10 }, { setId = 2 }),
+      item(5, "INVTYPE_HEAD", { healing = 15 }),
+      item(6, "INVTYPE_CHEST", { healing = 16 }),
+      item(7, "INVTYPE_LEGS", { healing = 11 }),
+    }
+    local bonuses = { [1] = { [2] = { stats = { healing = 13 } } }, [2] = { [2] = { stats = { healing = 14 } } } }
+    local gear, score = build(items, bonuses)
+    assert.same({ [1] = 5, [5] = 3, [7] = 4 }, gear)
+    assert.equals(51, score)
+  end)
+
+  it("moves a limited item to another slot to keep a set's bonus", function()
+    local items = {
+      item(1, "INVTYPE_HEAD", { healing = 20 }, { limit = { 7, 1 } }),
+      item(2, "INVTYPE_CHEST", { healing = 21 }, { limit = { 7, 1 } }),
+      item(3, "INVTYPE_HEAD", { healing = 5 }, { setId = 1 }),
+      item(4, "INVTYPE_CHEST", { healing = 10 }, { setId = 1 }),
+      item(5, "INVTYPE_LEGS", { healing = 10 }, { setId = 1 }),
+    }
+    local gear, score = build(items, { [1] = { [2] = { stats = { healing = 8 } } } })
+    assert.same({ [1] = 1, [5] = 4, [7] = 5 }, gear) -- 20 + 10 + 10 + 8, not 5 + 21 + 10 + 8
+    assert.equals(48, score)
+  end)
+end)
+
 describe("Choices with set bonuses", function()
   local ns = load(CORE)
 
@@ -332,7 +376,7 @@ describe("Choices with set bonuses", function()
     local tierHead = item(1, "INVTYPE_HEAD", { healing = 70 }, { setId = 9 })
     local crown = item(2, "INVTYPE_HEAD", { healing = 100 })
     local tierChest = item(3, "INVTYPE_CHEST", { healing = 70 }, { setId = 9 })
-    local bonuses = { [9] = { [2] = { healing = 65 } } }
+    local bonuses = { [9] = { [2] = { stats = { healing = 65 } } } }
     local c = ns.Recommend.Candidates(scale, { tierHead, crown, tierChest }, "raid", DRUID)
     local around = { gear = { [1] = tierHead, [5] = tierChest }, scale = scale, bonuses = bonuses }
     local choices = ns.Recommend.Choices(c, 1, 10, around)
