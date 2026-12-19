@@ -1,5 +1,6 @@
 -- The Council tab (board "Council"): the items to hand out on the left with the loot master's panel under them; on
--- the right, the picked item's wanters, their priority, upgrade and the officers' votes, then the award bar.
+-- the right, the picked item's wanters, their priority, upgrade, the damage it adds and the officers' votes, then
+-- the award bar.
 --   c.left = { title, groups, more? }  c.sel = { id, info }  c.rows = wanters  c.confirm = { id, text }
 local _, ns = ...
 
@@ -10,6 +11,7 @@ local COLS = {
   { "Raid spec", 130 },
   { "Priority (EP / GP)", 112 },
   { "Upgrade", 54, "RIGHT" },
+  { "Damage", 54, "RIGHT" },
   { "Replaces", 0 },
   { "Checked", 80 },
   { "Votes", 104, "RIGHT" },
@@ -43,6 +45,7 @@ local function wanterRow(r, officer)
       { text = r.spec, color = "text" },
       { text = r.priority, color = "dim" },
       { text = r.upgrade, color = r.upgradeColor },
+      { text = r.damage or "\226\128\148", color = r.damage and "text" or "dim" },
       r.replaces and { item = r.replaces } or (r.report and "nothing" or "\226\128\148"),
       { text = r.checked, color = r.checkedColor },
       { parts = votes },

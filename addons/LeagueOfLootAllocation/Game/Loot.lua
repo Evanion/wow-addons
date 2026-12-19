@@ -360,8 +360,10 @@ function Loot.Report(id)
   for _, it in pairs(row and row.replaced or {}) do
     replaced = replaced or it.id
   end
+  local points = row and math.floor(row.delta + 0.5) or 0
   return {
-    d = row and math.floor(row.delta + 0.5) or 0,
+    d = points,
+    dp = ns.LootScales.Damage(scale, points),
     r = replaced,
     s = rs.spec,
     tr = rs.tree,
