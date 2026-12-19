@@ -33,19 +33,25 @@ Worth of a point, in healing power, on 10 raid bosses. LOLA's columns count the 
 
 ## Holy priest
 
-A 20/30 priest with Prayer of Mending, Renew, Greater Heal, rank 4 Heal, Flash Heal and Prayer of Healing. No priest's
-own rules were at hand, so the model takes the heal that does the most for its time and mana. Mana comes back through
-potions and Dark Runes. Worth of a point, talents counted, beside the gear of 2,120 ranked Holy priests on 22 bosses:
+A 20/30 priest, played two ways. *Value* takes the heal that does the most for its time and mana. *Guide* follows the
+rotation on method.gg (16 December 2026): Prayer of Mending on the tank whenever it is ready, Inner Focus for a Prayer
+of Healing on a hurt group, Flash Heal for who is low, else Renew turn about with low ranks of Greater Heal on the tank
+and Heal on the raid; with and without cancelling a heal its target no longer needs. Thresholds are tuned to the fights.
+Mana comes back through potions and Dark Runes. Worth of a point, talents counted, beside the gear of 2,120 ranked
+Holy priests on 22 bosses:
 
-| Stat | Model | Logs | WoWSims | LOLA |
-| --- | ---: | ---: | ---: | ---: |
-| Spirit | 1.55 | 0 to 1.8 | 0.25 | 1.1 |
-| Intellect | 2.0 | 0.8 or less | 0.3 | 0.9 |
-| Mana per 5 | 3.8 | not measurable | 0.6 | 1.8 |
-| Crit | 0.7 | unclear | 0.23 | 0.6 |
-| Haste | 0.5 | not worn | 0.48 | 0.5 |
+| Stat | Value | Guide | Logs | WoWSims | LOLA |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Spirit | 1.55 | 1.2 to 1.5 | 0 to 1.8 | 0.25 | 1.1 |
+| Intellect | 2.0 | 1.5 to 1.8 | 0.8 or less | 0.3 | 0.9 |
+| Mana per 5 | 3.8 | 3.0 to 3.6 | not measurable | 0.6 | 1.8 |
+| Crit | 0.7 | 0.6 to 0.7 | unclear | 0.23 | 0.6 |
+| Haste | 0.5 | 0.3 to 0.6 | not worn | 0.48 | 0.5 |
 
 - Spiritual Guidance alone makes a point of spirit 0.27 healing, so WoWSims' 0.25 leaves nothing for its mana.
-- In the model LOLA's best sets heal 2 to 3% more than with WoWSims' weights, from dungeon to raid gear and in 2 and 5
-  minute fights alike.
+- LOLA's best sets against those from WoWSims' weights: 2 to 3% more healing played for value. With the guide's
+  rotation 1 to 2% in fights of the logged lengths, most in 5 minute fights, and next to nothing in 2 minute ones when
+  heals are cancelled.
+- Cancelling heals that are no longer needed is worth more than the scale: about 7% more healing.
+- Guides disagree on the order of spirit and intellect, and give no weights.
 - Not checked against a priest's own combat log. Discipline keeps WoWSims' weights; it has no model yet.
