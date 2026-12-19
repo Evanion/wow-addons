@@ -149,15 +149,17 @@ Scales.DEFAULTS = {
   ["6:frost"] = '( Pawn: v1: "LOLA Mage (Frost)": SpellDamage=1, FrostSpellDamage=1, FireSpellDamage=0.05, '
     .. "ArcaneSpellDamage=0.05, SpellHitRating=12, SpellCritRating=9, SpellHasteRating=10, Intellect=0.4, "
     .. "Spirit=0.05, Mp5=0.1, Stamina=0.05 )",
-  -- Holy paladin: intellect and crit feed Illumination's mana back
-  [7] = '( Pawn: v1: "LOLA Holy Paladin": Healing=1, Intellect=0.6, SpellCritRating=10, SpellHasteRating=8, '
-    .. "Mp5=0.9, Spirit=0.15, Stamina=0.1 )",
+  -- Holy paladin: from a model of the spec, kept below it as short fights want more healing; intellect and crit feed
+  -- Illumination's mana back (docs/research/healing.md)
+  [7] = '( Pawn: v1: "LOLA Holy Paladin": Healing=1, Intellect=1.2, SpellCritRating=16.8, SpellHasteRating=8, '
+    .. "Mp5=1.6, Spirit=0.3, Stamina=0.1 )",
   -- Protection paladin, survival first, in stamina, as LOLA's Bear; then threat (spell damage, Holy, hit)
   [8] = '( Pawn: v1: "LOLA Protection Paladin": Stamina=1, Agility=0.4, Strength=0.3, Armor=0.1, '
     .. "BonusArmor=0.1, DefenseRating=1.2, DodgeRating=0.8, ParryRating=0.7, BlockRating=0.4, BlockValue=0.3, "
     .. "SpellDamage=0.4, HolySpellDamage=0.4, ExpertiseRating=4, HitRating=4, Intellect=0.1 )",
-  [14] = '( Pawn: v1: "LOLA Restoration Shaman": Healing=1, Intellect=0.4, Mp5=1, SpellCritRating=7, '
-    .. "SpellHasteRating=9, Spirit=0.25, Stamina=0.1 )",
+  -- Restoration shaman: from a model of the spec, kept below it as the paladin's (docs/research/healing.md)
+  [14] = '( Pawn: v1: "LOLA Restoration Shaman": Healing=1, Intellect=1, Mp5=1.5, SpellCritRating=9.1, '
+    .. "SpellHasteRating=7, Spirit=0.3, Stamina=0.1 )",
   -- Hunter: WoWSims' weights with weapon speed, in agility. Weaving and melee hunters swing a slow weapon harder; a
   -- fast bow is a little better for those who only shoot. Their hit cap is less Surefooted's (Core/Talents.lua).
   ["5:ranged"] = '( Pawn: v1: "LOLA Hunter (Ranged)": Agility=1, Rap=0.34, HitRating=13.2, CritRating=12.18, '
@@ -245,6 +247,7 @@ Scales.MEASURED = {
   ["5:melee"] = true,
   ["5:ranged"] = true,
   ["5:weave"] = true,
+  [7] = true,
   [9] = true,
   [10] = true,
   ["11:assassination"] = true,
@@ -252,6 +255,7 @@ Scales.MEASURED = {
   ["11:subtlety"] = true,
   [12] = true,
   [13] = true,
+  [14] = true,
   ["15:affliction"] = true,
   ["15:demonology"] = true,
   ["15:destruction"] = true,
