@@ -54,4 +54,28 @@ Holy priests on 22 bosses:
   heals are cancelled.
 - Cancelling heals that are no longer needed is worth more than the scale: about 7% more healing.
 - Guides disagree on the order of spirit and intellect, and give no weights.
-- Not checked against a priest's own combat log. Discipline keeps WoWSims' weights; it has no model yet.
+- Not checked against a priest's own combat log.
+
+## Discipline priest
+
+WoWSims' 31/20 build with Soul Warding, Penance, Renewed Hope, Divine Aegis and Power Infusion, in the order
+method.gg gives (16 December 2026): the tank's shield, Penance on who is low, Inner Focus for a Prayer of Healing on a
+hurt group, Flash Heal, shields on raiders who have been taking damage, then low ranks of Greater Heal and Heal. Two
+ways of playing: *shields*, about 75 a fight, and *few shields*, about 30, mostly on the tank. Worth of a point,
+beside the gear of 2,049 ranked Discipline priests:
+
+| Stat | Shields | Few shields | Logs | WoWSims | LOLA |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Spirit | 1.7 to 2.4 | 1.3 | 1.2 to 2.8 | 0.1 | 1.7 |
+| Intellect | 2.8 to 3.2 | 2.5 | 1.2 or less | 0.2 | 1.2 |
+| Mana per 5 | 5 to 7 | 4.6 | 0.3 to 6.9 | 0.19 | 3.5 |
+| Crit | 0.7 to 0.9 | 0.8 | 0.9 to 3.3 | 0.48 | 0.9 |
+| Haste | 1.7 | 0.6 | not worn | 0.1 | 0.7 |
+
+- A shield gains 0.12 from a point of healing, a Greater Heal 0.86, and Soul Warding makes it cheap. So a shield
+  priest gains little from healing and much from mana.
+- LOLA's best sets against those from WoWSims' weights: 0.3 to 2% more healing in fights of the logged lengths, about 2
+  to 5% more in 5 minute ones, and between 1.5% less and 2% more in 2 minute ones.
+- The weights are sensitive to the fight: in 2 minute fights haste is the best stat, in 5 minute ones mana per 5.
+- Assumed, not measured: Soul Warding and Mental Agility multiply, and Twin Disciplines does not raise the shield.
+- Not checked against a priest's own combat log.
