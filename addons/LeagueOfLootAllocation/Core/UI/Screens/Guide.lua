@@ -25,9 +25,11 @@ Guide.SECTIONS = {
         .. "changed since. Nothing changes until you press its button; Dismiss hides it until it changes.",
       "- Update keeps your own changes: LOLA's new weights, plus what you changed from the ones you copied.",
       "Hit, crit, haste and expertise weigh per 1%, as Pawn and Forever's tooltips count them.",
-      "Slow main hands score more for Warriors, Rogues, Retribution and Enhancement: many abilities hit for the "
+      "Slow main hands score more for Warriors, Rogues, Retribution, Enhancement and Hunters in melee: many abilities "
+        .. "hit for the "
         .. "weapon's damage, so at the same damage per second the slow one hits harder. Counted from 2.6 seconds; "
-        .. "least for Assassination, whose daggers are all fast. Off hands get nothing for it.",
+        .. "least for Assassination, whose daggers are all fast. Off hands get nothing for it. "
+        .. "Hunters who only shoot gain a little from a fast bow or gun.",
       "Hit, expertise and a tank's defense count only up to the cap against a raid boss, less the hit your talents "
         .. "and race give. Past it they count nothing, with two exceptions:",
       "- With two weapons, hit past 8% still makes white swings miss less, up to 27%: it counts about a third.",
@@ -45,7 +47,7 @@ Guide.SECTIONS = {
       "- A stat that adds another, such as Careful Aim's intellect to attack power, adds that stat's weight.",
       "- Hit from talents or race, such as Precision, lowers the hit gear needs.",
       "WoWSims measures its weights on a character with talents, so those scales, LOLA's scales made from them "
-        .. "(Balance, Shadow, Rogue, Warrior, Enhancement, Elemental, Retribution and each Warlock tree) and your "
+        .. "(Balance, Hunter, Shadow, Rogue, Warrior, Enhancement, Elemental, Retribution and each Warlock tree) and your "
         .. "copies count the talents already. Only racials and the lower hit cap are added.",
       "- Stats against a creature type, such as a tier set's attack power against Humanoids, count as often as "
         .. "this phase's raid bosses are that type: about 44% of the fights in Onyxia's Lair, Hyjal Summit and "

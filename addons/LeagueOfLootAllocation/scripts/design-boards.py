@@ -1268,8 +1268,8 @@ BOARDS["Guide.dc.html"] = (
                 "Holy Priest, ranged or Survival Hunter, and each Mage tree. Survival Hunters get the ranged, weave or "
                 "melee scale, by talents and weapons.",
                 "Hit, crit, haste and expertise weigh per 1%, as Pawn and Forever's tooltips count them.",
-                "Slow main hands score more for Warriors, Rogues, Retribution and Enhancement: many abilities hit "
-                "for the weapon's damage. Off hands get nothing for it.",
+                "Slow main hands score more for Warriors, Rogues, Retribution, Enhancement and Hunters in melee. "
+                "Off hands get nothing for it. Hunters who only shoot gain a little from a fast bow or gun.",
                 "Hit, expertise and a tank's defense count only up to the cap against a raid boss, less the hit your "
                 "talents and race give.",
                 "Talents and racials that change what a stat is worth are added to LOLA's own scales. The Scales tab "

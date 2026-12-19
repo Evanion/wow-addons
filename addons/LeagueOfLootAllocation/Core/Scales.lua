@@ -30,7 +30,7 @@ Scales.SPECS = {
 -- The scale a spec gets by the character's talents, where its trees want different stats: spec -> talent tree (the
 -- one with the most points, in the game's order) -> scale reference
 Scales.BY_TREE = {
-  [5] = { "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Melee" }, -- and BUILDS
+  [5] = { "preset:5:ranged", "preset:5:ranged", "preset:5:melee" }, -- and BUILDS
   [6] = { "preset:6:arcane", "preset:6:fire", "preset:6:frost" },
   [15] = { "preset:15:affliction", "preset:15:demonology", "preset:15:destruction" },
   [11] = { "preset:11:assassination", "preset:11:combat", "preset:11:subtlety" },
@@ -40,7 +40,7 @@ Scales.BY_TREE = {
 
 -- The scale a tree's other builds get: spec -> talent tree -> build (Scales.Build) -> scale reference
 Scales.BUILDS = {
-  [5] = { [3] = { ranged = "wowsims:hunter/dps/Turret", weave = "wowsims:hunter/dps/Weave" } },
+  [5] = { [3] = { ranged = "preset:5:ranged", weave = "preset:5:weave" } },
 }
 
 Scales.PREDATORS_EDGE = 1310627 -- Survival's melee talent: the ranged build leaves it out
@@ -79,7 +79,7 @@ end
 
 -- The scale a spec gets when its tree is not known, where it has several; others take WoWSims' first by name
 Scales.PREFERRED = {
-  [5] = "wowsims:hunter/dps/Turret", -- ranged
+  [5] = "preset:5:ranged", -- ranged
   [11] = "preset:11:subtlety",
   [16] = "preset:16:arms",
   [18] = "wowsims:priest/healer/Holy Raid Healing",
@@ -137,15 +137,15 @@ Scales.DEFAULTS = {
   -- 1% (up to the cap), crit and intellect from the measured scales (docs/research/scales/)
   [6] = '( Pawn: v1: "LOLA Mage": SpellDamage=1, FireSpellDamage=0.4, FrostSpellDamage=0.4, '
     .. "ArcaneSpellDamage=0.3, SpellHitRating=12, SpellCritRating=9, SpellHasteRating=10, Intellect=0.4, "
-    .. "Spirit=0.05, Mp5=0.1, Stamina=0.05 )",
+    .. "Spirit=0.05, Mp5=0.1, Stamina=0.05, SpellPenetration=2.7 )",
   -- per tree: its school's spell damage counts in full; Arcane keeps more of its mana (intellect, spirit), Fire's
   -- crits feed Ignite and Critical Mass
   ["6:arcane"] = '( Pawn: v1: "LOLA Mage (Arcane)": SpellDamage=1, ArcaneSpellDamage=1, FireSpellDamage=0.05, '
     .. "FrostSpellDamage=0.05, SpellHitRating=12, SpellCritRating=9, SpellHasteRating=10, Intellect=0.5, "
-    .. "Spirit=0.2, Mp5=0.3, Stamina=0.05 )",
+    .. "Spirit=0.2, Mp5=0.3, Stamina=0.05, SpellPenetration=2.7 )",
   ["6:fire"] = '( Pawn: v1: "LOLA Mage (Fire)": SpellDamage=1, FireSpellDamage=1, FrostSpellDamage=0.05, '
-    .. "ArcaneSpellDamage=0.05, SpellHitRating=12, SpellCritRating=12, SpellHasteRating=9, Intellect=0.4, "
-    .. "Spirit=0.05, Mp5=0.1, Stamina=0.05 )",
+    .. "ArcaneSpellDamage=0.05, SpellHitRating=15, SpellCritRating=12, SpellHasteRating=9, Intellect=0.4, "
+    .. "Spirit=0.05, Mp5=0.1, Stamina=0.05, SpellPenetration=2.7 )",
   ["6:frost"] = '( Pawn: v1: "LOLA Mage (Frost)": SpellDamage=1, FrostSpellDamage=1, FireSpellDamage=0.05, '
     .. "ArcaneSpellDamage=0.05, SpellHitRating=12, SpellCritRating=9, SpellHasteRating=10, Intellect=0.4, "
     .. "Spirit=0.05, Mp5=0.1, Stamina=0.05 )",
@@ -158,20 +158,32 @@ Scales.DEFAULTS = {
     .. "SpellDamage=0.4, HolySpellDamage=0.4, ExpertiseRating=4, HitRating=4, Intellect=0.1 )",
   [14] = '( Pawn: v1: "LOLA Restoration Shaman": Healing=1, Intellect=0.4, Mp5=1, SpellCritRating=7, '
     .. "SpellHasteRating=9, Spirit=0.25, Stamina=0.1 )",
+  -- Hunter: WoWSims' weights with weapon speed, in agility. Weaving and melee hunters swing a slow weapon harder; a
+  -- fast bow is a little better for those who only shoot. Their hit cap is less Surefooted's (Core/Talents.lua).
+  ["5:ranged"] = '( Pawn: v1: "LOLA Hunter (Ranged)": Agility=1, Rap=0.34, HitRating=13.2, CritRating=12.18, '
+    .. "HasteRating=7.1, ArmorPenetration=0.12, Intellect=0.5, Spirit=0.21, Mp5=0.66, RangedDps=3.29, "
+    .. "RangedSpeed=-16 )",
+  ["5:melee"] = '( Pawn: v1: "LOLA Hunter (Melee)": Agility=1, Strength=0.38, Ap=0.34, Rap=0.14, HitRating=23.2, '
+    .. "CritRating=15.82, HasteRating=8.3, ExpertiseRating=16, ArmorPenetration=0.15, Intellect=0.69, Mp5=0.22, "
+    .. "MeleeDps=3.9, OffHandDps=1.08, RangedDps=0.23, Speed=46, RangedSpeed=5 )",
+  ["5:weave"] = '( Pawn: v1: "LOLA Hunter (Weave)": Agility=1, Strength=0.22, Ap=0.15, Rap=0.22, HitRating=14.3, '
+    .. "CritRating=11.62, HasteRating=5.2, ExpertiseRating=6.4, ArmorPenetration=0.14, Intellect=0.44, "
+    .. "Spirit=0.03, Mp5=0.1, MeleeDps=2.1, RangedDps=1.9, Speed=95, RangedSpeed=15 )",
+  -- Spell penetration is as simulated: a boss resists part of the spells that hit
   [15] = '( Pawn: v1: "LOLA Warlock": SpellDamage=1, ShadowSpellDamage=0.8, FireSpellDamage=0.2, '
     .. "SpellHitRating=12, SpellCritRating=7, SpellHasteRating=8, Intellect=0.4, Stamina=0.1, Spirit=0.2, "
-    .. "Mp5=0.2 )",
+    .. "Mp5=0.2, SpellPenetration=1.8 )",
   -- per tree: Affliction is shadow, damage over time (haste does not speed the ticks), Life Tap (spirit);
   -- Destruction is mostly fire; Demonology both
   ["15:affliction"] = '( Pawn: v1: "LOLA Warlock (Affliction)": SpellDamage=1, ShadowSpellDamage=0.9, '
     .. "SpellHitRating=11, SpellCritRating=14, SpellHasteRating=7, Intellect=0.4, Spirit=0.17, Mp5=0.3, "
-    .. "Stamina=0.1 )",
+    .. "Stamina=0.1, SpellPenetration=1.5 )",
   ["15:demonology"] = '( Pawn: v1: "LOLA Warlock (Demonology)": SpellDamage=1, ShadowSpellDamage=0.91, '
     .. "FireSpellDamage=0.09, SpellHitRating=12, SpellCritRating=12.6, SpellHasteRating=8.8, Intellect=0.35, "
-    .. "Spirit=0.12, Mp5=0.33, Stamina=0.15 )",
+    .. "Spirit=0.12, Mp5=0.33, Stamina=0.15, SpellPenetration=1.9 )",
   ["15:destruction"] = '( Pawn: v1: "LOLA Warlock (Destruction)": SpellDamage=1, FireSpellDamage=0.65, '
     .. "ShadowSpellDamage=0.35, SpellHitRating=11, SpellCritRating=10.2, SpellHasteRating=7.3, Intellect=0.31, "
-    .. "Spirit=0.18, Mp5=0.3, Stamina=0.1 )",
+    .. "Spirit=0.18, Mp5=0.3, Stamina=0.1, SpellPenetration=2 )",
   -- Rogues and Elemental: WoWSims' weights, corrected by simulating LOLA's own sets. Speed is the main hand's
   -- (Gear.SPEED): abilities hit for the weapon's damage, so a slow one does more at the same damage per second.
   ["11:assassination"] = '( Pawn: v1: "LOLA Rogue (Assassination)": Ap=1, Strength=1.1, Agility=2.06, '
@@ -184,7 +196,7 @@ Scales.DEFAULTS = {
     .. "CritRating=22.8, HasteRating=8, ExpertiseRating=15, ArmorPenetration=0.24, SpellPenetration=0.16, "
     .. "MeleeDps=7.5, OffHandDps=1.57, Speed=123, Stamina=0.01 )",
   [12] = '( Pawn: v1: "LOLA Elemental": SpellDamage=1, NatureSpellDamage=0.88, FireSpellDamage=0.12, '
-    .. "SpellHitRating=15.5, SpellCritRating=11.1, SpellHasteRating=9.5, SpellPenetration=1.81, "
+    .. "SpellHitRating=15.5, SpellCritRating=11.1, SpellHasteRating=9.5, SpellPenetration=2, "
     .. "Intellect=0.235, Spirit=0.05, Mp5=0.15 )",
   -- Enhancement, Retribution and Arms: WoWSims' weights with the main hand's speed
   [13] = '( Pawn: v1: "LOLA Enhancement": Ap=1, Strength=2.2, Agility=1.54, Intellect=2.4, Spirit=0.28, '
@@ -198,7 +210,7 @@ Scales.DEFAULTS = {
     .. "HasteRating=12.9, ExpertiseRating=15.7, ArmorPenetration=0.46, MeleeDps=16.71, Speed=260 )",
   -- Balance: WoWSims' Pre-BiS weights, Arcane first (Starfire is most of the casting)
   [1] = '( Pawn: v1: "LOLA Balance": SpellDamage=1, ArcaneSpellDamage=0.62, NatureSpellDamage=0.38, '
-    .. "SpellHitRating=11.5, SpellCritRating=10, SpellHasteRating=10, Intellect=0.23, Spirit=0.02, Mp5=0.08 )",
+    .. "SpellHitRating=11.5, SpellCritRating=10, SpellHasteRating=10, Intellect=0.23, Spirit=0.02, Mp5=0.08, SpellPenetration=1.9 )",
   -- Fury with two weapons: WoWSims' Pre-BiS Fury weights, but hit at its worth below the 8% cap (WoWSims measured
   -- it past the cap, where it is worth a third)
   ["16:fury"] = '( Pawn: v1: "LOLA Fury": Ap=1, Strength=2.2, Agility=1.7, HitRating=50, CritRating=31.6, '
@@ -209,9 +221,9 @@ Scales.DEFAULTS = {
     .. "HitRating=14, CritRating=6, HasteRating=2.6, ExpertiseRating=20.6, ArmorPenetration=0.11, "
     .. "DefenseRating=0.41, BlockValue=0.8, DodgeRating=0.11, ParryRating=0.13, Armor=0.07, BonusArmor=0.07, "
     .. "MeleeDps=1.38 )",
-  -- Shadow priest: WoWSims' Shadow weights, haste 0 (WoWSims' -0.9 is noise)
-  [10] = '( Pawn: v1: "LOLA Shadow": SpellDamage=1, ShadowSpellDamage=1, SpellHitRating=12, '
-    .. "SpellCritRating=13.86, SpellHasteRating=0, SpellPenetration=2.49, Intellect=0.26, Mp5=0.01 )",
+  -- Shadow priest: WoWSims' Shadow weights, corrected by simulating LOLA's own sets; haste 0 (measured as nothing)
+  [10] = '( Pawn: v1: "LOLA Shadow": SpellDamage=1, ShadowSpellDamage=1, SpellHitRating=8, '
+    .. "SpellCritRating=14, SpellHasteRating=0, SpellPenetration=3.2, Intellect=0.26, Mp5=0.01 )",
   -- the developer's Restoration druid scale for Forever phase 1
   [4] = '( Pawn: v1: "Resto Druid Forever P1": Healing=1, Spirit=1.4, SpellCritRating=12, SpellHasteRating=10, '
     .. "HasteRating=10, Mp5=0.9, Intellect=0.45, Stamina=0.2 )",
@@ -221,6 +233,9 @@ Scales.DEFAULTS = {
 -- WoWSims' are, so Core/Talents.lua adds no talent to them a second time
 Scales.MEASURED = {
   [1] = true,
+  ["5:melee"] = true,
+  ["5:ranged"] = true,
+  ["5:weave"] = true,
   [9] = true,
   [10] = true,
   ["11:assassination"] = true,

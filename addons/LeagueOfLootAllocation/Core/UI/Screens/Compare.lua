@@ -26,6 +26,7 @@ local NAMES = {
   parry = "Parry rating",
   block = "Block rating",
   weaponSpeed = "Main hand speed",
+  rangedSpeed = "Ranged weapon speed",
 }
 
 function Compare.StatName(key)
