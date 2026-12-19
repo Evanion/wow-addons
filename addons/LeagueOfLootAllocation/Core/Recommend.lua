@@ -244,13 +244,10 @@ function Recommend.Build(scale, items, stage, opts, c)
     end
   end
 
-  if opts.bonuses then
-    gear = Recommend.WithSets(scale, gear, bySlot, opts.bonuses)
-  end
-  if opts.bonuses or ns.Scales.Caps(scale) then
-    gear = Recommend.UnderCaps(scale, gear, bySlot, opts.bonuses)
-  end
   gear = Recommend.Limits(scale, gear, c)
+  if opts.bonuses or ns.Scales.Caps(scale) then
+    gear = Recommend.Improve(scale, gear, bySlot, opts.bonuses)
+  end
   total = ns.Gear.Score(scale, gear, opts.bonuses)
 
   local learn = {}
@@ -328,76 +325,157 @@ function Recommend.Limits(scale, gear, c)
   return gear
 end
 
--- UnderCaps(scale, gear, bySlot, bonuses) -> gear with a piece swapped for one of the next best in its slot
--- while that scores better: a stat past its cap counts nothing, so the slot's second best may win
-function Recommend.UnderCaps(scale, gear, bySlot, bonuses)
-  local over = ns.Gear.Over(scale, gear, bonuses)
-  if next(over) == nil then
-    return gear
-  end
-  local best = ns.Gear.Score(scale, gear, bonuses)
-  for _, slot in ipairs(SINGLE) do
-    local now = gear[slot]
-    for _, entry in ipairs(top(bySlot[slot] or {}, 6)) do
-      if entry.item ~= now then
-        gear[slot] = entry.item
-        local score = ns.Gear.Score(scale, gear, bonuses)
-        if score > best + 0.05 then
-          best, now = score, entry.item
-        end
+-- within(gear) -> whether no limit category is over
+local function within(gear)
+  local n = {}
+  for _, it in pairs(gear) do
+    if it.limit then
+      local category = it.limit[1]
+      n[category] = (n[category] or 0) + 1
+      if n[category] > it.limit[2] then
+        return false
       end
     end
-    gear[slot] = now
   end
-  return gear
+  return true
 end
 
--- WithSets(scale, gear, bySlot, bonuses) -> gear with set pieces in where their bonuses make up for the loss: for
--- each set with bonuses, its best piece per armour slot, the cheapest swaps first, as many as score best
-function Recommend.WithSets(scale, gear, bySlot, bonuses)
-  local best = ns.Gear.Score(scale, gear, bonuses)
-  local ids = {}
-  for setId in pairs(bonuses) do
-    ids[#ids + 1] = setId
+local function copy(gear)
+  local out = {}
+  for slot, item in pairs(gear) do
+    out[slot] = item
   end
-  table.sort(ids) -- the same answer every time
-  for _, setId in ipairs(ids) do
-    local swaps = {}
-    for _, slot in ipairs(SINGLE) do
-      local piece
-      for _, entry in ipairs(bySlot[slot] or {}) do
-        if entry.item.setId == setId and (not piece or entry.score > piece.score) then
-          piece = entry
+  return out
+end
+
+-- setSwaps(setId, gear, pieces, score) -> the set's best pieces for the armour slots without one, cheapest swap
+-- first: { { slot, item, loss } }
+local function setSwaps(setId, gear, pieces, score)
+  local swaps = {}
+  for slot, entry in pairs(pieces[setId]) do
+    local now = gear[slot]
+    if not now or now.setId ~= setId then
+      swaps[#swaps + 1] = { slot = slot, item = entry.item, loss = (now and score(now, slot) or 0) - entry.score }
+    end
+  end
+  table.sort(swaps, function(a, b)
+    if a.loss ~= b.loss then
+      return a.loss < b.loss
+    end
+    return a.slot < b.slot
+  end)
+  return swaps
+end
+
+local PAIR_DEPTH = 6 -- of each slot's best items, how many are tried two slots at a time
+
+-- Improve(scale, gear, bySlot, bonuses) -> gear with better armour while there is any, as the whole set scores:
+-- a set's pieces in, as many as pay for what they replace; a set out, for each slot's best piece without it; one
+-- piece for another of its slot's best (a stat past its cap counts nothing, so the second best may win); and two
+-- pieces at once. Again from the start after a round that found something, since one set may make room for another.
+-- Never past a limit category.
+function Recommend.Improve(scale, gear, bySlot, bonuses)
+  local best = ns.Gear.Score(scale, gear, bonuses)
+  local least = math.abs(best) * 1e-4 -- a smaller gain is none: a share, so the answer is the same in any unit
+  local scores = {}
+  local function score(item, slot)
+    scores[item] = scores[item] or ns.Gear.ItemScore(scale, item, slot)
+    return scores[item]
+  end
+
+  local firsts, pieces, ids = {}, {}, {} -- each slot's best items; each set's best piece per slot; the set ids
+  for _, slot in ipairs(SINGLE) do
+    firsts[slot] = top(bySlot[slot] or {}, 8)
+    for _, entry in ipairs(bonuses and bySlot[slot] or {}) do
+      local setId = entry.item.setId
+      if setId and bonuses[setId] then
+        if not pieces[setId] then
+          pieces[setId], ids[#ids + 1] = {}, setId
         end
-      end
-      local now = gear[slot]
-      if piece and (not now or now.setId ~= setId) then
-        local loss = (now and ns.Gear.ItemScore(scale, now, slot) or 0) - piece.score
-        swaps[#swaps + 1] = { slot = slot, item = piece.item, loss = loss }
+        local now = pieces[setId][slot]
+        if not now or entry.score > now.score then
+          pieces[setId][slot] = entry
+        end
       end
     end
-    if #swaps > 0 then
-      table.sort(swaps, function(a, b)
-        if a.loss ~= b.loss then
-          return a.loss < b.loss
-        end
-        return a.slot < b.slot
-      end)
-      local try, keep = {}, nil
-      for slot, item in pairs(gear) do
-        try[slot] = item
+  end
+  table.sort(ids) -- the same answer every time
+
+  -- whether an item's worth depends on the rest of the gear
+  local function special(item)
+    return item ~= nil and (item.limit ~= nil or item.setId ~= nil and pieces[item.setId] ~= nil)
+  end
+
+  local found
+  local function keep(try)
+    if within(try) then
+      local total = ns.Gear.Score(scale, try, bonuses)
+      if total > best + least then
+        best, gear, found = total, copy(try), true
       end
-      for _, swap in ipairs(swaps) do
+    end
+  end
+
+  for _ = 1, 8 do
+    found = false
+    for _, setId in ipairs(ids) do
+      local try = copy(gear)
+      for _, swap in ipairs(setSwaps(setId, gear, pieces, score)) do
+        local before = try[swap.slot]
         try[swap.slot] = swap.item
-        local score = ns.Gear.Score(scale, try, bonuses)
-        if score > best + 0.05 then
-          best, keep = score, {}
-          for slot, item in pairs(try) do
-            keep[slot] = item
+        if within(try) then
+          keep(try)
+        else
+          try[swap.slot] = before
+        end
+      end
+    end
+    for _, setId in ipairs(ids) do
+      local try, worn = copy(gear), false
+      for _, slot in ipairs(SINGLE) do
+        if try[slot] and try[slot].setId == setId then
+          worn, try[slot] = true, nil
+          for _, entry in ipairs(firsts[slot]) do
+            try[slot] = entry.item
+            if entry.item.setId ~= setId and within(try) then
+              break
+            end
+            try[slot] = nil
           end
         end
       end
-      gear = keep or gear
+      if worn then
+        keep(try)
+      end
+    end
+    for _, slot in ipairs(SINGLE) do
+      for _, entry in ipairs(firsts[slot]) do
+        if entry.item ~= gear[slot] then
+          local try = copy(gear)
+          try[slot] = entry.item
+          keep(try)
+        end
+      end
+    end
+    -- two at once, when nothing alone helps: one set piece for another, or which slot a limited item goes in
+    for i = 1, found and 0 or #SINGLE do
+      for j = i + 1, #SINGLE do
+        local a, b = SINGLE[i], SINGLE[j]
+        local leaving = special(gear[a]) or special(gear[b])
+        local try = copy(gear)
+        for x = 1, math.min(PAIR_DEPTH, #firsts[a]) do
+          for y = 1, math.min(PAIR_DEPTH, #firsts[b]) do
+            local one, two = firsts[a][x].item, firsts[b][y].item
+            if leaving or special(one) or special(two) then
+              try[a], try[b] = one, two
+              keep(try)
+            end
+          end
+        end
+      end
+    end
+    if not found then
+      break
     end
   end
   return gear

@@ -7,7 +7,7 @@ local _, ns = ...
 local LootScales = {}
 ns.LootScales = LootScales
 
-LootScales.VERSION = 6 -- raised with every change, and carried in every loot report
+LootScales.VERSION = 7 -- raised with every change, and carried in every loot report
 
 -- [Scales.DefaultRef] = { spec, factor, dps? }, filled in by Generated/LootScales.lua. dps: about what 1000 points are
 -- worth in damage a second, as simulated; only for specs that deal damage

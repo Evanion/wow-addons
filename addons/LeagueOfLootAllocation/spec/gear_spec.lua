@@ -92,7 +92,7 @@ describe("Gear.Compare", function()
   end)
 
   it("counts a set bonus the item completes, and one it breaks", function()
-    local bonuses = { [100] = { [2] = { strength = 50 } } }
+    local bonuses = { [100] = { [2] = { stats = { strength = 50 } } } }
     local gear = {
       [1] = item(1, "INVTYPE_HEAD", { strength = 5 }, { setId = 100 }),
       [3] = item(2, "INVTYPE_SHOULDER", { strength = 5 }),
@@ -107,7 +107,13 @@ describe("Gear.Compare", function()
   end)
 
   it("values a tier piece by the bonus it unlocks: the 4th the 4-piece, the 5th the 5-piece, the 6th none", function()
-    local bonuses = { [200] = { [2] = { strength = 10 }, [4] = { strength = 30 }, [5] = { strength = 80 } } }
+    local bonuses = {
+      [200] = {
+        [2] = { stats = { strength = 10 } },
+        [4] = { stats = { strength = 30 } },
+        [5] = { stats = { strength = 80 } },
+      },
+    }
     local slots =
       { "INVTYPE_HEAD", "INVTYPE_SHOULDER", "INVTYPE_CHEST", "INVTYPE_HAND", "INVTYPE_LEGS", "INVTYPE_FEET" }
     local slotIds = { 1, 3, 5, 10, 7, 8 }
@@ -138,7 +144,69 @@ describe("Gear.Compare", function()
       raids = raids,
       setBonuses = { [300] = { [4] = { st = { [0] = 10 }, mob = { [6] = { [0] = 8 } } } } },
     })
-    assert.near(15, bonuses[300][4].strength, 1e-9)
+    assert.near(15, bonuses[300][4].stats.strength, 1e-9)
+  end)
+
+  it("counts a set's pieces by slot, whatever versions they come in", function()
+    local items = {
+      { set = 9, t = 5 },
+      { set = 9, t = 5 },
+      { set = 9, t = 7 },
+      { set = 8, t = 11 },
+      { set = 8, t = 11 },
+    }
+    assert.equals(2, ns.Gear.SetSize(9, items))
+    assert.equals(2, ns.Gear.SetSize(8, items)) -- two rings
+    assert.equals(0, ns.Gear.SetSize(7, items))
+  end)
+
+  it("compares set bonuses too, so the Compare tab agrees with the tooltip", function()
+    local full = load({
+      "Core/Stats.lua",
+      "Core/Scales.lua",
+      "Core/Items.lua",
+      "Core/Procs.lua",
+      "Core/Gear.lua",
+      "Core/UI/Screens/Compare.lua",
+    })
+    local bonuses = { [1] = { [2] = { stats = { strength = 30 } } }, [2] = { [3] = { stats = { strength = 50 } } } }
+    local worn = item(1, "INVTYPE_HAND", { strength = 10 }, { setId = 1 })
+    local new = item(2, "INVTYPE_HAND", { strength = 12 }, { setId = 2 })
+    local has = { [1] = 2, [2] = 2 }
+    local rows = full.Compare.Rows({ weights = { strength = 1 } }, worn, new, 10, {
+      pieces = function(id)
+        return has[id]
+      end,
+      bonuses = bonuses,
+    })
+    local score = rows[#rows]
+    assert.same({ "40.0", "62.0", "+22" }, { score.worn, score.new, score.change })
+    local changes = {}
+    for _, r in ipairs(rows) do
+      if r.label and r.label:find("pieces") then
+        changes[#changes + 1] = r.change
+      end
+    end
+    assert.same({ "-30", "+50" }, changes)
+  end)
+
+  it("counts the damage a set bonus's effect adds, by build, else by spec", function()
+    local bonuses = load(CORE).Gear.Bonuses({ -- read once: a fresh copy of the addon
+      setBonuses = { [142] = { [2] = { x = true }, [3] = { dps = { ["11:combat"] = 4, ["11"] = 20 } } } },
+    })
+    local gear = {}
+    for i, slot in ipairs({ 3, 5, 10 }) do
+      gear[slot] = item(i, "INVTYPE_CHEST", {}, { setId = 142 })
+    end
+    local function value(specId, build)
+      local s = { specId = specId, build = build, weights = { effectDamage = 3 } }
+      return ns.Gear.SetValue(s, gear, bonuses)
+    end
+    assert.equals(12, value(11, "11:combat"))
+    assert.equals(60, value(11, nil)) -- the player's own scale: no build
+    assert.equals(0, value(16, "16:arms"))
+    gear[10] = nil
+    assert.equals(0, value(11, "11:combat"))
   end)
 
   it("refuses an item that has no slot", function()

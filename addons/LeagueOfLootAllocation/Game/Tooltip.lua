@@ -17,17 +17,13 @@ local function setName(setId)
   return C_Item.GetItemSetInfo and C_Item.GetItemSetInfo(setId) or nil
 end
 
-local setSizes -- set id -> pieces in LeagueOfLootAllocation_Data
+local setSizes = {} -- set id -> its pieces, counted once
 local function setSize(setId)
-  if not setSizes then
-    setSizes = {}
-    for _, row in pairs(LOLA_Data and LOLA_Data.items or {}) do
-      if row.set then
-        setSizes[row.set] = (setSizes[row.set] or 0) + 1
-      end
-    end
+  if not LOLA_Data then
+    return nil
   end
-  return setSizes[setId]
+  setSizes[setId] = setSizes[setId] or ns.Gear.SetSize(setId, LOLA_Data.items)
+  return setSizes[setId] > 0 and setSizes[setId] or nil
 end
 
 local function onItem(tooltip, data)

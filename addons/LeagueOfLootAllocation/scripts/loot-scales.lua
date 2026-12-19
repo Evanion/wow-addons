@@ -89,9 +89,9 @@ local DPS_PER_POINT = {
 local bonuses = ns.Gear.Bonuses(LOLA_Data)
 -- what each tree's builds fight with (Usable.WeaponsFor)
 local WEAPONS = {
-  ["wowsims:rogue/dps/Assassination"] = "daggers",
+  ["preset:11:assassination"] = "daggers",
   ["preset:16:fury"] = "pair",
-  ["wowsims:hunter/dps/Melee"] = "pair",
+  ["preset:5:melee"] = "pair",
 }
 local lines = {}
 for _, r in ipairs(refs) do
@@ -111,7 +111,7 @@ for _, r in ipairs(refs) do
   -- refined until the step scores 1000
   local factor, pre, raid = 1, 0, 0
   for _ = 1, 6 do
-    local scaled = { weights = {}, specId = r.spec, caps = scale.caps }
+    local scaled = { weights = {}, specId = r.spec, build = scale.build, caps = scale.caps }
     for stat, w in pairs(scale.weights) do
       scaled.weights[stat] = w * factor
     end

@@ -56,7 +56,8 @@ local function delta(a, b)
 end
 
 -- Rows(scale, worn, trying, slot, opts) -> { { section } | { label, worn, new, change, good } }
--- opts: setName(setId) -> name, setSize(setId) -> pieces, pieces(setId) -> pieces the set has now (with worn)
+-- opts: setName(setId) -> name, setSize(setId) -> pieces, pieces(setId) -> pieces the set has now (with worn),
+-- bonuses = Gear.Bonuses' answer
 function Compare.Rows(scale, worn, trying, slot, opts)
   opts = opts or {}
   local rows = { { section = "Stats" } }
@@ -100,23 +101,31 @@ function Compare.Rows(scale, worn, trying, slot, opts)
     }
   end
 
-  local sets = {}
+  local sets, listed, bonusA, bonusB = {}, {}, 0, 0 -- what each item brings in set bonuses, with the rest of the gear
   for _, it in ipairs({ worn or {}, trying or {} }) do
-    if it.setId and not sets[it.setId] then
-      sets[it.setId], sets[#sets + 1] = true, it.setId
+    if it.setId and not listed[it.setId] then
+      listed[it.setId], sets[#sets + 1] = true, it.setId
     end
   end
   if #sets > 0 then
     rows[#rows + 1] = { section = "Set pieces" }
     for _, setId in ipairs(sets) do
       local now = opts.pieces and opts.pieces(setId) or 0
-      local after = now - ((worn and worn.setId == setId) and 1 or 0) + ((trying and trying.setId == setId) and 1 or 0)
+      local without = now - ((worn and worn.setId == setId) and 1 or 0)
+      local after = without + ((trying and trying.setId == setId) and 1 or 0)
+      local function value(pieces)
+        return ns.Gear.PiecesValue(scale, setId, pieces, opts.bonuses)
+      end
+      bonusA = bonusA + value(now) - value(without)
+      bonusB = bonusB + value(after) - value(without)
+      local change, good = delta(value(now), value(after))
       local size = opts.setSize and opts.setSize(setId) or "?"
       rows[#rows + 1] = {
         label = (opts.setName and opts.setName(setId) or "Set") .. ", " .. size .. " pieces",
         worn = now .. "/" .. size,
         new = after .. "/" .. size,
-        change = "bonuses not scored",
+        change = change,
+        good = good,
       }
     end
   end
@@ -142,8 +151,8 @@ function Compare.Rows(scale, worn, trying, slot, opts)
     end
   end
 
-  local a = worn and ns.Gear.ItemScore(scale, worn, slot) or 0
-  local b = trying and ns.Gear.ItemScore(scale, trying, slot) or 0
+  local a = worn and ns.Gear.ItemScore(scale, worn, slot) + bonusA or 0
+  local b = trying and ns.Gear.ItemScore(scale, trying, slot) + bonusB or 0
   local change, good = delta(a, b)
   rows[#rows + 1] = { section = "Score" }
   rows[#rows + 1] = {
