@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/Evanion/wow-addons/compare/lola-data-v0.1.0...lola-data-v0.1.1) (2026-12-19)
+
+
+### Fixes
+
+* **lola-data:** intellect's weight for hunters and Enhancement shamans, as simulated ([4375ae4](https://github.com/Evanion/wow-addons/commit/4375ae4722a25cc0cb964efa00a49f19105a2477))
+
 ## 0.1.0 (2026-12-19)
 
 
