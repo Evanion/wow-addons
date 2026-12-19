@@ -425,6 +425,10 @@ RATING_BITS = [(1, "defense"), (2, "dodge"), (3, "parry"), (4, "block"), (5, "hi
                (23, "expertise")]
 
 
+# how many of a spec's builds setDamage was simulated for: one it leaves out gains nothing
+SIMULATED_BUILDS = {"5": 3, "6": 2, "11": 3, "15": 3, "16": 2}
+
+
 def item_sets(texts):
     """Set id -> pieces -> spell ids, from WoWSims' hand-written and generated item sets (commented rows are not
     registered there, so they are left out here too)."""
@@ -437,17 +441,25 @@ def item_sets(texts):
                 if mm:
                     ids = [int(x) for x in mm.group(2).split(",") if x.strip()]
                     sets.setdefault(int(m.group(1)), {})[int(mm.group(1))] = ids
-        for m in re.finditer(r"core\.NewItemSet\(core\.ItemSet\{\s*ID:\s*(\d+),", text):
-            b = text.find("Bonuses:", m.end())
-            nxt = text.find("core.NewItemSet(", m.end())
-            cur = None
-            for line in text[b:nxt if nxt > 0 else len(text)].splitlines():
-                mm = re.match(r"\s*(\d+):", line)
+        named = {m.group(1): int(m.group(2))
+                 for m in re.finditer(r"^\s*(?:var )?(\w+)\s*= spelldata\.MustFind\((\d+)\)", text, re.M)}
+        for m in re.finditer(r"^var \w+ = core\.NewItemSet\(core\.ItemSet\{\n(.*?)^\}\)", text, re.M | re.S):
+            block = m.group(1)
+            set_id = re.search(r"^\tID:\s*(\d+),", block, re.M)
+            if not set_id or "Bonuses: map" not in block:
+                continue  # built by a helper: setBonusSpells in data-overrides.json
+            cur, rows = None, sets.setdefault(int(set_id.group(1)), {})
+            for line in block[block.index("Bonuses: map"):].splitlines()[1:]:
+                mm = re.match(r"\t\t(\d+):", line)
                 if mm:
                     cur = int(mm.group(1))
-                if cur is not None:
-                    for x in re.findall(r"MustFind\((\d+)\)", line):
-                        sets.setdefault(int(m.group(1)), {}).setdefault(cur, []).append(int(x))
+                    rows.setdefault(cur, [])
+                if cur is None or line.strip().startswith("//"):
+                    continue
+                code = line.split("//")[0]
+                ids = [int(x) for x in re.findall(r"(?:MustFind|arsedSetBonus|ExposeToAPL)\((\d+)\)", code)]
+                ids += [named[w] for w in re.findall(r"\w+", code) if w in named]
+                rows[cur] += [i for i in ids if i not in rows[cur]]
     return sets
 
 
@@ -523,18 +535,23 @@ def bonus_stats(effects):
     return {k: v for k, v in st.items() if v}, other
 
 
-def set_bonuses(ref, cache, files):
+def set_bonuses(ref, cache, files, more):
+    """Set id -> pieces -> its stats, and x when part of it is not scored. more = setBonusSpells, the sets WoWSims
+    builds with a helper."""
     texts = [fetch(ref, f, cache) for f in files
              if re.match(r"^sim/.*\.go$", f) and not f.endswith("_test.go") and "auto_gen" not in f
              and ("item_set" in f or "items" in f)]
     texts.append(fetch(ref, "sim/common/forever/item_sets_auto_gen.go", cache))
     sets = item_sets(texts)
+    for sid, bonuses in more.items():
+        if sid.isdigit():
+            sets[int(sid)] = {int(n): ids for n, ids in bonuses.items()}
     wanted = {i for s in sets.values() for ids in s.values() for i in ids}
     spells = spell_effects(fetch(ref, "sim/core/spelldata/spells_auto_gen.go", cache), wanted)
     out = {}
     for sid, bonuses in sets.items():
         for n, ids in bonuses.items():
-            st, other = {}, False
+            st, other = {}, not ids  # no spell named: an effect of its own
             for i in ids:
                 s, o = bonus_stats(spells.get(i, []))
                 other = other or o or i not in spells
@@ -599,7 +616,11 @@ def main():
                 row["pw"] = pseudo
             scales[f"{cls}/{spec}/{label}"] = row
 
-    set_bonus = set_bonuses(args.ref, args.cache, files)
+    more = {}
+    if os.path.exists(OVERRIDES):
+        with open(OVERRIDES, encoding="utf-8") as f:
+            more = json.load(f).get("setBonusSpells", {})
+    set_bonus = set_bonuses(args.ref, args.cache, files, more)
 
     raid_zones = {src[2] for row in items.values() for src in row.get("src", []) if src[0] == "d" and src[3] == 2}
     for row in items.values():
@@ -649,6 +670,18 @@ def main():
                         set_bonus.setdefault(int(set_id), {})[int(count)] = numeric(
                             {f: x for f, x in bonus.items() if not f.startswith("_")})
 
+        # what the rest of a bonus adds in damage a second, by build; a player's own scale gets its spec's mean
+        for set_id, by_count in over.get("setDamage", {}).items():
+            if set_id.isdigit():
+                for count, builds in by_count.items():
+                    if count.isdigit():
+                        dps, specs = dict(builds), {}
+                        for build, v in builds.items():
+                            specs.setdefault(build.split(":")[0], []).append(v)
+                        for spec, vs in specs.items():
+                            dps.setdefault(spec, round(sum(vs) / SIMULATED_BUILDS.get(spec, 1), 1))
+                        set_bonus.setdefault(int(set_id), {}).setdefault(int(count), {})["dps"] = dps
+
         rep_vendors = {int(k): v for k, v in over.get("repVendors", {}).items() if k.isdigit()}
         for row in items.values():
             for i, src in enumerate(row.get("src", [])):
@@ -689,7 +722,7 @@ def main():
     write("Factions", "factions", factions, "Faction id -> English name.")
     write("SetProcs", "setProcs", set_procs, "Item set id -> pieces -> proc rate of that bonus.")
     write("SetBonuses", "setBonuses", set_bonus,
-          "Item set id -> pieces -> stats (WoWSims' Stat numbers; x: part of it is not scored).")
+          "Item set id -> pieces -> stats (WoWSims' Stat numbers; x: part of it is not a stat; dps: what that part adds, by build).")
     write("Loadouts", "loadouts", loadouts, "WoWSims' gear sets: spec, name, slot -> item and enchant.")
     write("Scales", "scales", scales, "WoWSims' stat weights (EP): spec, name, Stat -> weight, PseudoStat -> weight.")
     raids = {k: numeric({f: x for f, x in v.items() if not f.startswith("_")})
