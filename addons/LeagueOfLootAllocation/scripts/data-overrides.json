@@ -1311,6 +1311,222 @@
       ]
     }
   },
+  "effectDamage": {
+    "_about": "Damage a second an item's effect adds, after what using it costs, where the spell data does not say how often it comes (a pet, an equip effect, one with no rate): measured with WoWSims' simulator for a wearer in melee, at range and a caster, on one target for 3 minutes. Trinkets, gloves and necklaces: 12 builds, against an empty slot. each: the spell's damage on every hit of this weapon. ppm: a rate WoWSims added after the data's version. Effects not listed, with no rate in the data, stay unscored, as does Arcanite Dragonling (an hour's cooldown).",
+    "9386": {
+      "_name": "Excavator's Brand",
+      "13438": {
+        "ppm": 2
+      }
+    },
+    "278665": {
+      "_name": "Riftbite",
+      "1309191": {
+        "ppm": 4.2
+      }
+    },
+    "278957": {
+      "_name": "Buriza-Do Kyanon",
+      "1309005": {
+        "ppm": 3
+      }
+    },
+    "10455": {
+      "_name": "Chained Essence of Eranikus",
+      "12766": {
+        "dps": {
+          "melee": 7,
+          "ranged": 7,
+          "caster": 6.5
+        }
+      }
+    },
+    "219345": {
+      "_name": "Infernal Lasso",
+      "443265": {
+        "dps": {
+          "melee": 4.5,
+          "ranged": 3.5,
+          "caster": 3.6
+        }
+      }
+    },
+    "8348": {
+      "_name": "Helm of Fire",
+      "10578": {
+        "dps": {
+          "melee": 6,
+          "ranged": 7,
+          "caster": 3
+        }
+      }
+    },
+    "274760": {
+      "_name": "Everlook Delivery Bot",
+      "1295271": {
+        "dps": {
+          "melee": 3,
+          "ranged": 3.5,
+          "caster": 2.5
+        }
+      }
+    },
+    "280032": {
+      "_name": "Bolt's Charged Eyeball",
+      "1311505": {
+        "dps": {
+          "melee": 7.5,
+          "ranged": 6.7,
+          "caster": 4.5
+        }
+      }
+    },
+    "17111": {
+      "_name": "Blazefury Medallion",
+      "7712": {
+        "dps": {
+          "melee": 10,
+          "ranged": 8
+        }
+      }
+    },
+    "12631": {
+      "_name": "Fiery Plate Gauntlets",
+      "7714": {
+        "dps": {
+          "melee": 6
+        }
+      }
+    },
+    "18383": {
+      "_name": "Force Imbued Gauntlets",
+      "1302247": {
+        "dps": {
+          "melee": 3
+        }
+      }
+    },
+    "12632": {
+      "_name": "Storm Gauntlets",
+      "16614": {
+        "dps": {
+          "melee": 10,
+          "ranged": 6
+        }
+      }
+    },
+    "19289": {
+      "_name": "Darkmoon Card: Maelstrom",
+      "23687": {
+        "dps": {
+          "melee": 15
+        }
+      }
+    },
+    "22321": {
+      "_name": "Heart of Wyrmthalak",
+      "27655": {
+        "dps": {
+          "melee": 15.5,
+          "ranged": 11.3
+        }
+      }
+    },
+    "260205": {
+      "_name": "Highborne Research Tablet",
+      "1265634": {
+        "dps": {
+          "melee": 13,
+          "ranged": 9.9,
+          "caster": 3.5
+        }
+      }
+    },
+    "12805": {
+      "_name": "Orb of Fire",
+      "13441": {
+        "dps": {
+          "melee": 1
+        }
+      }
+    },
+    "17780": {
+      "_name": "Blade of Eternal Darkness",
+      "27860": {
+        "dps": {
+          "caster": 4.7
+        }
+      }
+    },
+    "11750": {
+      "_name": "Kindling Stave",
+      "1300782": {
+        "dps": {
+          "caster": 3.8
+        }
+      }
+    },
+    "278229": {
+      "_name": "Soulrip Staff",
+      "1307288": {
+        "dps": {
+          "caster": 5
+        }
+      }
+    },
+    "2801": {
+      "_name": "Blade of Hanna",
+      "1325509": {
+        "dps": {
+          "melee": 12.6
+        }
+      }
+    },
+    "280080": {
+      "_name": "Claymore of Two Moons",
+      "1309550": {
+        "dps": {
+          "melee": 8.4
+        }
+      }
+    },
+    "10847": {
+      "_name": "Dragon's Call",
+      "13049": {
+        "dps": {
+          "melee": 17
+        }
+      }
+    },
+    "278218": {
+      "_name": "Rumination",
+      "1306682": {
+        "dps": {
+          "melee": 12.8
+        }
+      }
+    },
+    "2824": {
+      "_name": "Hurricane",
+      "29502": {
+        "dps": {
+          "ranged": 5.8
+        }
+      }
+    },
+    "13952": {
+      "_name": "Iceblade Hacker",
+      "1298414": {
+        "each": true
+      }
+    },
+    "13982": {
+      "_name": "Warblade of Caer Darrow",
+      "1298499": {
+        "each": true
+      }
+    }
+  },
   "scales": {
     "_about": "Single weights where WoWSims' own simulator (v1.0.99, full raid buffs, 3 and 5 minute fights, pre-raid and raid gear) gave another worth than its preset. In the preset's unit.",
     "hunter/dps/Turret": {

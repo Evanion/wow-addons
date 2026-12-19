@@ -44,6 +44,21 @@ describe("Gear.Compare", function()
     assert.equals(2, best.replaced[17].id)
   end)
 
+  it("counts a main hand's speed, slow over fast, and never an off hand's", function()
+    local speedy = { name = "speed", weights = { mainHandDps = 2, offHandDps = 1, weaponSpeed = 100 } }
+    local function score(speed, slot)
+      return (ns.Gear.ItemScore(speedy, item(1, "INVTYPE_WEAPON", {}, { dps = 50, speed = speed }), slot))
+    end
+    assert.equals(100, score(2.6, 16))
+    assert.near(130, score(2.9, 16), 1e-9)
+    assert.near(20, score(1.8, 16), 1e-9)
+    assert.equals(50, score(1.8, 17))
+    assert.equals(score(nil, 16), score(2.6, 16)) -- a weapon whose speed is not known
+    local bows = { name = "bows", weights = { rangedDps = 3, rangedSpeed = -16, weaponSpeed = 100 } }
+    local bow = item(2, "INVTYPE_RANGED", {}, { dps = 40, speed = 1.8 })
+    assert.near(136, (ns.Gear.ItemScore(bows, bow, 18)), 1e-9) -- a fast bow, for a hunter who only shoots
+  end)
+
   it("takes the two-hander off for an off-hand item and an owned main hand, or says it needs one", function()
     local gear = { [16] = item(1, "INVTYPE_2HWEAPON", { strength = 20 }, { dps = 50 }) }
     local off = item(2, "INVTYPE_HOLDABLE", { strength = 5 })
@@ -151,6 +166,38 @@ describe("Procs", function()
 
   it("counts an always-on equip bonus in full", function()
     assert.equals(14, ns.Procs.Value(scale, { on = "equip", st = { [0] = 14 } }))
+  end)
+
+  it("counts a weapon's damage on hit for those who hit with it", function()
+    local Procs = ns.Procs
+    local doomsaw = { on = "proc", ppm = 1, hit = 420 }
+    local melee = { weights = { attackPower = 1, effectDamage = 2 } }
+    local arms = { specId = 16, weights = { attackPower = 1, effectDamage = 2 } }
+    local mage = { weights = { spellDamage = 1 } }
+    local archer = { weights = { rangedAttackPower = 1, rangedDps = 3, effectDamage = 2 } }
+    assert.near(42, Procs.Value(melee, doomsaw, 16), 1e-9) -- 420 damage, 3 a minute, 2 points each
+    assert.near(21, Procs.Value(melee, doomsaw, 17), 1e-9)
+    assert.near(56, Procs.Value(arms, doomsaw, 16), 1e-9)
+    assert.equals(0, Procs.Value(mage, doomsaw, 16))
+    assert.equals(0, Procs.Value(archer, doomsaw, 16))
+    assert.near(46.2, Procs.Value(archer, doomsaw, 18), 1e-9)
+    assert.equals(0, Procs.Value({ weights = {} }, doomsaw)) -- scored, so the tooltip does not say otherwise
+    local frosty = { on = "proc", each = true, hit = 40 }
+    assert.near(40 * 3 / 2 * 2, Procs.Value(melee, frosty, 16, 2), 1e-9) -- on every hit of a 2.0 weapon
+  end)
+
+  it("counts damage over time once, however often it comes back", function()
+    local bleed = { on = "proc", ppm = 60, dot = 100, dotDur = 10 }
+    local value = ns.Procs.Value({ weights = { attackPower = 1, effectDamage = 1 } }, bleed, 16)
+    assert.near(10, value, 0.001)
+  end)
+
+  it("counts on-use and measured damage, and the stats beside it", function()
+    local plain = { weights = { attackPower = 1 } }
+    assert.near(210 / 90 * 4.5, ns.Procs.Value(plain, { on = "use", cd = 90, hit = 210 }), 1e-9)
+    local card = { on = "proc", dps = { melee = 15 }, st = { [14] = 10 }, ppm = 1, dur = 60 }
+    assert.near(15 * 4.5 + 10 * (1 - math.exp(-1)), ns.Procs.Value(plain, card, 13), 1e-9)
+    assert.equals(0, ns.Procs.Value({ weights = { healing = 1 } }, { dps = { melee = 15 } }, 13))
   end)
 
   it("does not score an effect that gives no stats", function()

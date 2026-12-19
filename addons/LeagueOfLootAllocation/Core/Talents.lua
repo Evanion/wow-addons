@@ -42,6 +42,7 @@ Talents.LIST = {
   [16819] = { name = "Nature's Reach", ranks = 2, effects = { { cap = "hit", pct = 2 } } },
   -- Hunter
   [1223984] = { name = "Careful Aim", ranks = 5, effects = { { convert = "intellect", to = AP, pct = 20 } } },
+  [19290] = { name = "Surefooted", ranks = 3, effects = { { cap = "hit", pct = 1 } } },
   [19168] = { name = "Lightning Reflexes", ranks = 5, effects = { { mult = "agility", pct = 3 } } },
   -- Mage
   [11232] = { name = "Arcane Mind", ranks = 5, effects = { { mult = "intellect", pct = 2 } } },

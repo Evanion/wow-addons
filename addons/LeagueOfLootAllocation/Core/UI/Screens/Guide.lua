@@ -25,6 +25,11 @@ Guide.SECTIONS = {
         .. "changed since. Nothing changes until you press its button; Dismiss hides it until it changes.",
       "- Update keeps your own changes: LOLA's new weights, plus what you changed from the ones you copied.",
       "Hit, crit, haste and expertise weigh per 1%, as Pawn and Forever's tooltips count them.",
+      "Slow main hands score more for Warriors, Rogues, Retribution, Enhancement and Hunters in melee: many abilities "
+        .. "hit for the "
+        .. "weapon's damage, so at the same damage per second the slow one hits harder. Counted from 2.6 seconds; "
+        .. "least for Assassination, whose daggers are all fast. Off hands get nothing for it. "
+        .. "Hunters who only shoot gain a little from a fast bow or gun.",
       "Hit, expertise and a tank's defense count only up to the cap against a raid boss, less the hit your talents "
         .. "and race give. Past it they count nothing, with two exceptions:",
       "- With two weapons, hit past 8% still makes white swings miss less, up to 27%: it counts about a third.",
@@ -42,8 +47,8 @@ Guide.SECTIONS = {
       "- A stat that adds another, such as Careful Aim's intellect to attack power, adds that stat's weight.",
       "- Hit from talents or race, such as Precision, lowers the hit gear needs.",
       "WoWSims measures its weights on a character with talents, so those scales, LOLA's scales made from them "
-        .. "(Balance, Shadow, Fury, Protection Warrior) and your copies count the talents already. Only racials "
-        .. "and the lower hit cap are added.",
+        .. "(Balance, Hunter, Shadow, Rogue, Warrior, Enhancement, Elemental, Retribution and each Warlock tree) and your "
+        .. "copies count the talents already. Only racials and the lower hit cap are added.",
       "- Stats against a creature type, such as a tier set's attack power against Humanoids, count as often as "
         .. "this phase's raid bosses are that type: about 44% of the fights in Onyxia's Lair, Hyjal Summit and "
         .. "Barrow Deeps are Humanoids.",
@@ -89,7 +94,11 @@ Guide.SECTIONS = {
         .. "spec's main stat: the share of damage or healing it adds, about 15 spell power or 20 attack power "
         .. "per 1%. Survival and utility bonuses count nothing.",
       "A proc that gives stats counts as how often it is up, times those stats; an on-use effect as its "
-        .. "length over its cooldown. Other effects are not scored: the tooltip says so.",
+        .. "length over its cooldown.",
+      "An effect that does damage, such as Buriza-Do Kyanon's, counts as the damage a second it adds in your hands: "
+        .. "nothing for a caster whose weapon never hits. It is worth what simulated fights say for your spec, and "
+        .. "your own scale can give Effect damage a second its own weight.",
+      "Effects whose rate is not known are not scored: the tooltip says so.",
       "A proc that heals, such as Taldramir's wisp, counts as the healing bonus that heals as much per second, "
         .. "taking 1 healing bonus as 0.4 healing a second for a healer casting all fight.",
       "Idols, librams and totems: an estimate from Forever's best-in-slot lists, in the spec's main stat. "
