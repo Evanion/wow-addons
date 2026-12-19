@@ -33,8 +33,8 @@ Scales.BY_TREE = {
   [5] = { "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Melee" }, -- and BUILDS
   [6] = { "preset:6:arcane", "preset:6:fire", "preset:6:frost" },
   [15] = { "preset:15:affliction", "preset:15:demonology", "preset:15:destruction" },
-  [11] = { "wowsims:rogue/dps/Assassination", "wowsims:rogue/dps/Combat Sinister", "wowsims:rogue/dps/Subtlety" },
-  [16] = { "wowsims:warrior/dps/Pre-BiS - Arms", "preset:16:fury" },
+  [11] = { "preset:11:assassination", "preset:11:combat", "preset:11:subtlety" },
+  [16] = { "preset:16:arms", "preset:16:fury" },
   [18] = { "wowsims:priest/healer/Disc Raid Healing", "wowsims:priest/healer/Holy Raid Healing" },
 }
 
@@ -77,12 +77,12 @@ function Scales.OtherTrees(spec, tree)
   return out
 end
 
--- WoWSims' scale a spec gets when its tree is not known, where WoWSims has several; others take the first by name
+-- The scale a spec gets when its tree is not known, where it has several; others take WoWSims' first by name
 Scales.PREFERRED = {
-  [5] = "hunter/dps/Turret", -- ranged
-  [11] = "rogue/dps/Subtlety",
-  [16] = "warrior/dps/Pre-BiS - Arms",
-  [18] = "priest/healer/Holy Raid Healing",
+  [5] = "wowsims:hunter/dps/Turret", -- ranged
+  [11] = "preset:11:subtlety",
+  [16] = "preset:16:arms",
+  [18] = "wowsims:priest/healer/Holy Raid Healing",
 }
 
 local function exists(ref, scales)
@@ -105,8 +105,8 @@ function Scales.DefaultRef(spec, tree, scales, build)
     return "preset:" .. spec
   end
   local preferred = Scales.PREFERRED[spec]
-  if preferred and scales and scales[preferred] then
-    return "wowsims:" .. preferred
+  if preferred and exists(preferred, scales) then
+    return preferred
   end
   local keys = {}
   for key, row in pairs(scales or {}) do
@@ -163,22 +163,47 @@ Scales.DEFAULTS = {
     .. "Mp5=0.2 )",
   -- per tree: Affliction is shadow, damage over time (haste does not speed the ticks), Life Tap (spirit);
   -- Destruction is mostly fire; Demonology both
-  ["15:affliction"] = '( Pawn: v1: "LOLA Warlock (Affliction)": SpellDamage=1, ShadowSpellDamage=1, '
-    .. "SpellHitRating=12, SpellCritRating=7, SpellHasteRating=4, Intellect=0.4, Spirit=0.3, Mp5=0.2, "
+  ["15:affliction"] = '( Pawn: v1: "LOLA Warlock (Affliction)": SpellDamage=1, ShadowSpellDamage=0.9, '
+    .. "SpellHitRating=11, SpellCritRating=14, SpellHasteRating=7, Intellect=0.4, Spirit=0.17, Mp5=0.3, "
     .. "Stamina=0.1 )",
-  ["15:demonology"] = '( Pawn: v1: "LOLA Warlock (Demonology)": SpellDamage=1, ShadowSpellDamage=0.6, '
-    .. "FireSpellDamage=0.4, SpellHitRating=12, SpellCritRating=6, SpellHasteRating=5, Intellect=0.4, "
-    .. "Spirit=0.25, Mp5=0.2, Stamina=0.15 )",
+  ["15:demonology"] = '( Pawn: v1: "LOLA Warlock (Demonology)": SpellDamage=1, ShadowSpellDamage=0.91, '
+    .. "FireSpellDamage=0.09, SpellHitRating=12, SpellCritRating=12.6, SpellHasteRating=8.8, Intellect=0.35, "
+    .. "Spirit=0.12, Mp5=0.33, Stamina=0.15 )",
   ["15:destruction"] = '( Pawn: v1: "LOLA Warlock (Destruction)": SpellDamage=1, FireSpellDamage=0.65, '
-    .. "ShadowSpellDamage=0.35, SpellHitRating=12, SpellCritRating=7, SpellHasteRating=8, Intellect=0.4, "
-    .. "Spirit=0.25, Mp5=0.2, Stamina=0.1 )",
+    .. "ShadowSpellDamage=0.35, SpellHitRating=11, SpellCritRating=10.2, SpellHasteRating=7.3, Intellect=0.31, "
+    .. "Spirit=0.18, Mp5=0.3, Stamina=0.1 )",
+  -- Rogues and Elemental: WoWSims' weights, corrected by simulating LOLA's own sets. Speed is the main hand's
+  -- (Gear.SPEED): abilities hit for the weapon's damage, so a slow one does more at the same damage per second.
+  ["11:assassination"] = '( Pawn: v1: "LOLA Rogue (Assassination)": Ap=1, Strength=1.1, Agility=2.06, '
+    .. "HitRating=26, CritRating=28.3, HasteRating=10, ExpertiseRating=19.5, ArmorPenetration=0.44, "
+    .. "SpellPenetration=0.65, MeleeDps=7, OffHandDps=3.05, Speed=33, Stamina=0.01 )",
+  ["11:combat"] = '( Pawn: v1: "LOLA Rogue (Combat)": Ap=1, Strength=1.1, Agility=1.76, HitRating=23.5, '
+    .. "CritRating=17.8, HasteRating=12, ExpertiseRating=18.2, ArmorPenetration=0.41, SpellPenetration=0.19, "
+    .. "MeleeDps=8, OffHandDps=3.55, Speed=140, Stamina=0.01 )",
+  ["11:subtlety"] = '( Pawn: v1: "LOLA Rogue (Subtlety)": Ap=1, Strength=1.1, Agility=1.93, HitRating=29.5, '
+    .. "CritRating=22.8, HasteRating=8, ExpertiseRating=15, ArmorPenetration=0.24, SpellPenetration=0.16, "
+    .. "MeleeDps=7.5, OffHandDps=1.57, Speed=123, Stamina=0.01 )",
+  [12] = '( Pawn: v1: "LOLA Elemental": SpellDamage=1, NatureSpellDamage=0.88, FireSpellDamage=0.12, '
+    .. "SpellHitRating=15.5, SpellCritRating=11.1, SpellHasteRating=9.5, SpellPenetration=1.81, "
+    .. "Intellect=0.235, Spirit=0.05, Mp5=0.15 )",
+  -- Enhancement, Retribution and Arms: WoWSims' weights with the main hand's speed
+  [13] = '( Pawn: v1: "LOLA Enhancement": Ap=1, Strength=2.2, Agility=1.54, Intellect=2.4, Spirit=0.28, '
+    .. "SpellDamage=1.38, FireSpellDamage=0.69, NatureSpellDamage=0.69, SpellPenetration=3.09, HitRating=77, "
+    .. "CritRating=40.74, HasteRating=25.2, ExpertiseRating=50.2, ArmorPenetration=0.39, MeleeDps=14.44, "
+    .. "Speed=130 )",
+  [9] = '( Pawn: v1: "LOLA Retribution": Ap=1, Strength=2.4, Agility=1.91, Intellect=1.77, SpellDamage=2.47, '
+    .. "HolySpellDamage=2.06, SpellPenetration=0.84, HitRating=72.3, CritRating=42, HasteRating=27.3, "
+    .. "ExpertiseRating=48.1, ArmorPenetration=0.22, Mp5=0.01, MeleeDps=14.02, Speed=250 )",
+  ["16:arms"] = '( Pawn: v1: "LOLA Arms": Ap=1, Strength=2.2, Agility=1.76, HitRating=50.3, CritRating=32.48, '
+    .. "HasteRating=12.9, ExpertiseRating=15.7, ArmorPenetration=0.46, MeleeDps=16.71, Speed=260 )",
   -- Balance: WoWSims' Pre-BiS weights, Arcane first (Starfire is most of the casting)
   [1] = '( Pawn: v1: "LOLA Balance": SpellDamage=1, ArcaneSpellDamage=0.62, NatureSpellDamage=0.38, '
     .. "SpellHitRating=11.5, SpellCritRating=10, SpellHasteRating=10, Intellect=0.23, Spirit=0.02, Mp5=0.08 )",
   -- Fury with two weapons: WoWSims' Pre-BiS Fury weights, but hit at its worth below the 8% cap (WoWSims measured
   -- it past the cap, where it is worth a third)
   ["16:fury"] = '( Pawn: v1: "LOLA Fury": Ap=1, Strength=2.2, Agility=1.7, HitRating=50, CritRating=31.6, '
-    .. "HasteRating=17.6, ExpertiseRating=23.5, ArmorPenetration=0.39, MeleeDps=12.6, OffHandDps=2.66 )",
+    .. "HasteRating=17.6, ExpertiseRating=23.5, ArmorPenetration=0.39, MeleeDps=12.6, OffHandDps=2.66, "
+    .. "Speed=135 )",
   -- Protection warrior: WoWSims' Balanced weights, hit at its worth below the cap (measured past it)
   [17] = '( Pawn: v1: "LOLA Protection Warrior": Stamina=1.15, Strength=0.63, Agility=0.58, Ap=0.27, '
     .. "HitRating=14, CritRating=6, HasteRating=2.6, ExpertiseRating=20.6, ArmorPenetration=0.11, "
@@ -192,9 +217,24 @@ Scales.DEFAULTS = {
     .. "HasteRating=10, Mp5=0.9, Intellect=0.45, Stamina=0.2 )",
 }
 
--- LOLA's own scales whose weights are WoWSims': measured on a character with talents, as all of WoWSims' are, so
--- Core/Talents.lua adds no talent to them a second time
-Scales.MEASURED = { [1] = true, [10] = true, ["16:fury"] = true, [17] = true }
+-- LOLA's own scales whose weights are WoWSims', or were measured with it: on a character with talents, as all of
+-- WoWSims' are, so Core/Talents.lua adds no talent to them a second time
+Scales.MEASURED = {
+  [1] = true,
+  [9] = true,
+  [10] = true,
+  ["11:assassination"] = true,
+  ["11:combat"] = true,
+  ["11:subtlety"] = true,
+  [12] = true,
+  [13] = true,
+  ["15:affliction"] = true,
+  ["15:demonology"] = true,
+  ["15:destruction"] = true,
+  ["16:arms"] = true,
+  ["16:fury"] = true,
+  [17] = true,
+}
 
 -- Caps per spec, in rating (Forever: 10 hit or expertise rating = 1%; defense in skill points), against a raid
 -- boss, before talents and race (Core/Talents.lua lowers them), past which the stat counts nothing

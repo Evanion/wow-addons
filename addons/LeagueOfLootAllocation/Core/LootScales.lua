@@ -7,7 +7,7 @@ local _, ns = ...
 local LootScales = {}
 ns.LootScales = LootScales
 
-LootScales.VERSION = 5 -- raised with every change, and carried in every loot report
+LootScales.VERSION = 6 -- raised with every change, and carried in every loot report
 
 LootScales.SCALES = {
   ["preset:1"] = { spec = 1, factor = 6.062804 },
@@ -23,20 +23,20 @@ LootScales.SCALES = {
   ["preset:6:frost"] = { spec = 6, factor = 7.120799 },
   ["preset:7"] = { spec = 7, factor = 3.395058 },
   ["preset:8"] = { spec = 8, factor = 3.893067 },
-  ["wowsims:paladin/retribution/Holy Shock"] = { spec = 9, factor = 1.289692 },
+  ["preset:9"] = { spec = 9, factor = 1.321536 },
   ["preset:10"] = { spec = 10, factor = 5.916800 },
-  ["wowsims:rogue/dps/Subtlety"] = { spec = 11, factor = 2.433272 },
-  ["wowsims:rogue/dps/Assassination"] = { spec = 11, factor = 2.720108 },
-  ["wowsims:rogue/dps/Combat Sinister"] = { spec = 11, factor = 2.393700 },
-  ["wowsims:shaman/elemental/Default"] = { spec = 12, factor = 4.549977 },
-  ["wowsims:shaman/enhancement/Pre-BiS"] = { spec = 13, factor = 1.582504 },
+  ["preset:11:subtlety"] = { spec = 11, factor = 3.414265 },
+  ["preset:11:assassination"] = { spec = 11, factor = 2.484042 },
+  ["preset:11:combat"] = { spec = 11, factor = 3.043218 },
+  ["preset:12"] = { spec = 12, factor = 4.240835 },
+  ["preset:13"] = { spec = 13, factor = 1.443392 },
   ["preset:14"] = { spec = 14, factor = 2.582419 },
   ["preset:15"] = { spec = 15, factor = 5.926086 },
-  ["preset:15:affliction"] = { spec = 15, factor = 5.328682 },
-  ["preset:15:demonology"] = { spec = 15, factor = 6.165343 },
-  ["preset:15:destruction"] = { spec = 15, factor = 6.284830 },
-  ["wowsims:warrior/dps/Pre-BiS - Arms"] = { spec = 16, factor = 2.050389 },
-  ["preset:16:fury"] = { spec = 16, factor = 2.066893 },
+  ["preset:15:affliction"] = { spec = 15, factor = 5.950441 },
+  ["preset:15:demonology"] = { spec = 15, factor = 5.678833 },
+  ["preset:15:destruction"] = { spec = 15, factor = 6.587898 },
+  ["preset:16:arms"] = { spec = 16, factor = 1.917519 },
+  ["preset:16:fury"] = { spec = 16, factor = 2.133085 },
   ["preset:17"] = { spec = 17, factor = 4.018090 },
   ["wowsims:priest/healer/Holy Raid Healing"] = { spec = 18, factor = 2.891153 },
   ["wowsims:priest/healer/Disc Raid Healing"] = { spec = 18, factor = 2.999668 },

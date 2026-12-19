@@ -93,6 +93,21 @@ describe("Scales", function()
     assert.same({ "preset:6:arcane", "preset:6:frost" }, S.OtherTrees(6, 2))
   end)
 
+  it("gives each melee and Warlock tree LOLA's measured scale, read in full", function()
+    local S = ns.Scales
+    local combat = S.Default((S.DefaultRef(11, 2, {}):gsub("^preset:", "")))
+    assert.equals(8, combat.weights.mainHandDps)
+    assert.equals(3.55, combat.weights.offHandDps)
+    assert.equals(140, combat.weights.weaponSpeed)
+    assert.near(17.8 / 14, combat.weights.crit, 1e-9)
+    assert.equals("preset:11:subtlety", S.DefaultRef(11, nil, {}))
+    assert.equals("preset:16:arms", S.DefaultRef(16, nil, {}))
+    for _, key in ipairs({ 9, 12, 13, "11:combat", "15:affliction", "16:arms", "16:fury" }) do
+      assert.is_true(S.Default(key).measured, tostring(key)) -- talents are in them already
+    end
+    assert.is_nil(S.Default("6:fire").measured)
+  end)
+
   it("has a name and class for every spec a loadout can name", function()
     for _, spec in pairs(ns.Scales.SPECS) do
       assert.is_string(spec.class)

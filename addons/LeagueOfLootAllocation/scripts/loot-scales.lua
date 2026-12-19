@@ -110,7 +110,7 @@ local _, ns = ...
 local LootScales = {}
 ns.LootScales = LootScales
 
-LootScales.VERSION = 5 -- raised with every change, and carried in every loot report
+LootScales.VERSION = 6 -- raised with every change, and carried in every loot report
 
 LootScales.SCALES = {
 ]] .. table.concat(lines, "\n") .. [[
