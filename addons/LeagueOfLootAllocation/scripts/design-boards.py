@@ -863,6 +863,20 @@ TIP_OFF_HAND = game_tip(
     ),
 )
 
+# a weapon the build does not fight with: why, where the change would be (Core/Usable.lua, Misfit)
+TIP_MISFIT = game_tip(
+    "Thrash Blade",
+    "rare",
+    ada_head("Rogue")
+    + tip_line("Score", "412.6", SOFT, WHITE)
+    + tip_line(
+        f'<span>Set Raid: <span style="color: {Q["rare"]}">[Barman Shanker]</span></span>',
+        "Mutilate needs daggers",
+        SOFT,
+        DIM,
+    ),
+)
+
 BOARDS["Rename.dc.html"] = (
     "Naming a loadout of yours (G11)",
     W,
@@ -877,8 +891,8 @@ BOARDS["Rename.dc.html"] = (
 )
 
 BOARDS["Tooltip.dc.html"] = (
-    "Tooltip lines: score, change, sets, proc, BiS, an off hand against a two-hander (G1, G4, G5, G7, G12)",
-    5 * 300 + 6 * 16,
+    "Tooltip lines: score, change, sets, proc, BiS, an off hand against a two-hander, a weapon the build has no use for (G1, G4, G5, G7, G12)",
+    6 * 300 + 7 * 16,
     280,
     '<div style="display: flex; gap: 16px; padding: 16px">'
     + TIP_UPGRADE
@@ -886,6 +900,7 @@ BOARDS["Tooltip.dc.html"] = (
     + TIP_WORSE
     + TIP_OTHER_SET
     + TIP_OFF_HAND
+    + TIP_MISFIT
     + "</div>",
 )
 
@@ -1283,6 +1298,9 @@ BOARDS["Guide.dc.html"] = (
                 "Low effort (quests, dungeons, vendors, crafting). WoWSims' loadouts are listed too.",
                 "Only items you can use at your level, or could after training a weapon skill. Bind-on-pickup crafts "
                 "only with the profession.",
+                "Weapons your talents fight with: daggers with Mutilate; one in each hand with a warrior's Dual "
+                "Wield Specialization or a hunter's Predator's Edge, unless the scale leaves the off hand out. No "
+                "throwing weapons for hunters.",
                 "Only your faction's items, quests and vendors. Unique-Equipped limits hold: one Watchers' signet, "
                 "two crafted tier 1 pieces.",
                 "Each slot of LOLA's loadouts gets the enchant whose stats score best on its item. Enchants that "

@@ -2,9 +2,9 @@
 --   raid: the best of everything in the current phase
 --   preRaid: no raid drops
 --   lowEffort: quests, dungeon drops, vendors (Booty Bay badges among them) and crafting
--- Only items the character can use (Core/Usable.lua). A crafted item that binds on pickup counts only when the
--- character has its profession. PvP items only when asked. A set's pieces go in when their bonuses make up for
--- what they replace (opts.bonuses, Gear.Bonuses). Pure.
+-- Only items the character can use and its build fights with (Core/Usable.lua). A crafted item that binds on pickup
+-- counts only when the character has its profession. PvP items only when asked. A set's pieces go in when their
+-- bonuses make up for what they replace (opts.bonuses, Gear.Bonuses). Pure.
 local _, ns = ...
 
 local Recommend = {}
@@ -96,14 +96,15 @@ end
 -- Candidates(scale, items, stage, opts) -> what the stage allows, scored and grouped by where it goes:
 -- { slots = { [slot] = { entry } }, pairs = { [equipLoc] = { entry } }, mains, offs, twos, learn = { [item] = type } }
 -- entry = { item, score }. opts: { class, level, phase, professions = { [WoWSims profession] = true },
--- isBoP = function(id), knows = function(weaponType, twoHanded), pvp, bonuses = Gear.Bonuses' answer }.
+-- isBoP = function(id), knows = function(weaponType, twoHanded), pvp, bonuses = Gear.Bonuses' answer,
+-- weapons = Usable.WeaponsFor's answer }.
 function Recommend.Candidates(scale, items, stage, opts)
   local who = { class = opts.class, faction = opts.faction, level = opts.level, knows = opts.knows }
   local c = { slots = {}, pairs = {}, mains = {}, offs = {}, twos = {}, learn = {} }
   local dual = ns.Usable.CanDualWield(opts.class, opts.level)
   for _, item in ipairs(items) do
     local ok, learn = ns.Usable.Check(item, who)
-    if ok and Recommend.Allowed(item, stage, opts) then
+    if ok and not ns.Usable.Misfit(item, opts.weapons) and Recommend.Allowed(item, stage, opts) then
       c.learn[item] = learn
       local loc = item.equipLoc
       local slots = ns.Gear.SLOTS[loc]

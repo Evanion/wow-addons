@@ -2,6 +2,7 @@
 -- scored with its own scale. Pure: the game layer builds the contexts.
 --
 -- context = { name, spec, scale, gear = { [slot] = item }, bonuses?, canDualWield?, worn = true for what is worn,
+--             weapons? = what the build fights with (Usable.WeaponsFor),
 --             away = { [slot] = true } for a set's items not on the character (in the bank),
 --             mains = { item } one-hand main hands the player owns, to go with an off hand against a two-hander }
 local _, ns = ...
@@ -10,7 +11,8 @@ local Upgrade = {}
 ns.Upgrade = Upgrade
 
 -- Evaluate(item, contexts) -> rows, sorted best change first:
--- { context, delta, pct?, slot, replaced = { [slot] = item }, setNow?, setWith?, with?, needsMain? }
+-- { context, delta, pct?, slot, replaced = { [slot] = item }, setNow?, setWith?, with?, needsMain?, misfit? }
+-- misfit: why the build has no use for the weapon (Usable.Misfit); its change is then 0.
 -- A context whose gear already holds this item, or where it cannot go, is left out.
 function Upgrade.Evaluate(item, contexts)
   local rows = {}
@@ -22,13 +24,19 @@ function Upgrade.Evaluate(item, contexts)
     local best = not holds
       and ns.Gear.Compare(context.scale, context.gear, item, context.bonuses, context.canDualWield, context.mains)
     if best then
+      -- a two-hander worn now is compared with others, whatever the talents: the second weapon may be yet to come
+      local main = context.gear[16]
+      local twoNow = context.weapons == "pair" and main and main.equipLoc == "INVTYPE_2HWEAPON"
+      local misfit = not twoNow and ns.Usable.Misfit(item, context.weapons) or nil
       local before = 0
       for slot, replaced in pairs(best.replaced) do
         before = before + ns.Gear.ItemScore(context.scale, replaced, slot)
       end
       local row = { context = context, delta = best.delta, slot = best.slot, replaced = best.replaced }
       row.with, row.needsMain = best.with, best.needsMain
-      if before > 0 and not best.needsMain then
+      if misfit then
+        row.delta, row.misfit = 0, misfit
+      elseif before > 0 and not best.needsMain then
         row.pct = best.delta / before * 100
       end
       if item.setId then
