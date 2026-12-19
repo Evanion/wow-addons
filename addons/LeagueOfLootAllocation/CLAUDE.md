@@ -1,6 +1,6 @@
 - Do not push to `main` or `release/*` directly; change them through a pull request.
 - Do not hand-edit `LeagueOfLootAllocation_Data/Generated/`; it comes from `scripts/build-data.py`. Fixes go in `scripts/data-overrides.json`.
-- Run `bash scripts/fetch-libs.sh` before luacheck and busted, as CI does.
+- Run `bash scripts/fetch-libs.sh` and `bash scripts/generate.sh` before luacheck and busted, as CI does. `Generated/` (the loot scales) and `docs/design/canvas/` (the boards) are not committed: run `generate.sh` again after the data or a default scale changes.
 - Run `luacheck . && busted && stylua --check .` for lint, tests and format checks (luacheck and busted run in WSL).
 - Make every commit a conventional commit; commitlint checks each one on pull requests.
 - The roll cards live in `GroupLoot/`, in their own table (`addon.GroupLoot`); nothing else touches the game's roll frames.

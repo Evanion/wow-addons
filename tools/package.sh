@@ -3,7 +3,8 @@
 #   tools/package.sh ReagentOrderingAndSupplyExchange 0.1.0
 #   tools/package.sh LeagueOfLootAllocation/LeagueOfLootAllocation_Data 0.1.0   (in another's folder, zipped on its own)
 # An addon with its own scripts/package.sh (AME) is built by that. The others follow their .pkgmeta: the tracked files,
-# less what it ignores, plus the libraries it lists, which scripts/fetch-libs.sh has put in Libs/.
+# less what it ignores, plus the libraries it lists, which scripts/fetch-libs.sh has put in Libs/, and what its
+# scripts/generate.sh has written to Generated/.
 # Needs: bash, git, zip, luac5.1, lua5.1, python3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -38,7 +39,12 @@ if os.path.exists(".pkgmeta"):
 # in WSL, git can't follow a worktree made by Git for Windows: ask that git instead
 git = "git" if subprocess.run(["git", "rev-parse"], capture_output=True).returncode == 0 else "git.exe"
 tracked = subprocess.run([git, "ls-files", "-z"], check=True, capture_output=True).stdout.decode().split("\0")
-for f in filter(None, tracked):
+generated = []
+if os.path.exists("scripts/generate.sh"):
+    if not os.path.isdir("Generated"):
+        sys.exit("missing Generated/ - run scripts/generate.sh")
+    generated = ["Generated/" + f for f in sorted(os.listdir("Generated"))]
+for f in filter(None, tracked + generated):
     # dotfiles are the repository's (.pkgmeta, .luacheckrc, ...), never the addon's
     if f.startswith(".") or any(f == i or f.startswith(i + "/") for i in ignored):
         continue

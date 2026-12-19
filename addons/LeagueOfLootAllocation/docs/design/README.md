@@ -1,8 +1,8 @@
 # Design
 
 The boards are on the design canvas: https://claude.ai/artifact/1vwKWStvChznLA1vDncxxw ("LOLA: design, with ADA merged in").
-`canvas/` holds a copy of its files as last published from here; `scripts/design-boards.py` writes them
-(`python scripts/design-boards.py`), so every board draws the window from the same pieces.
+`python scripts/design-boards.py` writes its files to `canvas/` (not committed), so every board draws the window from
+the same pieces: change a board there, then update the canvas from those files.
 
 LOLA uses AME's design and components: the same tokens, Kit, Layout and Widgets, and
 AME's board rules (a UI change starts on the canvas; a board uses only what the game can draw; colours and fonts
