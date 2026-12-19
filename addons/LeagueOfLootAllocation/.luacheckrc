@@ -23,7 +23,7 @@ read_globals = {
   "GetCursorPosition", "GetCurrentKeyBoardFocus", "unpack", "strtrim", "wipe", "date", "time", "GetTime",
   "UnitGUID", "UnitName", "UnitIsPlayer", "UnitIsUnit", "UnitExists", "UnitIsConnected", "CanInspect", "NotifyInspect",
   "ClearInspectPlayer", "InspectFrame", "IsInRaid", "GetNumGroupMembers", "GetNumSubgroupMembers",
-  "GetInspectSpecialization", "GetSpecializationInfoByID", "RAID_CLASS_COLORS", "LibStub",
+  "GetInspectSpecialization", "GetSpecializationInfoByID", "RAID_CLASS_COLORS", "LOCALIZED_CLASS_NAMES_MALE", "LibStub",
   "MerchantFrame", "MERCHANT_ITEMS_PER_PAGE", "GetMerchantItemLink", "MerchantFrame_UpdateMerchantInfo",
   "GetLootSlotLink", "ScrollUtil", "PaperDollFrame", "C_NamePlate", "UnitStat",
   -- the loot council

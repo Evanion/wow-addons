@@ -21,6 +21,7 @@ The items on the boards are real classic items used as examples; scores and drop
 | Upgrade arrows in the bags (Bags) | G2, G12 |
 | Compare against your equipment sets (Sets) | G12 |
 | Compare before you equip, and the WoWSims export (Compare) | G9, G10 |
+| Damage as gear improves, per build of a class (Damage): numbers from `Generated/Damage.lua` | G16 |
 | Scales: the weights, and yours (Scales) | G3 |
 | Importing a Pawn string (Import) | G3 |
 | Guide | G8 |
