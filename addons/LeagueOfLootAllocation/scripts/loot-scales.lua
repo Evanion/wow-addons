@@ -61,6 +61,31 @@ for _, spec in ipairs(specIds) do
   end
 end
 
+-- the damage a second one point of a default scale is worth, for the damage specs: from single items swapped in
+-- WoWSims Forever, over pre-raid and raid sets (3-minute fights; hunters' shots: the average of their three trees).
+-- Measure again when a scale's weights change much.
+local DPS_PER_POINT = {
+  ["preset:1"] = 0.815,
+  ["preset:10"] = 0.540,
+  ["preset:11:assassination"] = 0.270,
+  ["preset:11:combat"] = 0.186,
+  ["preset:11:subtlety"] = 0.279,
+  ["preset:12"] = 0.648,
+  ["preset:13"] = 0.151,
+  ["preset:15:affliction"] = 0.679,
+  ["preset:15:demonology"] = 0.833,
+  ["preset:15:destruction"] = 0.736,
+  ["preset:16:arms"] = 0.229,
+  ["preset:16:fury"] = 0.320,
+  ["preset:2"] = 0.288,
+  ["preset:5:melee"] = 0.561,
+  ["preset:5:ranged"] = 0.672,
+  ["preset:5:weave"] = 0.798,
+  ["preset:6:arcane"] = 0.536,
+  ["preset:6:fire"] = 0.641,
+  ["preset:9"] = 0.155,
+}
+
 local bonuses = ns.Gear.Bonuses(LOLA_Data)
 local lines = {}
 for _, r in ipairs(refs) do
@@ -88,7 +113,8 @@ for _, r in ipairs(refs) do
     factor = factor * 1000 / (raid - pre)
   end
   io.stderr:write(("%2d %-46s pre %8.1f raid %8.1f  x %.4f\n"):format(r.spec, r.ref, pre, raid, factor))
-  lines[#lines + 1] = ('  ["%s"] = { spec = %d, factor = %.6f },'):format(r.ref, r.spec, factor)
+  local dps = DPS_PER_POINT[r.ref] and (", dps = %d"):format(DPS_PER_POINT[r.ref] / factor * 1000 + 0.5) or ""
+  lines[#lines + 1] = ('  ["%s"] = { spec = %d, factor = %.6f%s },'):format(r.ref, r.spec, factor, dps)
 end
 
 local out = assert(io.open("Core/LootScales.lua", "w"))
@@ -104,6 +130,7 @@ ns.LootScales = LootScales
 
 LootScales.VERSION = 6 -- raised with every change, and carried in every loot report
 
+-- dps: about what 1000 points are worth in damage a second, as simulated; only for specs that deal damage
 LootScales.SCALES = {
 ]] .. table.concat(lines, "\n") .. [[
 
@@ -137,7 +164,17 @@ function LootScales.For(spec, tree, data, build)
   scale.specId = spec
   scale.ref = ref
   scale.loot = LootScales.VERSION
+  scale.dps = row.dps
   return scale
+end
+
+-- Damage(scale, points) -> the damage a second an upgrade of that many loot points adds, to a tenth; nil for a spec
+-- that does not deal damage, or when it is no upgrade
+function LootScales.Damage(scale, points)
+  if not scale.dps or points <= 0 then
+    return nil
+  end
+  return math.floor(points * scale.dps / 100 + 0.5) / 10
 end
 ]])
 out:close()

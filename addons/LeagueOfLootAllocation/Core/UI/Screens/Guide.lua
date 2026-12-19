@@ -135,6 +135,7 @@ Guide.SECTIONS = {
       "They have 90 seconds, with a countdown on everyone's screen for the last 10: officers set both on the Prices tab. The loot master can Close now when the raid is in a rush; a late answer still counts.",
       "The game shows the countdown only when the group's leader starts it. If it refuses yours, the last numbers are said in chat.",
       "Each Want carries the raider's upgrade: points under LOLA's loot scales, which are the same for everyone and can't be changed. Every spec's step from Pre-raid BiS to Raid BiS is 1000 points.",
+      "Points compare progress, not damage. For damage dealers, the council's Damage column also estimates what the upgrade adds in a raid fight, from simulated fights. Healers, tanks and raiders with an older LOLA show a dash there.",
       "The upgrade is measured against the better of what the raider wears now and what they wore at the week's boss kills, slot by slot: putting on a worse item before the loot is handed out doesn't make it bigger. The council's Checked column says kill gear when that made a difference.",
       "The raid spec is the talent tree a raider had at each boss kill over four weeks, each raid counting the same. Officers can pick it instead on the Log tab.",
       "The council window opens for every officer when items are offered. Officers see each wanter's priority (EP / GP), upgrade, raid spec and the officers' votes. One of them clicks a player's row and presses Award; nothing is given out on its own.",

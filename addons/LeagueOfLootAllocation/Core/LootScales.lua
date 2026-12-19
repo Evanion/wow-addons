@@ -9,34 +9,35 @@ ns.LootScales = LootScales
 
 LootScales.VERSION = 6 -- raised with every change, and carried in every loot report
 
+-- dps: about what 1000 points are worth in damage a second, as simulated; only for specs that deal damage
 LootScales.SCALES = {
-  ["preset:1"] = { spec = 1, factor = 5.509333 },
-  ["preset:2"] = { spec = 2, factor = 2.695994 },
+  ["preset:1"] = { spec = 1, factor = 5.509333, dps = 148 },
+  ["preset:2"] = { spec = 2, factor = 2.695994, dps = 107 },
   ["preset:3"] = { spec = 3, factor = 8.662603 },
   ["preset:4"] = { spec = 4, factor = 2.279315 },
-  ["preset:5:ranged"] = { spec = 5, factor = 4.508894 },
-  ["preset:5:melee"] = { spec = 5, factor = 2.863583 },
-  ["preset:5:weave"] = { spec = 5, factor = 4.558634 },
+  ["preset:5:ranged"] = { spec = 5, factor = 4.508894, dps = 149 },
+  ["preset:5:melee"] = { spec = 5, factor = 2.863583, dps = 196 },
+  ["preset:5:weave"] = { spec = 5, factor = 4.558634, dps = 175 },
   ["preset:6"] = { spec = 6, factor = 5.605164 },
-  ["preset:6:arcane"] = { spec = 6, factor = 5.645562 },
-  ["preset:6:fire"] = { spec = 6, factor = 5.009093 },
+  ["preset:6:arcane"] = { spec = 6, factor = 5.645562, dps = 95 },
+  ["preset:6:fire"] = { spec = 6, factor = 5.009093, dps = 128 },
   ["preset:6:frost"] = { spec = 6, factor = 7.120799 },
   ["preset:7"] = { spec = 7, factor = 3.395058 },
   ["preset:8"] = { spec = 8, factor = 3.893067 },
-  ["preset:9"] = { spec = 9, factor = 1.175341 },
-  ["preset:10"] = { spec = 10, factor = 6.204025 },
-  ["preset:11:subtlety"] = { spec = 11, factor = 3.034012 },
-  ["preset:11:assassination"] = { spec = 11, factor = 2.388324 },
-  ["preset:11:combat"] = { spec = 11, factor = 2.734513 },
-  ["preset:12"] = { spec = 12, factor = 4.179697 },
-  ["preset:13"] = { spec = 13, factor = 1.511806 },
+  ["preset:9"] = { spec = 9, factor = 1.175341, dps = 132 },
+  ["preset:10"] = { spec = 10, factor = 6.204025, dps = 87 },
+  ["preset:11:subtlety"] = { spec = 11, factor = 3.034012, dps = 92 },
+  ["preset:11:assassination"] = { spec = 11, factor = 2.388324, dps = 113 },
+  ["preset:11:combat"] = { spec = 11, factor = 2.734513, dps = 68 },
+  ["preset:12"] = { spec = 12, factor = 4.179697, dps = 155 },
+  ["preset:13"] = { spec = 13, factor = 1.511806, dps = 100 },
   ["preset:14"] = { spec = 14, factor = 2.582419 },
   ["preset:15"] = { spec = 15, factor = 5.470892 },
-  ["preset:15:affliction"] = { spec = 15, factor = 5.757971 },
-  ["preset:15:demonology"] = { spec = 15, factor = 5.273485 },
-  ["preset:15:destruction"] = { spec = 15, factor = 5.935510 },
-  ["preset:16:arms"] = { spec = 16, factor = 1.612028 },
-  ["preset:16:fury"] = { spec = 16, factor = 1.827711 },
+  ["preset:15:affliction"] = { spec = 15, factor = 5.757971, dps = 118 },
+  ["preset:15:demonology"] = { spec = 15, factor = 5.273485, dps = 158 },
+  ["preset:15:destruction"] = { spec = 15, factor = 5.935510, dps = 124 },
+  ["preset:16:arms"] = { spec = 16, factor = 1.612028, dps = 142 },
+  ["preset:16:fury"] = { spec = 16, factor = 1.827711, dps = 175 },
   ["preset:17"] = { spec = 17, factor = 4.405546 },
   ["wowsims:priest/healer/Holy Raid Healing"] = { spec = 18, factor = 2.891153 },
   ["wowsims:priest/healer/Disc Raid Healing"] = { spec = 18, factor = 2.999668 },
@@ -70,5 +71,15 @@ function LootScales.For(spec, tree, data, build)
   scale.specId = spec
   scale.ref = ref
   scale.loot = LootScales.VERSION
+  scale.dps = row.dps
   return scale
+end
+
+-- Damage(scale, points) -> the damage a second an upgrade of that many loot points adds, to a tenth; nil for a spec
+-- that does not deal damage, or when it is no upgrade
+function LootScales.Damage(scale, points)
+  if not scale.dps or points <= 0 then
+    return nil
+  end
+  return math.floor(points * scale.dps / 100 + 0.5) / 10
 end
