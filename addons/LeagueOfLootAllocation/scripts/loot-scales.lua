@@ -2,7 +2,8 @@
 -- going from the character's Pre-raid BiS to its Raid BiS scores 1000 points whatever their spec and tree. Run from
 -- the repository's root after the data or a default scale changes:
 --   lua5.1 scripts/loot-scales.lua && stylua Core/LootScales.lua
--- Fixed context, the same for every player: level 60, this phase, no profession, either faction, no talents.
+-- Fixed context, the same for every player: level 60, this phase, no profession, either faction, no talents but
+-- the ones that decide the weapons.
 package.path = "./?.lua;" .. package.path
 local load = require("spec.helpers.load")
 
@@ -62,6 +63,12 @@ for _, spec in ipairs(specIds) do
 end
 
 local bonuses = ns.Gear.Bonuses(LOLA_Data)
+-- what each tree's builds fight with (Usable.WeaponsFor)
+local WEAPONS = {
+  ["wowsims:rogue/dps/Assassination"] = "daggers",
+  ["preset:16:fury"] = "pair",
+  ["wowsims:hunter/dps/Melee"] = "pair",
+}
 local lines = {}
 for _, r in ipairs(refs) do
   local scale = scaleOf(r.ref)
@@ -74,6 +81,7 @@ for _, r in ipairs(refs) do
       return true
     end,
     professions = {},
+    weapons = WEAPONS[r.ref],
   }
   -- a few values do not grow with the weights (resistances' and armor's own, healing procs), so the factor is
   -- refined until the step scores 1000

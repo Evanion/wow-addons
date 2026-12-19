@@ -53,7 +53,7 @@ local RANGED = {
   [1] = { WARRIOR = true, HUNTER = true, ROGUE = true },
   [2] = { WARRIOR = true, HUNTER = true, ROGUE = true },
   [3] = { WARRIOR = true, HUNTER = true, ROGUE = true },
-  [4] = { WARRIOR = true, HUNTER = true, ROGUE = true },
+  [4] = { WARRIOR = true, ROGUE = true }, -- hunters can wear one, but none of their shots can use it
   [5] = { PRIEST = true, MAGE = true, WARLOCK = true },
   [6] = { DRUID = true },
   [7] = { PALADIN = true },
@@ -66,6 +66,33 @@ Usable.DUAL_WIELD = { WARRIOR = 20, HUNTER = 20, ROGUE = 10 }
 function Usable.CanDualWield(class, level)
   local from = Usable.DUAL_WIELD[class]
   return from ~= nil and level >= from
+end
+
+-- the talents that decide which weapons a build fights with
+Usable.MUTILATE = 399956
+Usable.DUAL_WIELD_SPECIALIZATION = 23584 -- the warrior's
+
+local ONE_HAND = { INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true, INVTYPE_WEAPONOFFHAND = true }
+
+-- WeaponsFor(scale, known) -> what the build fights with: "daggers" (Mutilate strikes with nothing else), "pair" (a
+-- weapon in each hand: the talent for it, under a scale that counts the off hand's damage), or nil: anything.
+-- known = the talents, { [spellID] = rank }
+function Usable.WeaponsFor(scale, known)
+  if known[Usable.MUTILATE] then
+    return "daggers"
+  end
+  local pair = known[Usable.DUAL_WIELD_SPECIALIZATION] or known[ns.Scales.PREDATORS_EDGE]
+  return pair and (scale.weights.offHandDps or 0) > 0 and "pair" or nil
+end
+
+-- Misfit(item, weapons) -> why a build that fights with those weapons (WeaponsFor) has no use for the item, or nil
+function Usable.Misfit(item, weapons)
+  if weapons == "daggers" and ONE_HAND[item.equipLoc] and item.weaponType ~= DAGGER then
+    return "Mutilate needs daggers"
+  elseif weapons == "pair" and item.equipLoc == "INVTYPE_2HWEAPON" then
+    return "your build uses two weapons"
+  end
+  return nil
 end
 
 -- the game's item subclasses -> WoWSims' weapon and ranged types

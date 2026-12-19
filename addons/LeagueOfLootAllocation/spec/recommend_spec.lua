@@ -51,6 +51,24 @@ describe("Usable", function()
     assert.is_false(ns.Usable.Check(sword, who))
   end)
 
+  it("keeps throwing weapons from hunters, whose shots cannot use them", function()
+    local thrown = item(1, "INVTYPE_THROWN", {}, { rangedType = 4 })
+    local bow = item(2, "INVTYPE_RANGED", {}, { rangedType = 1 })
+    assert.is_false(ns.Usable.Check(thrown, { class = "HUNTER", level = 60 }))
+    assert.is_true(ns.Usable.Check(thrown, { class = "ROGUE", level = 60 }))
+    assert.is_true(ns.Usable.Check(bow, { class = "HUNTER", level = 60 }))
+  end)
+
+  it("reads from the talents which weapons a build fights with", function()
+    local U, edge = ns.Usable, ns.Scales.PREDATORS_EDGE
+    local two, one = { weights = { offHandDps = 2 } }, { weights = {} }
+    assert.equals("daggers", U.WeaponsFor(one, { [U.MUTILATE] = 1 }))
+    assert.equals("pair", U.WeaponsFor(two, { [U.DUAL_WIELD_SPECIALIZATION] = 5 }))
+    assert.equals("pair", U.WeaponsFor(two, { [edge] = 1 }))
+    assert.is_nil(U.WeaponsFor(one, { [U.DUAL_WIELD_SPECIALIZATION] = 5 })) -- a scale for a two-hander
+    assert.is_nil(U.WeaponsFor(two, {})) -- talents not known, or not there yet
+  end)
+
   it("respects the level and class limits", function()
     assert.is_false(ns.Usable.Check(item(1, "INVTYPE_NECK", {}, { reqLevel = 61 }), DRUID))
     assert.is_false(ns.Usable.Check(item(1, "INVTYPE_NECK", {}, { classes = { 5 } }), DRUID))
@@ -61,6 +79,25 @@ end)
 describe("Recommend", function()
   local ns = load(CORE)
   local scale = { name = "test", weights = { intellect = 1 } }
+
+  it("builds a loadout from the weapons the build fights with", function()
+    local s = { name = "melee", weights = { strength = 1 } }
+    local sword = item(1, "INVTYPE_WEAPON", { strength = 30 }, { weaponType = 9 })
+    local dagger = item(2, "INVTYPE_WEAPON", { strength = 10 }, { weaponType = 2 })
+    local other = item(3, "INVTYPE_WEAPON", { strength = 8 }, { weaponType = 2 })
+    local rogue = { class = "ROGUE", level = 60, phase = 1 }
+    assert.equals(1, ns.Recommend.Build(s, { sword, dagger, other }, "raid", rogue)[16].id)
+    rogue.weapons = "daggers"
+    local gear = ns.Recommend.Build(s, { sword, dagger, other }, "raid", rogue)
+    assert.same({ 2, 3 }, { gear[16].id, gear[17].id })
+
+    local axe = item(4, "INVTYPE_2HWEAPON", { strength = 90 }, { weaponType = 1 })
+    local warrior = { class = "WARRIOR", level = 60, phase = 1 }
+    assert.equals(4, ns.Recommend.Build(s, { sword, dagger, axe }, "raid", warrior)[16].id)
+    warrior.weapons = "pair"
+    gear = ns.Recommend.Build(s, { sword, dagger, axe }, "raid", warrior)
+    assert.same({ 1, 2 }, { gear[16].id, gear[17].id })
+  end)
 
   it("puts raid drops only in raid BiS, world drops and reputation not in low effort", function()
     local raid = item(1, "INVTYPE_NECK", { intellect = 30 }, { sources = { { "d", 1, 409, 2 } } })

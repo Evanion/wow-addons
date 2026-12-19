@@ -60,7 +60,7 @@ local function ownStats()
   return out
 end
 
-local function options()
+local function options(ctx)
   local who = ns.State.Character()
   return {
     base = ownStats(),
@@ -69,6 +69,7 @@ local function options()
     level = who.level,
     phase = LOLA_DB.phase or 1,
     professions = who.professions,
+    weapons = ctx.weapons,
     knows = who.knows,
     exists = ns.ItemInfo.Exists,
     bonuses = ns.Gear.Bonuses(LOLA_Data),
@@ -83,7 +84,7 @@ end
 -- the enchant that scores best on an item in a slot, for the set's scale and this character
 local function bestEnchant(ctx, id, slot)
   local it = id and item(id)
-  return it and ns.Enchants.Best(ctx.scale, LOLA_Data.enchants, it, slot, options()) or nil
+  return it and ns.Enchants.Best(ctx.scale, LOLA_Data.enchants, it, slot, options(ctx)) or nil
 end
 
 -- slotsOf(loadout, ctx) -> { [slot] = { id, e } }: the loadout with the choices tried on. An item tried on gets
@@ -112,7 +113,7 @@ end
 local function presetLoadout(ctx, stage)
   local key = ctx.name .. "|" .. stage
   if not built[key] then
-    local loadout, c = ns.Loadouts.Preset(ctx.scale, items(), stage, options())
+    local loadout, c = ns.Loadouts.Preset(ctx.scale, items(), stage, options(ctx))
     built[key] = { loadout = loadout, candidates = c }
   end
   return built[key].loadout, built[key].candidates
@@ -267,7 +268,7 @@ local function bisState()
   local enchSlot = Window.pickedEnchant
   local enchItem = enchSlot and shown[enchSlot] and item(shown[enchSlot].id)
   if enchItem then
-    local ranked = ns.Enchants.List(ctx.scale, LOLA_Data.enchants, enchItem, enchSlot, options())
+    local ranked = ns.Enchants.List(ctx.scale, LOLA_Data.enchants, enchItem, enchSlot, options(ctx))
     local current = shown[enchSlot].enchant
     for i, row in ipairs(ranked) do
       local e = LOLA_Data.enchants[row.id]
@@ -416,7 +417,7 @@ local function compareState()
         elseif row.delta < -0.05 then
           r.good = false
         end
-        r.change = ("%s%.1f"):format(row.delta >= 0 and "+" or "", row.delta)
+        r.change = row.misfit or ("%s%.1f"):format(row.delta >= 0 and "+" or "", row.delta)
         if replaced and context.away and context.away[row.slot] then
           r.change = r.change .. " \194\183 in your bank"
         end

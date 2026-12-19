@@ -150,4 +150,36 @@ describe("Upgrade", function()
       "Set Resto: [item 1] | needs a main hand",
     }, show({}))
   end)
+
+  it("says why a weapon the build does not fight with is no upgrade", function()
+    local dagger = item(1, "INVTYPE_WEAPON", { agility = 10 }, { weaponType = 2 })
+    local sword = item(2, "INVTYPE_WEAPON", { agility = 50 }, { weaponType = 9 })
+    local rogue = {
+      name = "Raid",
+      spec = 11,
+      scale = { weights = { agility = 1 } },
+      gear = { [16] = dagger },
+      canDualWield = true,
+    }
+    assert.is_true(ns.Upgrade.IsUpgrade(sword, { rogue }))
+    rogue.weapons = "daggers"
+    assert.is_false(ns.Upgrade.IsUpgrade(sword, { rogue }))
+    local lines = ns.Lines.Build(sword, ns.Upgrade.Evaluate(sword, { rogue }), {
+      linkOf = function()
+        return "[item]"
+      end,
+    })
+    assert.equals("Mutilate needs daggers", plain(lines[3].right))
+  end)
+
+  it("still compares two-handers while one is worn, though the talents are for two weapons", function()
+    local worn = item(1, "INVTYPE_2HWEAPON", { strength = 10 }, { weaponType = 1 })
+    local better = item(2, "INVTYPE_2HWEAPON", { strength = 20 }, { weaponType = 1 })
+    local axe = item(3, "INVTYPE_WEAPON", { strength = 5 }, { weaponType = 1 })
+    local ctx =
+      { name = "", spec = 16, scale = { weights = { strength = 1 } }, weapons = "pair", gear = { [16] = worn } }
+    assert.is_true(ns.Upgrade.IsUpgrade(better, { ctx }))
+    ctx.gear = { [16] = axe }
+    assert.is_false(ns.Upgrade.IsUpgrade(better, { ctx }))
+  end)
 end)

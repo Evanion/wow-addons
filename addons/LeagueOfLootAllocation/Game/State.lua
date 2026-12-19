@@ -166,6 +166,8 @@ function State.Known(group)
       ns.Talents.SPLENDOR,
       ns.Scales.PREDATORS_EDGE,
       ns.Scales.MORTAL_SHOTS,
+      ns.Usable.MUTILATE,
+      ns.Usable.DUAL_WIELD_SPECIALIZATION,
     }) do
       out[id] = IsPlayerSpell(id) and 1 or nil
     end
@@ -484,6 +486,7 @@ function State.Contexts()
         away = away,
         worn = isEquipped,
         canDualWield = who.canDualWield,
+        weapons = ns.Usable.WeaponsFor(scale, State.Known(State.GroupFor(spec))),
         bonuses = ns.Gear.Bonuses(LOLA_Data),
       }
     end
@@ -502,6 +505,7 @@ function State.Contexts()
         gear = wornGear,
         worn = true,
         canDualWield = who.canDualWield,
+        weapons = ns.Usable.WeaponsFor(scale, State.Known(State.GroupFor(spec))),
         bonuses = ns.Gear.Bonuses(LOLA_Data),
       }
     end
