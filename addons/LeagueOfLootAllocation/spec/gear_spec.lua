@@ -54,6 +54,9 @@ describe("Gear.Compare", function()
     assert.near(20, score(1.8, 16), 1e-9)
     assert.equals(50, score(1.8, 17))
     assert.equals(score(nil, 16), score(2.6, 16)) -- a weapon whose speed is not known
+    local bows = { name = "bows", weights = { rangedDps = 3, rangedSpeed = -16, weaponSpeed = 100 } }
+    local bow = item(2, "INVTYPE_RANGED", {}, { dps = 40, speed = 1.8 })
+    assert.near(136, (ns.Gear.ItemScore(bows, bow, 18)), 1e-9) -- a fast bow, for a hunter who only shoots
   end)
 
   it("takes the two-hander off for an off-hand item and an owned main hand, or says it needs one", function()
