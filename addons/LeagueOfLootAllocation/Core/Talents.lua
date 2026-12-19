@@ -20,6 +20,8 @@ Talents.HOTS = {
 --   { convert = stat, to = { stats }, pct }  a point of the stat adds pct% of a point of the first "to" stat the
 --                                         scale weighs
 --   { cap = "hit", pct }                  gear needs pct% less hit
+--   { weapon = kind, main, off }          a bonus that depends on the weapon's type: the damage a second it adds at
+--                                         full rank, by kind of hand, then WoWSims' WeaponType
 --   spec = { ids } on an effect: only for those specs (Core/Scales.lua SPECS)
 local AP = { "attackPower", "rangedAttackPower" }
 Talents.LIST = {
@@ -97,6 +99,23 @@ Talents.LIST = {
     },
   },
   [16179] = { name = "Tidal Focus", ranks = 5, effects = { { cap = "hit", pct = 1 } } },
+  -- Warrior. Swords strike again (5% of hits), axes and polearms crit 5% more often, maces and staves ignore 15% of
+  -- armor. From WoWSims Forever: the talent on and off with 11 two-handers in three sets of gear, each within 7
+  -- damage a second of these, and five pairs of one-handers. No scale has it: it goes with the weapon, not a stat.
+  [1290261] = {
+    name = "Weaponmaster",
+    ranks = 5,
+    effects = {
+      {
+        weapon = {
+          two = { [1] = 44, [4] = 18, [6] = 44, [8] = 18, [9] = 71 },
+          main = { [1] = 17, [4] = 14, [9] = 35 },
+          off = { [1] = 2, [4] = 7, [9] = 14 },
+        },
+        spec = { 16 },
+      },
+    },
+  },
   -- Warlock
   [18697] = { name = "Demonic Embrace", ranks = 5, effects = { { mult = "stamina", pct = 3 } } },
   [18174] = { name = "Suppression", ranks = 5, effects = { { cap = "hit", pct = 1 } } },
@@ -158,10 +177,11 @@ local function sources(known, race)
   return out
 end
 
--- Adds(scale, known, race) -> { { kind = "add" | "mult" | "cap", stat, add, why } }. Additions (Bloom, a stat that
--- adds another) come first, on the scale's own weights; then the bonuses to a stat's total, which multiply what the
--- stat is then worth, additions included; then caps. A measured scale (scale.measured: WoWSims' weights, from a
--- character with talents) has the talents' additions and bonuses in it already: only the race's and caps apply.
+-- Adds(scale, known, race) -> { { kind = "add" | "mult" | "cap" | "weapon", stat, add, why } }. Additions (Bloom, a
+-- stat that adds another) come first, on the scale's own weights; then the bonuses to a stat's total, which multiply
+-- what the stat is then worth, additions included; then caps and weapon types. A measured scale (scale.measured:
+-- WoWSims' weights, from a character with talents) has the talents' additions and bonuses in it already: only the
+-- race's, caps and weapon types apply. A "weapon" entry's add is in points: { two, main, off }, by WeaponType.
 function Talents.Adds(scale, known, race)
   local w, spec, out = scale.weights or {}, scale.specId, {}
   local now = {}
@@ -203,6 +223,18 @@ function Talents.Adds(scale, known, race)
         add({ kind = "mult", stat = e.mult, add = value(e, src.rank), why = src.name })
       elseif e.cap and applies(e, spec) and caps[e.cap] then
         add({ kind = "cap", stat = e.cap, add = value(e, src.rank), why = src.name })
+      elseif e.weapon and applies(e, spec) then
+        local perDps = ns.Procs.DamageWeight(scale) * src.rank / 5
+        if perDps > 0 then
+          local points = {}
+          for hand, types in pairs(e.weapon) do
+            points[hand] = {}
+            for kind, dps in pairs(types) do
+              points[hand][kind] = dps * perDps
+            end
+          end
+          add({ kind = "weapon", add = points, why = src.name })
+        end
       end
     end
   end
@@ -229,6 +261,8 @@ function Talents.Apply(scale, known, race)
       copy.weights[a.stat] = (copy.weights[a.stat] or 0) + a.add
     elseif a.kind == "mult" then
       copy.weights[a.stat] = copy.weights[a.stat] * (1 + a.add)
+    elseif a.kind == "weapon" then
+      copy.weaponTypes = a.add -- Gear.ItemScore
     else
       local caps = {}
       for k, v in pairs(copy.caps or ns.Scales.Caps(scale)) do
@@ -255,6 +289,13 @@ function Talents.Text(adds, who, label, mark, measured)
       change = ("%s +%.2f"):format(label(a.stat), a.add)
     elseif a.kind == "mult" then
       change = ("%s +%d%%"):format(label(a.stat), math.floor(a.add * 100 + 0.5))
+    elseif a.kind == "weapon" then
+      local two = a.add.two
+      change = ("two-handed swords +%.0f, axes and polearms +%.0f, maces and staves +%.0f"):format(
+        two[9],
+        two[1],
+        two[4]
+      )
     else
       change = ("%s cap \226\136\146%g%%"):format(label(a.stat), math.floor(a.add * 1000 + 0.5) / 10)
     end

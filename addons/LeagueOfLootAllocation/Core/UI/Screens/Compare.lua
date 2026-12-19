@@ -87,6 +87,18 @@ function Compare.Rows(scale, worn, trying, slot, opts)
       good = good,
     }
   end
+  local typeA = worn and ns.Gear.TypeBonus(scale, worn, slot) or 0
+  local typeB = trying and ns.Gear.TypeBonus(scale, trying, slot) or 0
+  if typeA ~= 0 or typeB ~= 0 then
+    local change, good = delta(typeA, typeB)
+    rows[#rows + 1] = {
+      label = "Weaponmaster, in points",
+      worn = typeA ~= 0 and ("%.1f"):format(typeA) or "\226\128\148",
+      new = typeB ~= 0 and ("%.1f"):format(typeB) or "\226\128\148",
+      change = change,
+      good = good,
+    }
+  end
 
   local sets = {}
   for _, it in ipairs({ worn or {}, trying or {} }) do
