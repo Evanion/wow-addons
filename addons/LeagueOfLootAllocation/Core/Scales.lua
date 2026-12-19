@@ -224,9 +224,10 @@ Scales.DEFAULTS = {
   -- Shadow priest: WoWSims' Shadow weights, corrected by simulating LOLA's own sets; haste 0 (measured as nothing)
   [10] = '( Pawn: v1: "LOLA Shadow": SpellDamage=1, ShadowSpellDamage=1, SpellHitRating=8, '
     .. "SpellCritRating=14, SpellHasteRating=0, SpellPenetration=3.2, Intellect=0.26, Mp5=0.01, EffectDamage=1.85 )",
-  -- the developer's Restoration druid scale for Forever phase 1
-  [4] = '( Pawn: v1: "Resto Druid Forever P1": Healing=1, Spirit=1.4, SpellCritRating=12, SpellHasteRating=10, '
-    .. "HasteRating=10, Mp5=0.9, Intellect=0.45, Stamina=0.2 )",
+  -- the developer's Restoration druid scale for Forever phase 1; intellect, mana per 5, crit and haste moved halfway
+  -- to what a model of the spec measured (docs/research/healing.md)
+  [4] = '( Pawn: v1: "Resto Druid Forever P1": Healing=1, Spirit=1.4, SpellCritRating=11, SpellHasteRating=8, '
+    .. "HasteRating=8, Mp5=1.8, Intellect=0.9, Stamina=0.2 )",
 }
 
 -- LOLA's own scales whose weights are WoWSims', or were measured with it: on a character with talents, as all of

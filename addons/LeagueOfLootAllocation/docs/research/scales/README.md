@@ -28,4 +28,4 @@ Each build is simulated with [WoWSims Forever](https://github.com/wowsims/foreve
 | [Arms](warrior.md) | Warrior | 1,055 | Kept |
 | [Fury](warrior.md) | Warrior | 1,049 | To change |
 
-Not measured: healers (WoWSims counts no overhealing, and has no Restoration druid or shaman), tanks, and Frost mages (a PvP spec).
+Healers are in [healing.md](../healing.md). Not measured: tanks, and Frost mages (a PvP spec).
