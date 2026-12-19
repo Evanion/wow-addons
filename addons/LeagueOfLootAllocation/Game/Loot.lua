@@ -318,10 +318,6 @@ function Loot.Report(id)
     return nil
   end
   local rs = Loot.SpecNow()
-  local scale = rs.spec and ns.LootScales.For(rs.spec, rs.tree, LOLA_Data)
-  if not scale then
-    return nil
-  end
   -- the gear of that spec: its equipment set, else what is worn
   local base
   for _, ctx in ipairs(ns.State.Contexts()) do
@@ -331,6 +327,13 @@ function Loot.Report(id)
   end
   base = base or ns.State.Contexts()[1]
   if not base then
+    return nil
+  end
+  -- the build (Scales.Build) is the talents' now, while they are still in the raid spec's tree
+  local group = rs.spec and ns.State.GroupFor(rs.spec)
+  local build = group and ns.State.Tree(group) == rs.tree and ns.State.Build(rs.spec, group, base.gear[17] ~= nil)
+  local scale = rs.spec and ns.LootScales.For(rs.spec, rs.tree, LOLA_Data, build)
+  if not scale then
     return nil
   end
   local ctx = {}

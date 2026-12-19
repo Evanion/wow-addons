@@ -71,6 +71,28 @@ describe("Scales", function()
     assert.near(10 * 0.45 + 22 * 1 + 8 * 1.4, ns.Scales.Score(scale, stats), 1e-9)
   end)
 
+  it("gives each Survival build its own scale, by talents and weapons", function()
+    local S = ns.Scales
+    local data =
+      { ["hunter/dps/Turret"] = { spec = 5 }, ["hunter/dps/Melee"] = { spec = 5 }, ["hunter/dps/Weave"] = { spec = 5 } }
+    local function ref(known, offHand, tree)
+      tree = tree or 3
+      return S.DefaultRef(5, tree, data, S.Build(5, tree, known, offHand))
+    end
+    local edge, shots = S.PREDATORS_EDGE, S.MORTAL_SHOTS
+    assert.equals("wowsims:hunter/dps/Turret", ref({ [shots] = 3 }))
+    assert.equals("wowsims:hunter/dps/Weave", ref({ [edge] = 5, [shots] = 4 }))
+    assert.equals("wowsims:hunter/dps/Melee", ref({ [edge] = 5, [shots] = 4 }, true)) -- two weapons
+    assert.equals("wowsims:hunter/dps/Melee", ref({ [edge] = 5 }))
+    assert.equals("wowsims:hunter/dps/Melee", ref({})) -- talents not read
+    assert.equals("wowsims:hunter/dps/Turret", ref({ [edge] = 5, [shots] = 4 }, nil, 2)) -- Marksmanship
+    data["hunter/dps/Weave"] = nil -- LOLA Data without it
+    assert.equals("wowsims:hunter/dps/Melee", ref({ [edge] = 5, [shots] = 4 }))
+    assert.same({ "wowsims:hunter/dps/Melee" }, S.OtherTrees(5, 1))
+    assert.same({}, S.OtherTrees(5, 3)) -- each is a Survival build's
+    assert.same({ "preset:6:arcane", "preset:6:frost" }, S.OtherTrees(6, 2))
+  end)
+
   it("has a name and class for every spec a loadout can name", function()
     for _, spec in pairs(ns.Scales.SPECS) do
       assert.is_string(spec.class)
@@ -119,6 +141,21 @@ describe("Talents", function()
     assert.equals(1, s.weights.stamina) -- bear form's stamina is not a resto druid's
     local bear = T.Apply({ specId = 3, weights = { stamina = 1 } }, { [17003] = true })
     assert.near(1.2, bear.weights.stamina, 0.001)
+  end)
+
+  it("are not added a second time to WoWSims' weights, which count them: only the race and the hit cap are", function()
+    local row = { name = "Turret", spec = 5, w = { [3] = 0.5, [15] = 0.34, [17] = 1.32 } }
+    local hunter = ns.Scales.FromData(row)
+    local s = T.Apply(hunter, { [1223984] = 5, [19168] = 5 }, "Dwarf") -- Careful Aim, Lightning Reflexes
+    assert.equals(0.5, s.weights.intellect)
+    assert.equals(70, ns.Scales.Caps(s).hit)
+    local shaman = ns.Scales.FromData({ name = "Elemental", spec = 12, w = { [3] = 0.17, [5] = 1 } })
+    local e = T.Apply(shaman, { [17485] = 5, [16179] = 5 })
+    assert.equals(0.17, e.weights.intellect)
+    assert.equals(120, ns.Scales.Caps(e).hit)
+    assert.truthy(T.Text(e.talents, "Primary", tostring, nil, true):find("already count your other talents", 1, true))
+    assert.truthy(T.Text({}, "Primary", tostring, nil, true):find("already count talents", 1, true))
+    assert.is_nil(T.Text({}, "Primary", tostring))
   end)
 
   it("lower the hit cap by talents and race, and add attack power from intellect", function()

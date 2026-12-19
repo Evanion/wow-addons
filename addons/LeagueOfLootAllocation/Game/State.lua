@@ -161,7 +161,12 @@ function State.Known(group)
     for id in pairs(ns.Talents.LIST) do
       out[id] = IsPlayerSpell(id) or nil -- known, rank unknown: counted at full rank
     end
-    for _, id in ipairs({ ns.Talents.BLOOM, ns.Talents.SPLENDOR }) do
+    for _, id in ipairs({
+      ns.Talents.BLOOM,
+      ns.Talents.SPLENDOR,
+      ns.Scales.PREDATORS_EDGE,
+      ns.Scales.MORTAL_SHOTS,
+    }) do
       out[id] = IsPlayerSpell(id) and 1 or nil
     end
   end
@@ -251,6 +256,8 @@ function State.Scale(ref)
   local own = LOLA_DB.ownScales and LOLA_DB.ownScales[kind == "own" and rest or ref]
   if own then
     own.source = "yours"
+    local from = own.from and own.from:match("^%a+:") ~= "own:" and State.Scale(own.from)
+    own.measured = from and from.measured or nil -- a copy of WoWSims' weights has the talents in it too
   end
   return own
 end
@@ -298,20 +305,37 @@ function State.ScaleRefs(class)
   return out
 end
 
--- DefaultRef(spec, tree) -> the reference of the scale a spec gets when the player has picked none: theirs for the
--- spec, else LOLA's default by the talent tree (Scales.DefaultRef)
-function State.DefaultRef(spec, tree)
+-- OffHand(setId) -> whether a set, or with none what is worn, has something in the off hand
+function State.OffHand(setId)
+  local id
+  if setId then
+    id = (C_EquipmentSet.GetItemIDs(setId) or {})[17]
+  else
+    id = GetInventoryItemID("player", 17)
+  end
+  return id ~= nil and id > 1 -- 1: an ignored slot
+end
+
+-- Build(spec, group, offHand) -> the build of a talent group's tree (Scales.Build), or nil
+function State.Build(spec, group, offHand)
+  return ns.Scales.Build(spec, State.Tree(group), State.Known(group), offHand)
+end
+
+-- DefaultRef(spec, tree, build) -> the reference of the scale a spec gets when the player has picked none: theirs for
+-- the spec, else LOLA's default by the talent tree and build (Scales.DefaultRef)
+function State.DefaultRef(spec, tree, build)
   if LOLA_DB.scales and LOLA_DB.scales[spec] then
     return "own:" .. (LOLA_DB.scales[spec].name or "")
   end
-  return ns.Scales.DefaultRef(spec, tree, LOLA_Data and LOLA_Data.scales)
+  return ns.Scales.DefaultRef(spec, tree, LOLA_Data and LOLA_Data.scales, build)
 end
 
--- ScaleFor(spec, picked) -> the scale the player put on the set or talent group, else the spec's default
+-- ScaleFor(spec, picked, setId) -> the scale the player put on the set or talent group, else the spec's default,
 -- with what the talents of the group scored as that spec, and the race, change (Core/Talents.lua)
-function State.ScaleFor(spec, picked)
+function State.ScaleFor(spec, picked, setId)
   local group = State.GroupFor(spec)
-  local scale = State.Scale(picked) or State.Scale(State.DefaultRef(spec, State.Tree(group)))
+  local scale = State.Scale(picked)
+    or State.Scale(State.DefaultRef(spec, State.Tree(group), State.Build(spec, group, State.OffHand(setId))))
   return ns.Talents.Apply(scale, State.Known(group), State.Race())
 end
 
@@ -326,12 +350,14 @@ function State.Users()
     if name then
       local pick = LOLA_DB.setSpecs[name] or {}
       local spec = ns.Specs.For(who.class, C_EquipmentSet.GetEquipmentSetAssignedSpec(setId), name, pick.spec)
+      local group = spec and State.GroupFor(spec)
       out[#out + 1] = {
         key = "set:" .. name,
         who = name,
         kind = "equipment set",
         spec = spec,
-        scale = pick.scale or (spec and State.DefaultRef(spec, State.Tree(State.GroupFor(spec)))),
+        scale = pick.scale
+          or (spec and State.DefaultRef(spec, State.Tree(group), State.Build(spec, group, State.OffHand(setId)))),
         guessed = pick.spec == nil,
       }
     end
@@ -342,17 +368,20 @@ function State.Users()
     local tree = State.Tree(group)
     local pick = LOLA_DB.groupSpecs[group] or {}
     local spec = ns.Specs.For(who.class, tree, nil, pick.spec)
+    -- what is worn says nothing about the other group's weapons
+    local build = State.Build(spec, group, group == who.group and State.OffHand())
     out[#out + 1] = {
       key = "group:" .. group,
       who = group == 1 and "Primary" or "Secondary",
       kind = ("talents, %d/%d/%d"):format(points[1], points[2], points[3])
         .. (group == who.group and " \194\183 active" or ""),
       spec = spec,
-      scale = pick.scale or (spec and State.DefaultRef(spec, tree)),
+      scale = pick.scale or (spec and State.DefaultRef(spec, tree, build)),
       guessed = pick.spec == nil,
       -- for the Scales tab's suggestions (Core/Suggest.lua)
       group = group,
       tree = tree,
+      build = build,
       points = points,
       pickedSpec = pick.spec,
       pickedScale = pick.scale,
@@ -444,7 +473,7 @@ function State.Contexts()
     local tree = C_EquipmentSet.GetEquipmentSetAssignedSpec(setId)
     local pick = LOLA_DB.setSpecs[name] or {}
     local spec = name and ns.Specs.For(who.class, tree, name, pick.spec)
-    local scale = spec and State.ScaleFor(spec, pick.scale)
+    local scale = spec and State.ScaleFor(spec, pick.scale, setId)
     if scale then
       local gear, away = setGear(setId, name, isEquipped, wornGear)
       contexts[#contexts + 1] = {

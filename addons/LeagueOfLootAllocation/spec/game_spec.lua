@@ -529,6 +529,17 @@ describe("the game layer", function()
     _G.IsPlayerSpell = nil
   end)
 
+  it("counts the talents as in the weights for a copy of WoWSims' scale, not for a copy of LOLA's own", function()
+    _G.LOLA_DB.ownScales = {
+      A = { name = "A", weights = {}, from = "wowsims:druid/feralbear/Bear" },
+      B = { name = "B", weights = {}, from = "preset:4" },
+    }
+    assert.is_true(ns.State.Scale("own:A").measured)
+    assert.is_nil(ns.State.Scale("own:B").measured)
+    assert.is_true(ns.State.Scale("preset:10").measured) -- LOLA's Shadow is WoWSims' weights
+    _G.LOLA_DB.ownScales = nil
+  end)
+
   it("copies a read-only scale to your own, edits a weight, and imports a Pawn string", function()
     local W = ns.Window
     local h = W.handlers

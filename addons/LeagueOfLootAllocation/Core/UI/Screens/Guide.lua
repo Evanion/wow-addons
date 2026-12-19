@@ -16,6 +16,10 @@ Guide.SECTIONS = {
       "Until you pick one, a talent group gets the scale for the tree it has most points in, where a class's trees "
         .. "want different stats: Combat or Subtlety Rogue, Arms or Fury Warrior, Discipline or Holy Priest, ranged "
         .. "or Survival Hunter, and each Mage and Warlock tree.",
+      "Survival Hunters get one of three scales, by talents and weapons:",
+      "- Ranged: without Predator's Edge.",
+      "- Weave: with Predator's Edge and Mortal Shots, and nothing in the off hand.",
+      "- Melee: everyone else.",
       "A Suggestion box on the Scales tab says when a pick no longer fits: a talent group set to a spec its "
         .. "points have left, a scale for another tree or spec, or a copy of a scale whose weights LOLA has "
         .. "changed since. Nothing changes until you press its button; Dismiss hides it until it changes.",
@@ -31,12 +35,15 @@ Guide.SECTIONS = {
         .. "sheet, need 102.4% together to push them off. Bears have no block, so they can't.",
       "LOLA's default weights come from WoWSims' sims for Forever where it has them, checked against guides; "
         .. "LOLA's own fill the rest (Mage, Warlock, Feral cat, Balance, the healers and Protection Paladin).",
-      "Talents and racials that change what a stat is worth are added to the scale. The Scales tab lists them "
-        .. "under the weights:",
+      "Talents and racials that change what a stat is worth are added to LOLA's own scales. The Scales tab lists "
+        .. "them under the weights:",
       "- A bonus to a stat's total, such as Heart of the Wild's 10% intellect or the Human Spirit, makes the stat "
         .. "worth that much more.",
       "- A stat that adds another, such as Careful Aim's intellect to attack power, adds that stat's weight.",
       "- Hit from talents or race, such as Precision, lowers the hit gear needs.",
+      "WoWSims measures its weights on a character with talents, so those scales, LOLA's scales made from them "
+        .. "(Balance, Shadow, Fury, Protection Warrior) and your copies count the talents already. Only racials "
+        .. "and the lower hit cap are added.",
       "- Stats against a creature type, such as a tier set's attack power against Humanoids, count as often as "
         .. "this phase's raid bosses are that type: about 44% of the fights in Onyxia's Lair, Hyjal Summit and "
         .. "Barrow Deeps are Humanoids.",

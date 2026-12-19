@@ -7,15 +7,16 @@ local _, ns = ...
 local LootScales = {}
 ns.LootScales = LootScales
 
-LootScales.VERSION = 4 -- raised with every change, and carried in every loot report
+LootScales.VERSION = 5 -- raised with every change, and carried in every loot report
 
 LootScales.SCALES = {
   ["preset:1"] = { spec = 1, factor = 6.062804 },
   ["preset:2"] = { spec = 2, factor = 2.695994 },
   ["preset:3"] = { spec = 3, factor = 8.662603 },
   ["preset:4"] = { spec = 4, factor = 2.279315 },
-  ["wowsims:hunter/dps/Turret"] = { spec = 5, factor = 3.871840 },
+  ["wowsims:hunter/dps/Turret"] = { spec = 5, factor = 4.747347 },
   ["wowsims:hunter/dps/Melee"] = { spec = 5, factor = 3.590485 },
+  ["wowsims:hunter/dps/Weave"] = { spec = 5, factor = 4.533040 },
   ["preset:6"] = { spec = 6, factor = 6.788068 },
   ["preset:6:arcane"] = { spec = 6, factor = 6.759119 },
   ["preset:6:fire"] = { spec = 6, factor = 6.201420 },
@@ -28,7 +29,7 @@ LootScales.SCALES = {
   ["wowsims:rogue/dps/Assassination"] = { spec = 11, factor = 2.308870 },
   ["wowsims:rogue/dps/Combat Sinister"] = { spec = 11, factor = 2.393700 },
   ["wowsims:shaman/elemental/Default"] = { spec = 12, factor = 4.549977 },
-  ["wowsims:shaman/enhancement/Pre-BiS"] = { spec = 13, factor = 1.568782 },
+  ["wowsims:shaman/enhancement/Pre-BiS"] = { spec = 13, factor = 1.582504 },
   ["preset:14"] = { spec = 14, factor = 2.582419 },
   ["preset:15"] = { spec = 15, factor = 5.926086 },
   ["preset:15:affliction"] = { spec = 15, factor = 5.328682 },
@@ -41,10 +42,10 @@ LootScales.SCALES = {
   ["wowsims:priest/healer/Disc Raid Healing"] = { spec = 18, factor = 2.999668 },
 }
 
--- For(spec, tree, data) -> the loot scale for a character of that spec whose talents are mostly in that tree (nil when
--- not known), a fresh copy; or nil. data = LOLA_Data (its scales)
-function LootScales.For(spec, tree, data)
-  local ref = ns.Scales.DefaultRef(spec, tree, data and data.scales)
+-- For(spec, tree, data, build) -> the loot scale for a character of that spec whose talents are mostly in that tree
+-- (nil when not known), of that build (Scales.Build), a fresh copy; or nil. data = LOLA_Data (its scales)
+function LootScales.For(spec, tree, data, build)
+  local ref = ns.Scales.DefaultRef(spec, tree, data and data.scales, build)
   local row = ref and LootScales.SCALES[ref]
   if not row then
     return nil

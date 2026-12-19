@@ -30,13 +30,52 @@ Scales.SPECS = {
 -- The scale a spec gets by the character's talents, where its trees want different stats: spec -> talent tree (the
 -- one with the most points, in the game's order) -> scale reference
 Scales.BY_TREE = {
-  [5] = { "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Melee" }, -- Survival: melee
+  [5] = { "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Turret", "wowsims:hunter/dps/Melee" }, -- and BUILDS
   [6] = { "preset:6:arcane", "preset:6:fire", "preset:6:frost" },
   [15] = { "preset:15:affliction", "preset:15:demonology", "preset:15:destruction" },
   [11] = { "wowsims:rogue/dps/Assassination", "wowsims:rogue/dps/Combat Sinister", "wowsims:rogue/dps/Subtlety" },
   [16] = { "wowsims:warrior/dps/Pre-BiS - Arms", "preset:16:fury" },
   [18] = { "wowsims:priest/healer/Disc Raid Healing", "wowsims:priest/healer/Holy Raid Healing" },
 }
+
+-- The scale a tree's other builds get: spec -> talent tree -> build (Scales.Build) -> scale reference
+Scales.BUILDS = {
+  [5] = { [3] = { ranged = "wowsims:hunter/dps/Turret", weave = "wowsims:hunter/dps/Weave" } },
+}
+
+Scales.PREDATORS_EDGE = 1310627 -- Survival's melee talent: the ranged build leaves it out
+Scales.MORTAL_SHOTS = 19485 -- ranged crits: a Survival hunter who fights in melee and has it also shoots
+
+-- Build(spec, tree, known, offHand) -> "ranged" | "weave" | nil (the tree's own scale, BY_TREE). known = the group's
+-- talents ({ [spellID] = rank }), offHand = whether an off-hand weapon is worn. A Survival hunter without Predator's
+-- Edge shoots; with it they weave when they have Mortal Shots and no second weapon, and else fight in melee.
+function Scales.Build(spec, tree, known, offHand)
+  if spec ~= 5 or tree ~= 3 or not known or next(known) == nil then
+    return nil
+  end
+  if not known[Scales.PREDATORS_EDGE] then
+    return "ranged"
+  end
+  return known[Scales.MORTAL_SHOTS] and not offHand and "weave" or nil
+end
+
+-- OtherTrees(spec, tree) -> the references of the spec's other trees' scales, without those a build of this tree uses
+function Scales.OtherTrees(spec, tree)
+  local mine, out = {}, {}
+  local refs = Scales.BY_TREE[spec] or {}
+  if tree and refs[tree] then
+    mine[refs[tree]] = true
+  end
+  for _, ref in pairs(Scales.BUILDS[spec] and Scales.BUILDS[spec][tree] or {}) do
+    mine[ref] = true
+  end
+  for _, ref in ipairs(refs) do
+    if not mine[ref] then
+      out[#out + 1] = ref
+    end
+  end
+  return out
+end
 
 -- WoWSims' scale a spec gets when its tree is not known, where WoWSims has several; others take the first by name
 Scales.PREFERRED = {
@@ -46,15 +85,21 @@ Scales.PREFERRED = {
   [18] = "priest/healer/Holy Raid Healing",
 }
 
--- DefaultRef(spec, tree, scales) -> the reference of the scale a spec gets by default: by the talent tree where its
--- trees differ, else LOLA's, else WoWSims' (scales = LOLA_Data.scales)
-function Scales.DefaultRef(spec, tree, scales)
+local function exists(ref, scales)
+  local kind, rest = (ref or ""):match("^(%w+):(.+)$")
+  return (kind == "preset" and Scales.DEFAULTS[rest]) or (kind == "wowsims" and scales and scales[rest])
+end
+
+-- DefaultRef(spec, tree, scales, build) -> the reference of the scale a spec gets by default: by the build
+-- (Scales.Build) and the talent tree where they differ, else LOLA's, else WoWSims' (scales = LOLA_Data.scales)
+function Scales.DefaultRef(spec, tree, scales, build)
+  local byBuild = build and Scales.BUILDS[spec] and Scales.BUILDS[spec][tree] and Scales.BUILDS[spec][tree][build]
+  if byBuild and exists(byBuild, scales) then
+    return byBuild
+  end
   local byTree = tree and Scales.BY_TREE[spec] and Scales.BY_TREE[spec][tree]
-  if byTree then
-    local kind, rest = byTree:match("^(%w+):(.+)$")
-    if (kind == "preset" and Scales.DEFAULTS[rest]) or (kind == "wowsims" and scales and scales[rest]) then
-      return byTree
-    end
+  if byTree and exists(byTree, scales) then
+    return byTree
   end
   if Scales.DEFAULTS[spec] then
     return "preset:" .. spec
@@ -147,6 +192,10 @@ Scales.DEFAULTS = {
     .. "HasteRating=10, Mp5=0.9, Intellect=0.45, Stamina=0.2 )",
 }
 
+-- LOLA's own scales whose weights are WoWSims': measured on a character with talents, as all of WoWSims' are, so
+-- Core/Talents.lua adds no talent to them a second time
+Scales.MEASURED = { [1] = true, [10] = true, ["16:fury"] = true, [17] = true }
+
 -- Caps per spec, in rating (Forever: 10 hit or expertise rating = 1%; defense in skill points), against a raid
 -- boss, before talents and race (Core/Talents.lua lowers them), past which the stat counts nothing
 -- (docs/research/stat-caps.md). Melee hit: 8% (special attacks). Spell hit: 17%. Expertise: 6.5% (dodge).
@@ -211,6 +260,7 @@ function Scales.Default(key)
   local scale = assert(ns.Pawn.Parse(text))
   scale.specId = tonumber(tostring(key):match("^%d+"))
   scale.source = "default"
+  scale.measured = Scales.MEASURED[key] or Scales.MEASURED[tonumber(key) or false]
   return scale
 end
 
@@ -225,7 +275,7 @@ function Scales.FromData(row)
       weights[PSEUDO[index]] = value
     end
   end
-  return { name = row.name, specId = row.spec, weights = weights, source = "wowsims" }
+  return { name = row.name, specId = row.spec, weights = weights, source = "wowsims", measured = true }
 end
 
 local PHYSICAL = { "attackPower", "feralAttackPower", "rangedAttackPower", "mainHandDps", "rangedDps" }
