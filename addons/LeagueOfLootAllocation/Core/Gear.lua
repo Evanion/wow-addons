@@ -37,9 +37,12 @@ Gear.SLOTS = {
 
 local DPS_STAT = { [16] = "mainHandDps", [17] = "offHandDps", [18] = "rangedDps" }
 
+-- A main hand's speed counts from here (seconds a swing): slower adds, faster takes off
+Gear.SPEED = 2.6
+
 -- ItemScore(scale, item, slot) -> its stats under the scale (those against a creature type as often as the phase's
--- bosses are it), its weapon damage under the slot's weight, and the estimated value of its effects (Core/Procs.lua);
--- the effects part is also returned on its own
+-- bosses are it), its weapon damage under the slot's weight, a main hand's speed, and the estimated value of its
+-- effects (Core/Procs.lua); the effects part is also returned on its own
 function Gear.ItemScore(scale, item, slot)
   local score = ns.Scales.Score(scale, item.stats)
   if item.against and ns.Raids then -- stats against a creature type, as often as the phase's bosses are it
@@ -49,6 +52,9 @@ function Gear.ItemScore(scale, item, slot)
   local dpsWeight = item.dps and DPS_STAT[slot] and scale.weights[DPS_STAT[slot]]
   if dpsWeight then
     score = score + item.dps * dpsWeight
+  end
+  if slot == 16 and item.dps and item.speed then
+    score = score + (item.speed - Gear.SPEED) * (scale.weights.weaponSpeed or 0)
   end
   local effects = 0
   for _, effect in ipairs(item.effects or {}) do
