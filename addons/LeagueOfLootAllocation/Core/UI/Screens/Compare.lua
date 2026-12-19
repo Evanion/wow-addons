@@ -27,6 +27,7 @@ local NAMES = {
   block = "Block rating",
   weaponSpeed = "Main hand speed",
   rangedSpeed = "Ranged weapon speed",
+  effectDamage = "Effect damage a second",
 }
 
 function Compare.StatName(key)
@@ -117,7 +118,7 @@ function Compare.Rows(scale, worn, trying, slot, opts)
   if #effects > 0 then
     rows[#rows + 1] = { section = "Effects" }
     for _, e in ipairs(effects) do
-      local value = ns.Procs.Value(scale, e.effect)
+      local value = ns.Procs.Value(scale, e.effect, slot, e.item.speed)
       local on = e.effect.on == "use" and "use" or e.effect.on == "equip" and "equip" or "chance on hit"
       local mine = e.item == worn
       rows[#rows + 1] = {
