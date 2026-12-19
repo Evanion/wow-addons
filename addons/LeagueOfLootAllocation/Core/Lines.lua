@@ -61,6 +61,7 @@ end
 
 -- Build(item, rows, opts) -> lines
 -- opts = { linkOf = function(item) -> link, setName = function(setId) -> name?, setSize = function(setId) -> n?,
+--          needs = function(row) -> Upgrade.Needs' answer?,
 --          bis = { spec, slotName, rank }?, source = text?, single = context? (one scale: show its score) }
 function Lines.Build(item, rows, opts)
   local out = {}
@@ -96,6 +97,14 @@ function Lines.Build(item, rows, opts)
       if name then
         add(out, ("%s, %d%s with it"):format(name, row.setWith, size and (" of " .. size) or ""), nil, Lines.COLOR.soft)
       end
+    end
+    local needs = opts.needs and opts.needs(row)
+    if needs and needs.because then
+      add(out, ("Its %d-piece bonus makes it an upgrade"):format(needs.because), nil, Lines.COLOR.dim)
+    elseif needs then
+      local needed = needs.talent and ("Needs the %s talent"):format(needs.talent)
+        or ("Needs %d pieces: %d more"):format(needs.pieces, needs.more)
+      add(out, needed, "then " .. Lines.UP_MARK .. " +" .. number(needs.delta), Lines.COLOR.heading, Lines.COLOR.up)
     end
     for slot in pairs(row.replaced) do
       if row.context.away and row.context.away[slot] then

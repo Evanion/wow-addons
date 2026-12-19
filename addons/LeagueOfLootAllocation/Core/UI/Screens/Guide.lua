@@ -97,6 +97,9 @@ Guide.SECTIONS = {
       "Set bonuses count in every score, and a loadout takes a set's pieces when the bonus is worth it.",
       "A bonus that does something else than give stats, such as the energy three Stormshroud pieces restore, counts "
         .. "as the damage a second it adds for your spec in simulated fights.",
+      "An item that is only worth it with something else says what it needs, in its tooltip and on the Compare tab: "
+        .. "more pieces of its set, or the Weaponmaster talent. The number beside it is what the item adds once you "
+        .. "have that, with what the other pieces replace counted.",
       "For healers and tanks, a bonus that changes a spell, such as Grovekeeper's Swiftmend, counts as an estimate "
         .. "in the spec's main stat: about 15 healing per 1%. Survival and utility bonuses count nothing.",
       "A proc that gives stats counts as how often it is up, times those stats; an on-use effect as its "

@@ -325,21 +325,6 @@ function Recommend.Limits(scale, gear, c)
   return gear
 end
 
--- within(gear) -> whether no limit category is over
-local function within(gear)
-  local n = {}
-  for _, it in pairs(gear) do
-    if it.limit then
-      local category = it.limit[1]
-      n[category] = (n[category] or 0) + 1
-      if n[category] > it.limit[2] then
-        return false
-      end
-    end
-  end
-  return true
-end
-
 local function copy(gear)
   local out = {}
   for slot, item in pairs(gear) do
@@ -408,7 +393,7 @@ function Recommend.Improve(scale, gear, bySlot, bonuses)
 
   local found
   local function keep(try)
-    if within(try) then
+    if ns.Gear.WithinLimits(try) then
       local total = ns.Gear.Score(scale, try, bonuses)
       if total > best + least then
         best, gear, found = total, copy(try), true
@@ -423,7 +408,7 @@ function Recommend.Improve(scale, gear, bySlot, bonuses)
       for _, swap in ipairs(setSwaps(setId, gear, pieces, score)) do
         local before = try[swap.slot]
         try[swap.slot] = swap.item
-        if within(try) then
+        if ns.Gear.WithinLimits(try) then
           keep(try)
         else
           try[swap.slot] = before
@@ -437,7 +422,7 @@ function Recommend.Improve(scale, gear, bySlot, bonuses)
           worn, try[slot] = true, nil
           for _, entry in ipairs(firsts[slot]) do
             try[slot] = entry.item
-            if entry.item.setId ~= setId and within(try) then
+            if entry.item.setId ~= setId and ns.Gear.WithinLimits(try) then
               break
             end
             try[slot] = nil
