@@ -49,7 +49,7 @@ Guide.SECTIONS = {
       "- A warrior's Weaponmaster adds points to a weapon for its type: most to swords, then axes and polearms, "
         .. "then maces and staves.",
       "WoWSims measures its weights on a character with talents, so those scales, LOLA's scales made from them "
-        .. "(Balance, Hunter, Shadow, Rogue, Warrior, Enhancement, Elemental, Retribution and each Warlock tree) and your "
+        .. "(Balance, Hunter, Priest, Rogue, Warrior, Enhancement, Elemental, Retribution and each Warlock tree) and your "
         .. "copies count the talents already. Only racials and the lower hit cap are added.",
       "- Stats against a creature type, such as a tier set's attack power against Humanoids, count as often as "
         .. "this phase's raid bosses are that type: about 44% of the fights in Onyxia's Lair, Hyjal Summit and "

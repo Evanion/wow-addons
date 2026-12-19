@@ -35,7 +35,7 @@ Scales.BY_TREE = {
   [15] = { "preset:15:affliction", "preset:15:demonology", "preset:15:destruction" },
   [11] = { "preset:11:assassination", "preset:11:combat", "preset:11:subtlety" },
   [16] = { "preset:16:arms", "preset:16:fury" },
-  [18] = { "wowsims:priest/healer/Disc Raid Healing", "preset:18:holy" },
+  [18] = { "preset:18:discipline", "preset:18:holy" },
 }
 
 -- The scale a tree's other builds get: spec -> talent tree -> build (Scales.Build) -> scale reference
@@ -224,6 +224,10 @@ Scales.DEFAULTS = {
   -- Shadow priest: WoWSims' Shadow weights, corrected by simulating LOLA's own sets; haste 0 (measured as nothing)
   [10] = '( Pawn: v1: "LOLA Shadow": SpellDamage=1, ShadowSpellDamage=1, SpellHitRating=8, '
     .. "SpellCritRating=14, SpellHasteRating=0, SpellPenetration=3.2, Intellect=0.26, Mp5=0.01, EffectDamage=1.85 )",
+  -- Discipline priest: from a model of the spec and the gear of ranked priests (docs/research/healing.md); a shield
+  -- takes little of the healing bonus, so what pays for more shields counts for more
+  ["18:discipline"] = '( Pawn: v1: "LOLA Discipline Priest": Healing=1, Spirit=1.7, Intellect=1.2, Mp5=3.5, '
+    .. "SpellCritRating=12.6, SpellHasteRating=7, Stamina=0.1 )",
   -- Holy priest: from a model of the spec, moved halfway to it from WoWSims' weights, which count no overhealing
   -- (docs/research/healing.md)
   ["18:holy"] = '( Pawn: v1: "LOLA Holy Priest": Healing=1, Spirit=1.1, Intellect=0.9, Mp5=1.8, '
@@ -254,6 +258,7 @@ Scales.MEASURED = {
   ["16:arms"] = true,
   ["16:fury"] = true,
   [17] = true,
+  ["18:discipline"] = true,
   ["18:holy"] = true,
 }
 
