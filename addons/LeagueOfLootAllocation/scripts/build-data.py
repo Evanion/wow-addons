@@ -122,6 +122,70 @@ def stats_of(scaling):
     return {int(k): v for k, v in base.get("stats", {}).items() if v}
 
 
+SPELL_ROW = re.compile(r"^\t\{ID: (\d+), Name: ")
+SPELL_EFFECT = re.compile(r"^\t\t\t\{ID: \d+, SpellID: \d+, ")
+
+
+def spell_damage(text):
+    """WoWSims' spell rows -> a function: spell id -> what one cast does to its first target, as
+    (damage at once, damage over time, seconds that takes)."""
+    def field(line, name):
+        m = re.search(rf"\b{name}: (?:dbcenums\.)?([\w.-]+)", line)
+        return m.group(1) if m else ""
+
+    def number(line, name):
+        return float(field(line, name) or 0)
+
+    spells, rows = {}, None
+    for line in text.split("\n"):
+        m = SPELL_ROW.match(line)
+        if m:
+            rows = []
+            spells[int(m.group(1))] = (number(line, "DurationMs") / 1000, rows)
+        elif rows is not None and SPELL_EFFECT.match(line):
+            rows.append(line)
+
+    def damage(spell, depth=0):
+        duration, effects = spells.get(spell, (0, []))
+        hit = dot = seconds = 0
+        for line in effects:
+            kind, aura = field(line, "Type"), field(line, "Aura")
+            trigger = int(number(line, "TriggerID"))
+            if kind in ("E_SCHOOL_DAMAGE", "E_HEALTH_LEECH"):
+                hit += number(line, "BasePoints")
+            elif aura in ("A_PERIODIC_DAMAGE", "A_PERIODIC_LEECH") and number(line, "PeriodMs") and duration > 0:
+                dot += number(line, "BasePoints") * duration * 1000 / number(line, "PeriodMs")
+                seconds = duration
+            elif trigger and depth < 3 and (kind == "E_TRIGGER_SPELL" or aura == "A_PROC_TRIGGER_SPELL"):
+                more = damage(trigger, depth + 1)
+                hit, dot, seconds = hit + more[0], dot + more[1], max(seconds, more[2])
+        return hit, dot, seconds
+
+    return damage
+
+
+def add_damage(row, damage, special):
+    """The damage an item's effects do (Core/Procs.lua): a weapon's chance on hit and on-use damage from the spell,
+    the others as measured (data-overrides.json, effectDamage)."""
+    for fx in row.get("fx", []):
+        own = special.get(str(fx["buff"]), {})
+        if own.get("ppm"):
+            fx["ppm"] = own["ppm"]
+        if own.get("dps"):
+            fx["dps"] = own["dps"]
+            continue
+        weapon = row["t"] in (13, 14) and (fx.get("ppm") or own.get("each"))
+        if not weapon and not (fx.get("on") == "use" and fx.get("cd")):
+            continue
+        hit, dot, seconds = damage(fx["buff"])
+        if hit > 0:
+            fx["hit"] = round(hit, 1)
+        if dot > 0:
+            fx["dot"], fx["dotDur"] = round(dot, 1), seconds
+        if own.get("each") and hit > 0:
+            fx["each"] = True
+
+
 def effect(e):
     out = {"buff": e.get("buffId")}
     if e.get("effectDurationMs"):
@@ -547,6 +611,10 @@ def main():
     if os.path.exists(OVERRIDES):
         with open(OVERRIDES, encoding="utf-8") as f:
             over = json.load(f)
+        damage = spell_damage(fetch(args.ref, "sim/core/spelldata/spells_auto_gen.go", args.cache))
+        for k, row in items.items():
+            add_damage(row, damage, over.get("effectDamage", {}).get(str(k), {}))
+
         def numeric(v):
             """JSON keys are strings: stat and slot numbers become numbers again."""
             if isinstance(v, dict):

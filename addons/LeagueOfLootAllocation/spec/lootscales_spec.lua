@@ -62,13 +62,23 @@ describe("LootScales", function()
   end)
 
   it("follows the character's talent tree, not what a raid tends to run", function()
-    assert.equals("wowsims:rogue/dps/Combat Sinister", ns.LootScales.For(11, 2, D).ref)
-    assert.equals("wowsims:rogue/dps/Subtlety", ns.LootScales.For(11, nil, D).ref)
+    assert.equals("preset:11:combat", ns.LootScales.For(11, 2, D).ref)
+    assert.equals("preset:11:subtlety", ns.LootScales.For(11, nil, D).ref)
     assert.equals("preset:6:fire", ns.LootScales.For(6, 2, D).ref)
     assert.equals("wowsims:priest/healer/Disc Raid Healing", ns.LootScales.For(18, 1, D).ref)
-    assert.equals("wowsims:hunter/dps/Melee", ns.LootScales.For(5, 3, D).ref)
-    assert.equals("wowsims:hunter/dps/Weave", ns.LootScales.For(5, 3, D, "weave").ref)
-    assert.equals("wowsims:hunter/dps/Turret", ns.LootScales.For(5, 3, D, "ranged").ref)
+    assert.equals("preset:5:melee", ns.LootScales.For(5, 3, D).ref)
+    assert.equals("preset:5:weave", ns.LootScales.For(5, 3, D, "weave").ref)
+    assert.equals("preset:5:ranged", ns.LootScales.For(5, 3, D, "ranged").ref)
+  end)
+
+  it("says what an upgrade adds in damage, for damage specs only", function()
+    local arms = ns.LootScales.For(16, 1, D)
+    assert.is_true(arms.dps > 50 and arms.dps < 300)
+    assert.near(arms.dps / 10, ns.LootScales.Damage(arms, 100), 0.051)
+    assert.is_nil(ns.LootScales.Damage(arms, 0))
+    assert.is_nil(ns.LootScales.Damage(arms, -20))
+    assert.is_nil(ns.LootScales.Damage(ns.LootScales.For(4, nil, D), 100)) -- a healer
+    assert.is_nil(ns.LootScales.Damage(ns.LootScales.For(17, nil, D), 100)) -- a tank
   end)
 
   it("leaves the spec's own default scale as it is", function()

@@ -1268,6 +1268,8 @@ BOARDS["Guide.dc.html"] = (
                 "Holy Priest, ranged or Survival Hunter, and each Mage tree. Survival Hunters get the ranged, weave or "
                 "melee scale, by talents and weapons.",
                 "Hit, crit, haste and expertise weigh per 1%, as Pawn and Forever's tooltips count them.",
+                "Slow main hands score more for Warriors, Rogues, Retribution, Enhancement and Hunters in melee. "
+                "Off hands get nothing for it. Hunters who only shoot gain a little from a fast bow or gun.",
                 "Hit, expertise and a tank's defense count only up to the cap against a raid boss, less the hit your "
                 "talents and race give.",
                 "Talents and racials that change what a stat is worth are added to LOLA's own scales. The Scales tab "
@@ -1862,8 +1864,14 @@ def boss_head(name):
     return f'<div style="height: 16px; margin-top: 2px; font-size: 11px; color: {DIM}">{name}</div>'
 
 
+# what 1000 loot points are worth in damage a second for each damage spec, as simulated (illustrative here)
+DPS_OF_1000 = {"Frost": 95, "Fire": 128, "Arcane": 95, "Affliction": 118, "Shadow": 87}
+
+
 def wanter(name, cls, spec, share, ep, gp, delta, replaces, rq, src, picked=False, votes=0, mine=False):
+    """A wanter's row. Damage: the upgrade as damage a second, for damage specs only; a dash for healers and tanks"""
     pr = ep / gp
+    dps = round(delta * DPS_OF_1000[spec] / 1000) if delta and spec in DPS_OF_1000 else None
     src_color = {"report": DIM, "kill gear": TEXT, "inspected": DIM, "no report": DOWN, "differs": DOWN}[src]
     src = {"report": "their LOLA", "kill gear": "kill gear", "inspected": "inspected", "no report": "no report",
            "differs": "differs"}[src]
@@ -1874,6 +1882,7 @@ def wanter(name, cls, spec, share, ep, gp, delta, replaces, rq, src, picked=Fals
         + cell(130, f'{spec} <span style="color: {DIM}">&nbsp;{share}</span>', TEXT)
         + cell(112, f'<span style="color: {TEXT}">{pr:.2f}</span>&nbsp;&nbsp;{ep} / {gp}', DIM)
         + cell(54, f"+{delta}" if delta is not None else "—", UP if delta else DIM, "right")
+        + cell(54, f"~{dps} dps" if dps is not None else "—", TEXT if dps is not None else DIM, "right")
         + cell(0, item(replaces, rq, 14, 4) if replaces else "nothing", grow=True)
         + cell(80, src, src_color)
         + cell(
@@ -1894,15 +1903,15 @@ def wanter(name, cls, spec, share, ep, gp, delta, replaces, rq, src, picked=Fals
 
 COUNCIL_HEAD = (
     cell(108, "Player") + cell(130, "Raid spec") + cell(112, "Priority (EP / GP)") + cell(54, "Upgrade", align="right")
-    + cell(0, "Replaces", grow=True) + cell(80, "Checked") + cell(104, "Votes", align="right")
+    + cell(54, "Damage", align="right") + cell(0, "Replaces", grow=True) + cell(80, "Checked") + cell(104, "Votes", align="right")
 )
 
 COUNCIL_BODY = (
     '<div style="flex: 1; min-height: 0; display: flex; gap: 10px">'
     '<div style="width: 250px; flex: none; display: flex; flex-direction: column; gap: 4px">'
     f'<div style="height: 16px; color: {TEXT}">To hand out · 9 items</div>'
-    + boss_head("Anara Chillwind")
-    + offered("Seed of Eternity", "epic", 50, "4 want it · trade 1:42 left", on=True)
+    + boss_head("Sylvestris Dusksong")
+    + offered("Shockseed Amulet", "epic", 50, "4 want it · trade 1:42 left", on=True)
     + boss_head("Elder Minderel")
     + offered("Moonwoven Leggings", "epic", 50, "", done="Brannoc · traded")
     + boss_head("Tracker Stillwind")
@@ -1921,34 +1930,34 @@ COUNCIL_BODY = (
     )
     + "</div>"
     '<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">'
-    f'<div style="height: 24px; display: flex; align-items: center; gap: 8px">{item("Seed of Eternity", "epic", 20)}'
-    f'<span style="flex: 1; color: {DIM}">Trinket · 50 GP · 4 want it, 11 passed, 3 have not answered · '
+    f'<div style="height: 24px; display: flex; align-items: center; gap: 8px">{item("Shockseed Amulet", "epic", 20)}'
+    f'<span style="flex: 1; color: {DIM}">Neck · 50 GP · 4 want it, 11 passed, 3 have not answered · '
     f'3 of 4 officers voted</span></div>'
     + table(
         COUNCIL_HEAD,
         [
-            wanter("Thistlewren", "DRUID", "Restoration", "11 of 11", 1250, 430, 64, "Royal Seal of Eldre'Thalas", "rare", "report", True, 2, True),
-            wanter("Brannoc", "PRIEST", "Holy", "7 of 10", 980, 310, 41, "Briarwood Reed", "rare", "kill gear", votes=1),
-            wanter("Velise", "SHAMAN", "Restoration", "9 of 9", 1105, 520, 38, "Second Wind", "rare", "inspected"),
-            wanter("Orwyn", "PALADIN", "Holy", "3 of 8", 860, 240, None, None, None, "no report"),
+            wanter("Kaelith", "MAGE", "Arcane", "11 of 11", 1250, 430, 74, "Star of Mystaria", "rare", "report", True, 2, True),
+            wanter("Brannoc", "PRIEST", "Holy", "7 of 10", 980, 360, 41, "Animated Chain Necklace", "rare", "kill gear", votes=1),
+            wanter("Morwyn", "WARLOCK", "Affliction", "9 of 9", 1105, 520, 69, "Dark Advisor's Pendant", "rare", "inspected"),
+            wanter("Velise", "PRIEST", "Shadow", "3 of 8", 860, 480, None, None, None, "no report"),
         ],
     )
     + f'<div style="height: 40px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; '
     f'padding: 0 10px; background: {PANEL}; border: 1px solid {ACCENT_HEX}">'
-    f'<span style="flex: 1; color: {TEXT}">Give {item("Seed of Eternity", "epic", 14, 4)} to '
-    f'<span style="color: {CLASS["DRUID"]}">Thistlewren</span> for <span style="color: {HEADING}">50 GP</span>? '
+    f'<span style="flex: 1; color: {TEXT}">Give {item("Shockseed Amulet", "epic", 14, 4)} to '
+    f'<span style="color: {CLASS["MAGE"]}">Kaelith</span> for <span style="color: {HEADING}">50 GP</span>? '
     f'<span style="color: {DIM}">&nbsp;Votes: you, Maelis · Priority 2.91 → 2.62</span></span>'
     + button("Award", "primary", 80) + button("Cancel", "normal", 70)
     + "</div></div></div>"
 )
 
 BOARDS["Council.dc.html"] = (
-    "Loot council: who wants each item, their priority, upgrade and officers' votes; an officer awards it",
-    W + 200,
+    "Loot council: who wants each item, their priority, upgrade, the damage it adds and officers' votes; an officer awards it",
+    W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ("Council", "Prices", "Log", "Awards"), "Council", COUNCIL_BODY,
-                "Upgrade in loot points (Raid BiS from Pre-raid BiS = 1000) · loot scales v3",
-                "EP/GP log: 214 entries, in step with 2 officers", W + 200, LOOT_H, "Loot council"),
+                "Upgrade in loot points (Raid BiS from Pre-raid BiS = 1000) · Damage is estimated from simulated raid fights · loot scales v3",
+                "EP/GP log: 214 entries, in step with 2 officers", W + 300, LOOT_H, "Loot council"),
 )
 
 
@@ -2100,10 +2109,10 @@ LOG_BODY = (
 
 BOARDS["Log.dc.html"] = (
     "Loot log: standings, EP to the raid, decay, every entry with undo (officers)",
-    W + 200,
+    W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ("Council", "Prices", "Log", "Awards"), "Log", LOG_BODY,
-                "214 entries, in step with 2 officers", "Base GP 100", W + 200, LOOT_H, "Loot council"),
+                "214 entries, in step with 2 officers", "Base GP 100", W + 300, LOOT_H, "Loot council"),
 )
 
 
@@ -2260,11 +2269,11 @@ for _name, _state, _title in (
 ):
     BOARDS[_name + ".dc.html"] = (
         _title,
-        W + 200,
+        W + 300,
         LOOT_H,
         loot_window("LOLA · Loot", ROLL_TABS, "Rolls", rolls_body(_state),
                     "Order: soft reserves, MS (/roll), OS (/roll 99); fewer +1s first, then the higher roll",
-                    "Soft reserves: 38 by 21 players · +1s: 6 players", W + 200, LOOT_H, "Rolls"),
+                    "Soft reserves: 38 by 21 players · +1s: 6 players", W + 300, LOOT_H, "Rolls"),
     )
 
 # the loot master's own roll, when they can use the item: where raiders get theirs, 160 above the middle of the screen,
@@ -2272,9 +2281,9 @@ for _name, _state, _title in (
 BOARDS["RollForOwn.dc.html"] = (
     "Loot by rolls: the loot master rolls too, for an item they can use; it closes when they roll or pass, at Close now "
     "and at the award",
-    1040,
+    W + 300,
     580,
-    '<div style="position: relative; width: 1040px; height: 580px">'
+    f'<div style="position: relative; width: {W + 300}px; height: 580px">'
     + BOARDS["Rolls.dc.html"][3]
     + '<div style="position: absolute; left: 340px; top: 35px; box-shadow: 0 4px 16px #000">'
     + BOARDS["RollFor.dc.html"][3]
@@ -2325,10 +2334,10 @@ SR_BODY = (
 
 BOARDS["SoftRes.dc.html"] = (
     "Loot by rolls: soft reserves, pasted from softres.it",
-    W + 200,
+    W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Soft reserves", SR_BODY,
-                "Soft reserves: 38 by 21 players, read 19:40", "", W + 200, LOOT_H, "Rolls"),
+                "Soft reserves: 38 by 21 players, read 19:40", "", W + 300, LOOT_H, "Rolls"),
 )
 
 
@@ -2398,11 +2407,11 @@ AWARDS_BODY = (
 
 BOARDS["Awards.dc.html"] = (
     "Loot: every award, by rolls or the council; the loot report to export; +1s",
-    W + 200,
+    W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Awards", AWARDS_BODY,
                 "An MS win adds a +1; a soft reserve or OS does not. +1s stay until you clear them.",
-                "5 awards tonight", W + 200, LOOT_H, "Rolls"),
+                "5 awards tonight", W + 300, LOOT_H, "Rolls"),
 )
 
 RW, RAID, WHISPER = "#ff4800", "#ff7f00", "#ff80ff"
