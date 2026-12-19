@@ -98,6 +98,95 @@ describe("Upgrade", function()
     }, text)
   end)
 
+  describe("what an item needs", function()
+    local bonuses = { [9] = { [2] = { stats = { healing = 4 } }, [3] = { stats = { healing = 30 } } } }
+    local context = {
+      name = "Resto",
+      spec = 4,
+      scale = healer,
+      bonuses = bonuses,
+      gear = {
+        [3] = item(1, "INVTYPE_SHOULDER", { healing = 20 }),
+        [7] = item(2, "INVTYPE_LEGS", { healing = 20 }),
+        [10] = item(3, "INVTYPE_HAND", { healing = 20 }),
+      },
+    }
+    local gloves = item(11, "INVTYPE_HAND", { healing = 12 }, { setId = 9 })
+    local legs = item(12, "INVTYPE_LEGS", { healing = 15 }, { setId = 9 })
+    local shoulder = item(13, "INVTYPE_SHOULDER", { healing = 16 }, { setId = 9 })
+    local pieces = { gloves, legs, shoulder }
+    local function needs(it, gear, with)
+      local ctx = setmetatable({ gear = gear or context.gear, bonuses = with }, { __index = context })
+      return ns.Upgrade.Needs(it, ns.Upgrade.Evaluate(it, { ctx })[1], pieces)
+    end
+
+    it("names the pieces that make it worth it, and what it then adds", function()
+      -- all three: 12 + 15 + 16 + the bonuses, 34, against the 60 worn; two pieces are not worth it
+      assert.same({ pieces = 3, more = 2, delta = 17 }, needs(gloves))
+    end)
+
+    it("does not credit it with what the other pieces add on their own", function()
+      local poor =
+        { [3] = item(1, "INVTYPE_SHOULDER", { healing = 1 }), [7] = context.gear[7], [10] = context.gear[10] }
+      -- worn 41; shoulder and legs without the gloves: 16 + 15 + 20 + 4 = 55; with them 77
+      assert.same({ pieces = 3, more = 2, delta = 22 }, needs(gloves, poor))
+    end)
+
+    it("names the count it gains most with, and never two of a limited item", function()
+      local two = { [9] = { [2] = { stats = { healing = 25 } }, [3] = { stats = { healing = 30 } } } }
+      assert.equals(3, needs(gloves, nil, two).pieces) -- two pieces pay already
+      local only = { gloves, legs, item(13, "INVTYPE_SHOULDER", { healing = 16 }, { setId = 9, limit = { 7, 1 } }) }
+      legs.limit, pieces = { 7, 1 }, only
+      assert.equals(2, needs(gloves, nil, two).pieces)
+      legs.limit, pieces = nil, { gloves, legs, shoulder }
+    end)
+
+    it("says nothing when the bonus does not make up for the pieces, or there are too few", function()
+      assert.is_nil(needs(gloves, nil, { [9] = { [3] = { stats = { healing = 16 } } } }))
+      assert.is_nil(needs(gloves, nil, { [9] = { [4] = { stats = { healing = 99 } } } }))
+    end)
+
+    it("says when the bonus it completes is what makes it an upgrade", function()
+      local two = { [3] = shoulder, [7] = legs, [10] = context.gear[10] }
+      assert.same({ because = 3 }, needs(gloves, two))
+      local good = item(14, "INVTYPE_HAND", { healing = 25 }, { setId = 9 })
+      assert.is_nil(needs(good, two)) -- an upgrade anyway
+    end)
+
+    it("names Weaponmaster for a warrior without it, not for one who has it", function()
+      local arms = ns.Scales.Default("16:arms")
+      arms.specId = 16
+      local mace = item(21, "INVTYPE_2HWEAPON", { strength = 40 }, { weaponType = 4, dps = 70, speed = 3.5 })
+      local sword = item(22, "INVTYPE_2HWEAPON", { strength = 30 }, { weaponType = 9, dps = 70, speed = 3.5 })
+      local warrior = { name = "Raid", spec = 16, scale = arms, gear = { [16] = mace } }
+      local got = ns.Upgrade.Needs(sword, ns.Upgrade.Evaluate(sword, { warrior })[1], {})
+      assert.equals("Weaponmaster", got.talent)
+      assert.is_true(got.delta > 0)
+      warrior.scale = ns.Talents.Apply(arms, { [1290261] = 1 })
+      assert.is_nil(ns.Upgrade.Needs(sword, ns.Upgrade.Evaluate(sword, { warrior })[1], {}))
+    end)
+
+    it("writes it under the change in the tooltip", function()
+      local function last(answer)
+        local lines = ns.Lines.Build(gloves, ns.Upgrade.Evaluate(gloves, { context }), {
+          linkOf = function()
+            return "[x]"
+          end,
+          needs = function()
+            return answer
+          end,
+        })
+        local line = lines[#lines]
+        return line.left, line.right
+      end
+      local left, right = last({ pieces = 3, more = 2, delta = 17 })
+      assert.equals("Needs 3 pieces: 2 more", left)
+      assert.equals("then |A:bags-greenarrow:12:12|a +17.0", right)
+      assert.equals("Needs the Weaponmaster talent", (last({ talent = "Weaponmaster", delta = 5 })))
+      assert.equals("Its 3-piece bonus makes it an upgrade", (last({ because = 3 })))
+    end)
+  end)
+
   it("shows one scale's score, and an empty off hand for a one-hander against a staff", function()
     local staff = item(1, "INVTYPE_2HWEAPON", { healing = 40 })
     local context = { name = "", spec = 4, scale = healer, worn = true, gear = { [16] = staff } }

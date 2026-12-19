@@ -48,6 +48,9 @@ local function onItem(tooltip, data)
     linkOf = linkOf,
     setName = setName,
     setSize = setSize,
+    needs = function(row)
+      return ns.State.Needs(item, row)
+    end,
     source = LOLA_Data and ns.Sources.First(item, LOLA_Data, ns.State.Character().faction),
   })
   for _, line in ipairs(lines) do

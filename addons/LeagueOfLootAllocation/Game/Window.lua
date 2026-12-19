@@ -372,12 +372,15 @@ local function compareState()
   c.slotLabel = Bis.NAMES[slot]
   c.worn, c.trying = worn and worn.id, trying or nil
   local pieces = ns.Gear.SetPieces(ctx.gear)
-  c.rows = ns.Compare.Rows(ctx.scale, worn, trying and item(trying), slot, {
+  local tried = trying and item(trying)
+  local against = tried and ns.Upgrade.Evaluate(tried, { ctx })[1]
+  c.rows = ns.Compare.Rows(ctx.scale, worn, tried, slot, {
     pieces = function(id)
       return pieces[id] or 0
     end,
     setSize = setSize,
     bonuses = ctx.bonuses,
+    needs = against and against.slot == slot and ns.State.Needs(tried, against) or nil,
     setName = function(id)
       return C_Item.GetItemSetInfo and C_Item.GetItemSetInfo(id) or "Set"
     end,

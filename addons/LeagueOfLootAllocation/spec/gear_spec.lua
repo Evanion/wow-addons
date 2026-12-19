@@ -183,7 +183,7 @@ describe("Gear.Compare", function()
     assert.same({ "40.0", "62.0", "+22" }, { score.worn, score.new, score.change })
     local changes = {}
     for _, r in ipairs(rows) do
-      if r.label and r.label:find("pieces") then
+      if r.label and r.label:find(" of ") then
         changes[#changes + 1] = r.change
       end
     end

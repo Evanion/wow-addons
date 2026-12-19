@@ -276,6 +276,21 @@ function Talents.Apply(scale, known, race)
   return copy
 end
 
+-- Untaken(scale) -> { { name, scale } }: the talents worth points by weapon type (Weaponmaster) that the scale's build
+-- could take and has no points in, each with the scale as it would be with all of them
+function Talents.Untaken(scale)
+  local out = {}
+  for id, talent in pairs(scale.weaponTypes and {} or Talents.LIST) do
+    for _, e in ipairs(talent.effects) do
+      if e.weapon and applies(e, scale.specId) then
+        local with = Talents.Apply(scale, { [id] = talent.ranks })
+        out[#out + 1] = with.weaponTypes and { name = talent.name, scale = with } or nil
+      end
+    end
+  end
+  return out
+end
+
 -- Text(adds, who, label, mark, measured) -> "Your Secondary talents and race: Spirit +0.76 (Bloom, …), …" or nil;
 -- label(stat) names a stat, mark(text) colours each change (optional), measured = scale.measured
 function Talents.Text(adds, who, label, mark, measured)
