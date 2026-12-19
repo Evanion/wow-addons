@@ -1096,6 +1096,97 @@ BOARDS["Compare.dc.html"] = (
 )
 
 
+# --- What an item needs to be worth it: more pieces of its set, or a talent ------------------------------------------
+# Only where it changes the answer: a downgrade now that would be an upgrade with what is named, or the other way round.
+def tip_needs(text, then=""):
+    """The note: what it needs in the heading colour, and the change once it has that."""
+    return tip_line(text, then, HEADING, UP)
+
+
+def tip_worn(name, quality):
+    return f'<span>Set Raid: <span style="color: {Q[quality]}">[{name}]</span></span>'
+
+
+NEEDS_FIRST = game_tip(
+    "Stormshroud Gloves",
+    "rare",
+    ada_head("Rogue")
+    + tip_line("Score", "58.8", SOFT, WHITE)
+    + tip_line(tip_worn("Devilsaur Gauntlets", "rare"), "-61.2", SOFT, DOWN)
+    + tip_line("Stormshroud Armor, 1 of 4 with it", "", SOFT)
+    + tip_needs("Needs 3 pieces: 2 more", "then " + UP_ARROW + "+42.0"),
+)
+
+NEEDS_LAST = game_tip(
+    "Stormshroud Shoulders",
+    "rare",
+    ada_head("Rogue")
+    + tip_line("Score", "71.4", SOFT, WHITE)
+    + tip_line(tip_worn("Truestrike Shoulders", "rare"), UP_ARROW + "+88.0 (9%)", SOFT, UP)
+    + tip_line("Stormshroud Armor, 3 of 4 with it", "", SOFT)
+    + tip_line("Its 3-piece bonus makes it an upgrade", "", DIM),
+)
+
+NEEDS_TALENT = game_tip(
+    "Destiny",
+    "epic",
+    ada_head("Fury and Arms")
+    + tip_line("Score", "1262.0", SOFT, WHITE)
+    + tip_line(tip_worn("The Unstoppable Force", "epic"), "-47.0", SOFT, DOWN)
+    + tip_needs("Needs the Weaponmaster talent", "then " + UP_ARROW + "+187.0"),
+    w=340,
+)
+
+
+def needs_row(text, then):
+    return (
+        f'<div style="height: 22px; {COLS}; border-top: 1px solid {LINE_SOFT}">'
+        + cell(0, text, HEADING, grow=True)
+        + cell(110, "then", UP, "right")
+        + cell(90, f'<span style="white-space: nowrap">{then}</span>', UP, "right")
+        + "</div>"
+    )
+
+
+NEEDS_COMPARE = (
+    '<div style="display: flex; gap: 8px; flex: none; height: 24px; align-items: center">'
+    + dropdown("Hands", 100)
+    + dropdown("Against: Raid", 170)
+    + item("Devilsaur Gauntlets", "rare")
+    + f'<span style="color: {DIM}; white-space: nowrap">→ trying</span>'
+    + item("Stormshroud Gloves", "rare")
+    + "</div>"
+    + table(
+        cell(0, "", DIM, grow=True)
+        + cell(110, "Raid", DIM, "right")
+        + cell(110, "Trying", DIM, "right")
+        + cell(90, "Change", DIM, "right"),
+        [
+            section("Set bonuses"),
+            cmp_row("Devilsaur Armor: 2 of 2", "2/2", "1/2", "-47.0", False),
+            cmp_row("Stormshroud Armor: 1 of 4", "0/4", "1/4", "", None),
+            section("Score, Rogue"),
+            cmp_row("Score", "120.0", "58.8", "-61.2", False),
+            section("What it needs"),
+            needs_row("Stormshroud Armor: 3 pieces, 2 more", UP_ARROW + "+42.0"),
+        ],
+    )
+)
+
+BOARDS["Needs.dc.html"] = (
+    "What an item needs to be worth it: more of its set, or a talent; only when that changes the answer",
+    2 * 300 + 340 + 5 * 16 + 700,
+    260,
+    '<div style="display: flex; gap: 16px; padding: 16px">'
+    + NEEDS_FIRST
+    + NEEDS_LAST
+    + NEEDS_TALENT
+    + f'<div style="width: 700px; flex: none; display: flex; flex-direction: column; gap: 8px; color: {TEXT}; font-size: 12px">'
+    + NEEDS_COMPARE
+    + "</div></div>",
+)
+
+
 # --- Scales (G3) ----------------------------------------------------------------------------------------------------
 def scale_item(name, note, on=False):
     back = CONTROL if on else "transparent"
@@ -2641,7 +2732,7 @@ BOARDS.update(roll_cards.BOARDS)
 ROWS = [
     ["Main.dc.html", "Slot.dc.html", "Enchant.dc.html", "Loadouts.dc.html", "Rename.dc.html", "NoData.dc.html"],
     ["Caps.dc.html", "CharCaps.dc.html"],
-    ["Tooltip.dc.html", "Bags.dc.html", "Options.dc.html"],
+    ["Tooltip.dc.html", "Bags.dc.html", "Options.dc.html", "Needs.dc.html"],
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
