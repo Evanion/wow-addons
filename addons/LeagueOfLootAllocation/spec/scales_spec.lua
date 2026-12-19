@@ -68,7 +68,7 @@ describe("Scales", function()
     local scale = ns.Scales.Default(4)
     -- WoWSims numbers: 3 intellect, 4 healing, 13 spirit
     local stats = ns.Stats.FromData({ [3] = 10, [4] = 22, [13] = 8 })
-    assert.near(10 * 0.45 + 22 * 1 + 8 * 1.4, ns.Scales.Score(scale, stats), 1e-9)
+    assert.near(10 * 0.9 + 22 * 1 + 8 * 1.4, ns.Scales.Score(scale, stats), 1e-9)
   end)
 
   it("gives each Survival build its own scale, by talents and weapons", function()
