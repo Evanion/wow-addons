@@ -28,6 +28,19 @@ local DRUID = { class = "DRUID", level = 60, phase = 1 }
 describe("Usable", function()
   local ns = load(CORE)
 
+  it("never recommends a caster's shield to a warrior, however well its hit scores", function()
+    local s = { weights = { hit = 2.5, stamina = 1, armor = 0.1 } }
+    local caster = item(1, "INVTYPE_SHIELD", { hit = 10, spellDamage = 19, armor = 2645 }, { weaponType = 7 })
+    local tank = item(2, "INVTYPE_SHIELD", { defense = 8, armor = 2645 }, { weaponType = 7 })
+    local function best(class)
+      return ns.Recommend.Build(s, { caster, tank }, "raid", { class = class, level = 60, phase = 1 })[17].id
+    end
+    assert.equals(2, best("WARRIOR"))
+    assert.equals(1, best("PALADIN"))
+    caster.classes = { 1 }
+    assert.equals(1, best("WARRIOR"))
+  end)
+
   it("keeps a druid out of mail, and a level 30 hunter too", function()
     local mail = item(1, "INVTYPE_CHEST", {}, { armorType = 3 })
     assert.is_false(ns.Usable.Check(mail, { class = "DRUID", level = 60 }))
