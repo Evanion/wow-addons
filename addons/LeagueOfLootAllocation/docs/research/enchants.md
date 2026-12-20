@@ -18,7 +18,12 @@ Greater Nature Resistance: those stay out.
 
 **Bracer agility (effect 7656).** The data says phase 2, but 182 of them wear it: it is phase 1 now.
 
-**Not scored yet.** Enchants given in percent have no score, so LOLA never picks them: Arcanum of Rapidity (1% melee and
-ranged haste), Minor Haste on gloves and Arcanum of Protection (1% dodge).
+**Enchants given in percent** count as rating: 1% is 10 hit or haste, 14 crit, 12 dodge, 15 parry or 5 block (WoWSims'
+numbers for Forever). Arcanum of Rapidity hastes melee and ranged attacks only, so it has a stat of its own, worth a
+scale's haste and nothing to casters and healers. A scope's crit is for shots only: it counts for scales that weigh
+ranged attack power above melee. A scope's hit, running speed and procs such as Crusader are not scored.
+
+Many choices are close: Arcanum of Rapidity and Lesser Arcanum of Voracity (strength) are equal for Fury, and Minor Haste
+beats the spell power kit on gloves by less than 2 for most healers.
 
 On the head, raiders wear Arcanum of Focus (300), Arcanum of Rapidity (138) and Burning Steppes' Lesser Arcanums (264).

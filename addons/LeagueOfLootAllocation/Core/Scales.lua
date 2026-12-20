@@ -356,8 +356,12 @@ end
 
 local PHYSICAL = { "attackPower", "feralAttackPower", "rangedAttackPower", "mainHandDps", "rangedDps" }
 
--- Weight(scale, stat) -> the stat's weight. Melee crit (melee and ranged attacks only) weighs as crit for a scale
--- that values attack power or weapon damage, and nothing for casters and healers, unless the scale weighs it itself.
+-- stats for physical attacks only -> the stat they weigh as
+local PHYSICAL_ONLY = { meleeCrit = "crit", meleeHaste = "haste", rangedCrit = "crit" }
+
+-- Weight(scale, stat) -> the stat's weight. Melee crit and haste (melee and ranged attacks only) weigh as crit and
+-- haste for a scale that values attack power or weapon damage, and nothing for casters and healers, unless the scale
+-- weighs them itself.
 -- A resistance's weight, a point, when the scale gives it none: a little, so +5 to all beats +5 to one. Armor's
 -- likewise, less. The Guide says so.
 Scales.RESISTANCE = 0.1
@@ -378,12 +382,17 @@ function Scales.Weight(scale, stat)
   if w == nil and (stat == "armor" or stat == "bonusArmor") then
     return scale.weights.armor or Scales.ARMOR -- an armor kit's armor is armor
   end
-  if w or stat ~= "meleeCrit" then
+  local as = PHYSICAL_ONLY[stat]
+  if w or not as then
     return w
+  end
+  if stat == "rangedCrit" then -- a scope's: for those who shoot, as a scale with ranged attack power first
+    local ranged, melee = scale.weights.rangedAttackPower or 0, scale.weights.attackPower or 0
+    return ranged > melee and scale.weights[as] or nil
   end
   for _, s in ipairs(PHYSICAL) do
     if (scale.weights[s] or 0) > 0 then
-      return scale.weights.crit
+      return scale.weights[as]
     end
   end
   return nil

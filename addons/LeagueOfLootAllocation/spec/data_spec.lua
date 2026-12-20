@@ -39,6 +39,12 @@ describe("LeagueOfLootAllocation_Data", function()
     assert.is_nil(D.enchants[8693]) -- a head enchant in the game's files only
   end)
 
+  it("has enchants given in percent as rating", function()
+    assert.same({ [119] = 10 }, D.enchants[2543].st) -- Arcanum of Rapidity: 1% melee and ranged haste
+    assert.same({ [19] = 10 }, D.enchants[931].st) -- Minor Haste: every kind
+    assert.same({ [25] = 12 }, D.enchants[2545].st) -- Arcanum of Protection: 1% dodge
+  end)
+
   it("has every item a WoWSims loadout names, and its enchants", function()
     local n = 0
     for key, loadout in pairs(D.loadouts) do

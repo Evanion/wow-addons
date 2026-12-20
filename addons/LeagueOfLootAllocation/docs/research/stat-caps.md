@@ -8,6 +8,7 @@ Read 2026-12-17 from community sources (numbers only; nothing copied). Level 63 
 | Crit rating per 1% | 14 | the same two | medium |
 | Haste rating per 1% | 10 | the same two | medium |
 | Expertise rating per 1% | 10 (1% fewer dodges and parries) | wowsims/forever issue 34 (client CombatRatings table) | high |
+| Dodge, parry, block rating per 1% | 12, 15, 5 | WoWSims Forever (base_stats_auto_gen.go) | high |
 | Defense | skill points, as items show it; 25 = 1% | maxdps, kovarel | medium-high |
 | Melee hit cap | 8% (special attacks); 27% for dual-wield white hits | maxdps, kovarel | high |
 | Spell hit cap | 17% | maxdps, kovarel | high |
