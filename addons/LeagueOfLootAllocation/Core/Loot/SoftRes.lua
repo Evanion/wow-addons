@@ -8,6 +8,7 @@
 --            count, players }
 --   SoftRes.Who(sr, id) -> { player, ... }, by name    SoftRes.Of(sr, player) -> { { id, times } }, by id
 --   SoftRes.Missing(sr, raid) -> the players in the raid with no reserve, by name
+--   SoftRes.Reminder(sr, raid) -> the lines for raid chat: who has no reserve, the page, and !sr
 --   SoftRes.Base64(text) -> bytes or nil               SoftRes.Json(text) -> value or nil
 local _, ns = ...
 
@@ -371,4 +372,35 @@ function SoftRes.Missing(sr, raid)
   end
   table.sort(out)
   return out
+end
+
+-- Reminder(sr, raid) -> { line, ... }: a heading, the names in short rows (at most four), the page alone on its line,
+-- and !sr when the one who says it answers it. First names; the whole name where two in the raid share the first.
+function SoftRes.Reminder(sr, raid)
+  local missing = SoftRes.Missing(sr, raid)
+  if #missing == 0 then
+    return { "Everyone in the raid has soft reserved.", sr.url and ("The list: " .. sr.url) or nil }
+  end
+  local shared = {}
+  for _, p in ipairs(raid) do
+    local first = p:match("^%S+") or p
+    shared[first] = (shared[first] or 0) + 1
+  end
+  local lines = { ("No soft reserve yet, %d of %d:"):format(#missing, #raid) }
+  local perRow = math.max(5, math.ceil(#missing / 4))
+  for i = 1, #missing, perRow do
+    local row = {}
+    for k = i, math.min(i + perRow - 1, #missing) do
+      local first = missing[k]:match("^%S+") or missing[k]
+      row[#row + 1] = shared[first] > 1 and missing[k] or first
+    end
+    lines[#lines + 1] = table.concat(row, ", ")
+  end
+  if sr.url then
+    lines[#lines + 1] = "Reserve here: " .. sr.url
+  end
+  if sr.mine then
+    lines[#lines + 1] = "Whisper me !sr to see what you reserved."
+  end
+  return lines
 end

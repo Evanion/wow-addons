@@ -66,6 +66,34 @@ describe("Loot by rolls", function()
       assert.are.same({ "Selka Dunn" }, SoftRes.Missing(sr, { "Brannoc Vale", "Selka Dunn", "Orwyn Hale" }))
     end)
 
+    it("reminds in raid chat: a heading, short rows of names, the page alone, and !sr", function()
+      local sr = { names = { ["wren alder"] = true }, url = "https://softres.it/raid/abc12", mine = true }
+      local raid =
+        { "Wren Alder", "Aldous Fenn", "Bryn Oake", "Corwin Ash", "Halric Moor", "Maerin Dell", "Wren Ashdown" }
+      assert.are.same({
+        "No soft reserve yet, 6 of 7:",
+        "Aldous, Bryn, Corwin, Halric, Maerin",
+        "Wren Ashdown", -- two called Wren: the whole name
+        "Reserve here: https://softres.it/raid/abc12",
+        "Whisper me !sr to see what you reserved.",
+      }, SoftRes.Reminder(sr, raid))
+      sr.url, sr.mine = nil, nil -- no page known, and another's list: their LOLA answers !sr
+      assert.are.equal(3, #SoftRes.Reminder(sr, raid))
+      assert.are.same({ "Everyone in the raid has soft reserved." }, SoftRes.Reminder(sr, { "Wren Alder" }))
+    end)
+
+    it("keeps the reminder to four rows of names in a full raid", function()
+      local raid = {}
+      for i = 1, 40 do
+        raid[i] = ("Raider%s Example"):format(string.char(64 + math.ceil(i / 20)) .. string.char(64 + (i - 1) % 20 + 1))
+      end
+      local lines = SoftRes.Reminder({ names = {} }, raid)
+      assert.are.equal(5, #lines)
+      for _, line in ipairs(lines) do
+        assert.is_true(#line <= 255)
+      end
+    end)
+
     it("reads the plain JSON, and a CSV by its header", function()
       assert.are.equal(4, assert(SoftRes.Read(JSON)).count)
       local csv = "ID,Item,Boss,Attendee,Class,Specialization,Comment,Date\n"
