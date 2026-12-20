@@ -272,7 +272,7 @@ local function bisState()
     local ranked = ns.Enchants.List(ctx.scale, LOLA_Data.enchants, enchItem, enchSlot, options(ctx))
     local current = shown[enchSlot].enchant
     for i, row in ipairs(ranked) do
-      local e = LOLA_Data.enchants[row.id]
+      local e = ns.Enchants.For(LOLA_Data.enchants[row.id], enchItem)
       local from = ns.Sources.First({ sources = e.src }, LOLA_Data, ns.State.Character().faction)
         or (e.item and "Applied with an item" or "Source not in the data")
       local gives = ns.Enchants.Text(e, ns.Compare.StatName)

@@ -430,6 +430,8 @@ Layout.Register("dollslot", {
     f.ench:ClearAllPoints()
     f.ench:SetPoint(side, f.big, other, 6 * dir, 0)
     local row = p.enchant and LOLA_Data and LOLA_Data.enchants and LOLA_Data.enchants[p.enchant]
+    local worn = row and row.alt and p.id and ns.State.Item(p.id)
+    row = worn and ns.Enchants.For(row, worn) or row -- several enchants can share an effect: this slot's
     local spell = row and row.spell
     f.ench.spell, f.ench.item = spell, row and row.item
     if spell and C_Spell and C_Spell.GetSpellTexture then

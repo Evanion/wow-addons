@@ -29,6 +29,16 @@ describe("LeagueOfLootAllocation_Data", function()
     assert.truthy(D.meta.ref:match("^%x+$"))
   end)
 
+  it("has the enchants of every slot that share an effect, and none players can't get", function()
+    local agility = D.enchants[904] -- +5 agility: boots, bracer and necklace
+    local types = { [agility.t] = true }
+    for _, other in ipairs(agility.alt) do
+      types[other.t] = true
+    end
+    assert.same({ [2] = true, [6] = true, [10] = true }, types)
+    assert.is_nil(D.enchants[8693]) -- a head enchant in the game's files only
+  end)
+
   it("has every item a WoWSims loadout names, and its enchants", function()
     local n = 0
     for key, loadout in pairs(D.loadouts) do
