@@ -95,6 +95,26 @@ function Usable.Misfit(item, weapons)
   return nil
 end
 
+local CASTS_NOTHING = { WARRIOR = true, ROGUE = true }
+
+-- ForCasters(item, class) -> whether the item is made for spellcasters and the class casts nothing: the rest of its
+-- stats may score well (a shield with spell damage and hit), but no warrior should be told to take it
+function Usable.ForCasters(item, class)
+  if not CASTS_NOTHING[class] or item.classes then
+    return false -- a warrior's own piece is a warrior's, whatever is on it
+  end
+  for stat, value in pairs(item.stats or {}) do
+    local caster = stat == "intellect"
+      or stat == "healing"
+      or stat == "mp5"
+      or stat:lower():find("spelldamage", 1, true)
+    if caster and value > 0 then
+      return true
+    end
+  end
+  return false
+end
+
 -- the game's item subclasses -> WoWSims' weapon and ranged types
 local GAME_WEAPON = {
   [0] = AXE,
