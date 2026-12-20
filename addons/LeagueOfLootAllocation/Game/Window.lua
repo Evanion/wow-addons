@@ -240,12 +240,12 @@ local function bisState()
   end
 
   -- the scores: the loadout against the set
-  local gear = {}
+  local gear, worn = {}, {}
   for slot, v in pairs(shown) do
-    gear[slot] = item(v.id)
+    gear[slot], worn[slot] = item(v.id), v.enchant
   end
   local score = ns.Gear.Score(ctx.scale, gear, ctx.bonuses)
-  s.caps = ns.Caps.Status(ctx.scale, Window.mode == "mine" and ctx.gear or gear, ctx.bonuses)
+  s.caps = ns.Caps.Status(ctx.scale, Window.mode == "mine" and ctx.gear or gear, ctx.bonuses, worn, LOLA_Data.enchants)
   if Window.mode == "mine" and ctx.worn then
     local crush = Window.Crushing(ctx)
     s.caps[#s.caps + 1] = crush

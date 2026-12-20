@@ -20,7 +20,9 @@ end
 function CharCaps.Refresh()
   local paper = _G.PaperDollFrame
   local ctx = paper and paper:IsVisible() and ns.Settings.Get("capsSheet") and worn()
-  local rows = ctx and ns.Caps.Status(ctx.scale, ctx.gear, ctx.bonuses) or {}
+  local rows = ctx
+      and ns.Caps.Status(ctx.scale, ctx.gear, ctx.bonuses, ns.Caps.Enchanted(ctx.gear), (LOLA_Data or {}).enchants)
+    or {}
   if #rows == 0 then
     if frame then
       frame:Hide()
