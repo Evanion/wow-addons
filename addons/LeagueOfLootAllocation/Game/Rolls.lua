@@ -234,31 +234,15 @@ function LootRolls.Whispered(text, sender)
   return true
 end
 
--- Remind(): who in the raid has not reserved, the page, and !sr, in raid chat (lines under the game's limit)
+-- Remind(): who in the raid has not reserved, the page, and !sr, in raid chat, a message for each line
 function LootRolls.Remind()
   local sr = LootRolls.DB().sr
   if not sr then
     return
   end
-  local missing = SoftRes.Missing(sr, (Loot.Raid()))
-  local tail = (sr.url and (" Reserve at " .. sr.url .. ",") or "") .. " or whisper me !sr to see yours."
-  if #missing == 0 then
-    Loot.Say("Everyone in the raid has soft reserved." .. (sr.url and (" The list: " .. sr.url) or ""))
-    return
-  end
-  local lines, line = {}, "Not reserved yet: "
-  for i, p in ipairs(missing) do
-    local piece = p .. (i < #missing and ", " or ".")
-    if #line + #piece > 240 then
-      lines[#lines + 1] = line
-      line = ""
-    end
-    line = line .. piece
-  end
-  lines[#lines + 1] = line .. tail
-  for i, l in ipairs(lines) do
+  for i, line in ipairs(SoftRes.Reminder(sr, (Loot.Raid()))) do
     C_Timer.After((i - 1) * 0.2, function()
-      Loot.Say(l)
+      Loot.Say(line)
     end)
   end
 end

@@ -2452,6 +2452,27 @@ ROLLFOR_BODY = (
     + "</div>"
 )
 
+# a raider with no reserve, when the loot master presses Remind, besides the names in raid chat
+SRASK_BODY = (
+    f'<div style="height: 18px; flex: none; font-size: 14px; color: {TEXT}">You have no soft reserve yet.</div>'
+    f'<div style="height: 16px; flex: none; color: {DIM}"><span style="color: {CLASS["DRUID"]}">Thistlewren</span> '
+    "has 17 of 25, read 19:40.</div>"
+    f'<div style="height: 28px; flex: none; box-sizing: border-box; display: flex; align-items: center; padding: 0 8px; '
+    f'color: {TEXT}; background: {BG}; border: 1px solid {ACCENT_HEX}">'
+    '<span style="background: #2f4f7a">https://softres.it/raid/k3m9q</span></div>'
+    '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 6px">'
+    f'<span style="flex: 1; color: {DIM}">Ctrl+C copies it</span>'
+    + button("Later") + button("I have reserved", "primary")
+    + "</div>"
+)
+
+BOARDS["SoftResAsk.dc.html"] = (
+    "Soft reserves: what a raider with LOLA and no reserve sees when the loot master reminds them",
+    360,
+    174,
+    loot_window("LOLA · Soft reserves", (), None, SRASK_BODY, "", "", 360, 174),
+)
+
 BOARDS["RollFor.dc.html"] = (
     "Loot by rolls: what a raider with LOLA sees when a roll starts; the buttons roll for them",
     360,
@@ -2496,7 +2517,7 @@ for _name, _state, _title in (
         LOOT_H,
         loot_window("LOLA · Loot", ROLL_TABS, "Rolls", rolls_body(_state),
                     "Order: soft reserves, MS (/roll), OS (/roll 99); fewer +1s first, then the higher roll",
-                    "Soft reserves: 38 by 21 players · +1s: 6 players", W + 300, LOOT_H, "Rolls"),
+                    "Soft reserves: 34 by 18 players · +1s: 6 players", W + 300, LOOT_H, "Rolls"),
     )
 
 # the loot master's own roll, when they can use the item: where raiders get theirs, 160 above the middle of the screen,
@@ -2526,21 +2547,30 @@ def sr_row(name, quality, boss, who):
     )
 
 
+def sr_missing(who, cls, state, color=DIM):
+    return (
+        f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}">'
+        + cell(0, f'<span style="color: {CLASS[cls]}">{who}</span>', grow=True)
+        + cell(130, state, color, "right")
+        + "</div>"
+    )
+
+
 SR_BODY = (
     '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
     f'<span style="color: {TEXT}">Page</span>'
     f'<span style="flex: 1; color: {SOFT}">https://softres.it/raid/k3m9q</span>'
-    + button("Post missing SRs")
     + "</div>"
     f'<div style="height: 16px; flex: none; color: {SOFT}">Paste the soft reserves from softres.it: its Gargul '
     "export, or its CSV. A new paste replaces the old.</div>"
     f'<div style="height: 64px; flex: none; box-sizing: border-box; padding: 6px 8px; line-height: 16px; font-size: 11px; '
     f'color: {TEXT}; background: {BG}; border: 1px solid {ACCENT_HEX}; overflow: hidden">{SR_TEXT}</div>'
     '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
-    f'<span style="flex: 1; color: {DIM}">38 reserves by 21 players, on 24 items. '
-    f'Not reserved yet, in the raid: <span style="color: {TEXT}">Dornhelm, Selka, Ravi</span>.</span>'
+    f'<span style="flex: 1; color: {DIM}">34 reserves by 18 players, on 24 items.</span>'
     + button("Import", "primary") + button("Clear")
     + "</div>"
+    + '<div style="flex: 1; min-height: 0; display: flex; gap: 10px">'
+    '<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
     + table(
         cell(0, "Item", grow=True) + cell(150, "Drops from") + cell(260, "Reserved by"),
         [
@@ -2553,6 +2583,22 @@ SR_BODY = (
                    f'<span style="color: {CLASS["ROGUE"]}">Selka</span>, <span style="color: {CLASS["HUNTER"]}">Ravi</span>'),
         ],
     )
+    + '</div><div style="width: 270px; flex: none; display: flex; flex-direction: column; gap: 6px">'
+    + table(
+        cell(0, "No reserve yet", TEXT, grow=True) + cell(130, "8 of 25", DIM, "right"),
+        [
+            sr_missing("Aldous", "PALADIN", "reminded 19:42"),
+            sr_missing("Bryn", "DRUID", "reminded 19:42"),
+            sr_missing("Corwin", "ROGUE", "reminded 19:42"),
+            sr_missing("Halric", "WARRIOR", "says they reserved", TEXT),
+            sr_missing("Maerin", "PRIEST", "reminded 19:42"),
+            sr_missing("Oswin", "MAGE", "reminded 19:42"),
+            sr_missing("Tessaly", "WARLOCK", "reminded 19:42"),
+            sr_missing("Velise", "SHAMAN", "joined since"),
+        ],
+    )
+    + button("Remind these 8", w=270)
+    + "</div></div>"
 )
 
 BOARDS["SoftRes.dc.html"] = (
@@ -2560,7 +2606,7 @@ BOARDS["SoftRes.dc.html"] = (
     W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Soft reserves", SR_BODY,
-                "Soft reserves: 38 by 21 players, read 19:40", "", W + 300, LOOT_H, "Rolls"),
+                "Soft reserves: 34 by 18 players, read 19:40", "", W + 300, LOOT_H, "Rolls"),
 )
 
 
@@ -2665,13 +2711,16 @@ SR_TIP = game_tip(
 BOARDS["RaidChat.dc.html"] = (
     "Loot in chat: soft reserves, rolls, awards, trades and take-backs, for everyone to see; who reserved an item",
     W + 120,
-    360,
+    440,
     '<div style="flex: 1; display: flex; gap: 16px; padding: 12px">'
     + SR_TIP
     + '<div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0; padding: 12px 14px; '
     'background: rgba(0, 0, 0, 0.55); font-size: 13px">'
-    + chat_line("Raid", "Thistlewren", "Not reserved yet: Dornhelm, Selka, Ravi. Reserve at "
-                "https://softres.it/raid/k3m9q, or whisper me !sr to see yours.")
+    + chat_line("Raid", "Thistlewren", "No soft reserve yet, 8 of 25:")
+    + chat_line("Raid", "Thistlewren", "Aldous, Bryn, Corwin, Halric, Maerin")
+    + chat_line("Raid", "Thistlewren", "Oswin, Tessaly, Velise")
+    + chat_line("Raid", "Thistlewren", "Reserve here: https://softres.it/raid/k3m9q")
+    + chat_line("Raid", "Thistlewren", "Whisper me !sr to see what you reserved.")
     + chat_line("whispers", "Brannoc", "!sr")
     + chat_line("To", "Brannoc", f"LOLA: you reserved {chat_link('Seed of Eternity')} (Anara Chillwind).")
     + chat_line("Raid Warning", "Thistlewren", f"Roll for {chat_link('Seed of Eternity')}: soft reserved by Brannoc, "
@@ -2736,7 +2785,7 @@ ROWS = [
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
-    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "Awards.dc.html", "RaidChat.dc.html"],
+    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "RaidChat.dc.html"],
     ["CardRoll.dc.html", "CardMissing.dc.html", "CardHeld.dc.html", "CardAfter.dc.html", "CardNames.dc.html",
      "CardSource.dc.html", "CardDisenchant.dc.html", "CardPicker.dc.html", "CardEditMode.dc.html", "CardChat.dc.html"],
 ]
