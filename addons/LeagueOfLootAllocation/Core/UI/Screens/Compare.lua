@@ -57,7 +57,7 @@ end
 
 -- Rows(scale, worn, trying, slot, opts) -> { { section } | { label, worn, new, change, good } }
 -- opts: setName(setId) -> name, setSize(setId) -> pieces, pieces(setId) -> pieces the set has now (with worn),
--- bonuses = Gear.Bonuses' answer
+-- bonuses = Gear.Bonuses' answer, needs = Upgrade.Needs' answer
 function Compare.Rows(scale, worn, trying, slot, opts)
   opts = opts or {}
   local rows = { { section = "Stats" } }
@@ -108,7 +108,7 @@ function Compare.Rows(scale, worn, trying, slot, opts)
     end
   end
   if #sets > 0 then
-    rows[#rows + 1] = { section = "Set pieces" }
+    rows[#rows + 1] = { section = "Set bonuses" }
     for _, setId in ipairs(sets) do
       local now = opts.pieces and opts.pieces(setId) or 0
       local without = now - ((worn and worn.setId == setId) and 1 or 0)
@@ -121,7 +121,7 @@ function Compare.Rows(scale, worn, trying, slot, opts)
       local change, good = delta(value(now), value(after))
       local size = opts.setSize and opts.setSize(setId) or "?"
       rows[#rows + 1] = {
-        label = (opts.setName and opts.setName(setId) or "Set") .. ", " .. size .. " pieces",
+        label = (opts.setName and opts.setName(setId) or "Set") .. ": " .. after .. " of " .. size,
         worn = now .. "/" .. size,
         new = after .. "/" .. size,
         change = change,
@@ -163,6 +163,16 @@ function Compare.Rows(scale, worn, trying, slot, opts)
     good = good,
     score = true,
   }
+  local needs = opts.needs
+  if needs and needs.delta then
+    local set = trying and trying.setId and opts.setName and opts.setName(trying.setId) or "set"
+    rows[#rows + 1] = { section = "What it needs" }
+    rows[#rows + 1] = {
+      label = needs.talent and ("The %s talent"):format(needs.talent)
+        or ("%s: %d pieces, %d more"):format(set, needs.pieces, needs.more),
+      needs = ("|A:bags-greenarrow:12:12|a +%.1f"):format(needs.delta),
+    }
+  end
   return rows
 end
 
@@ -220,6 +230,15 @@ local function statTable(s)
   for i, r in ipairs(s.rows) do
     if r.section then
       rows[i] = { section = r.section }
+    elseif r.needs then
+      rows[i] = {
+        cells = {
+          { text = r.label, color = "heading" },
+          "",
+          { text = "then", color = "up" },
+          { text = r.needs, color = "up" },
+        },
+      }
     else
       local change = r.change
       if r.score and r.good then

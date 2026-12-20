@@ -98,6 +98,21 @@ function Gear.BonusScore(scale, bonus)
   return score + (dps and dps * ns.Procs.DamageWeight(scale) or 0)
 end
 
+-- WithinLimits(gear) -> whether no limit category (Unique-Equipped) is over
+function Gear.WithinLimits(gear)
+  local n = {}
+  for _, it in pairs(gear) do
+    if it.limit then
+      local category = it.limit[1]
+      n[category] = (n[category] or 0) + 1
+      if n[category] > it.limit[2] then
+        return false
+      end
+    end
+  end
+  return true
+end
+
 -- PiecesValue(scale, setId, pieces, bonuses) -> the score of a set's bonuses with that many pieces on
 function Gear.PiecesValue(scale, setId, pieces, bonuses)
   local total = 0

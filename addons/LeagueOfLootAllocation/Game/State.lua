@@ -581,6 +581,34 @@ function State.ScanBank()
   LOLA_DB.bank[who()] = links
 end
 
+local setPieces = {} -- set id -> the ids of its items, found once
+
+-- Needs(item, row) -> what the item needs to be worth it (Upgrade.Needs), with the pieces of its set this character
+-- can use
+function State.Needs(item, row)
+  local pieces = {}
+  if item.setId and LOLA_Data then
+    if not setPieces[item.setId] then
+      setPieces[item.setId] = {}
+      for id, data in pairs(LOLA_Data.items) do
+        if data.set == item.setId then
+          table.insert(setPieces[item.setId], id)
+        end
+      end
+      table.sort(setPieces[item.setId])
+    end
+    local me = State.Character()
+    for _, id in ipairs(setPieces[item.setId]) do
+      local piece = State.Item(id)
+      local ok = piece and not piece.gone and (piece.phase or 1) <= (LOLA_DB.phase or 1)
+      if ok and ns.ItemInfo.Exists(id) and ns.Usable.Check(piece, me) then
+        pieces[#pieces + 1] = piece
+      end
+    end
+  end
+  return ns.Upgrade.Needs(item, row, pieces)
+end
+
 -- Evaluate(id, link) -> item, rows; false when the character cannot use it or it has no slot, nil when the game
 -- has not loaded it yet. Without LOLA Data nothing is scored (board "NoData").
 function State.Evaluate(id, link)
