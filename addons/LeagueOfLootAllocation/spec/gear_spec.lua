@@ -329,9 +329,9 @@ describe("Gear.Score past a cap", function()
       [16] = item(1, "INVTYPE_WEAPON", { hit = 100 }, { dps = 50 }),
       [17] = item(2, "INVTYPE_WEAPON", {}, { dps = 40 }),
     }
-    assert.near(80 + 20 * 0.35, score(gear), 0.001)
+    assert.near(80 + 20 * 0.5, score(gear), 0.001)
     gear[16].stats.hit = 400
-    assert.near(80 + 190 * 0.35, score(gear), 0.001)
+    assert.near(80 + 190 * 0.5, score(gear), 0.001)
   end)
 end)
 
