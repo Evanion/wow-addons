@@ -85,6 +85,13 @@ helps if not. What hit costs, with the avoidance scale above:
 
 LOLA ships hit at 2.5: the cap is reached, with more defense and fewer deaths than before.
 
+**No caster gear for warriors.** The tank then found a shield with intellect in his sets: 19 spell damage and 1% hit,
+scored 1% over a shield with defense. The pre-raid main hand had 68 spell damage, for the same reason. LOLA no longer
+recommends gear made for another role (`Usable.OtherRole`): to warriors and rogues none with spell damage or healing, nor
+with intellect or mana regeneration unless it has strength, agility or attack power too; to priests, mages and warlocks
+none with those three. Of all 30 scales, the Affliction warlock's pre-raid ring was the only other such pick. With hit still at 2.5, against the table above: pre-raid 6.9% hit,
+391 defense, 22% deaths; raid 7.7% hit, 413 defense, 20% deaths. Hit at 3 brings both to about 8%, with 24 and 28%.
+
 Paladins: avoidance over threat lowers deaths (30% to 17 to 19% in pre-raid and raid gear) but costs 4 to 12% effective
 health, so their scale waits for a paladin tank's view. More defense helps bears only a little.
 
