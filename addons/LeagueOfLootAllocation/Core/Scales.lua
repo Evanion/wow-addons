@@ -154,9 +154,10 @@ Scales.DEFAULTS = {
   -- Illumination's mana back (docs/research/healing.md)
   [7] = '( Pawn: v1: "LOLA Holy Paladin": Healing=1, Intellect=1.2, SpellCritRating=16.8, SpellHasteRating=8, '
     .. "Mp5=1.6, Spirit=0.3, Stamina=0.1 )",
-  -- Protection paladin, as the Bear; its threat is spell damage, Holy, hit and expertise
+  -- Protection paladin, as the Bear, and block value (docs/research/fights.md); its threat is spell damage, Holy,
+  -- hit and expertise
   [8] = '( Pawn: v1: "LOLA Protection Paladin": Stamina=1, Agility=0.8, Strength=0.2, Ap=0.04, Armor=0.11, '
-    .. "BonusArmor=0.11, DefenseRating=2.2, DodgeRating=1.2, ParryRating=1, BlockRating=0.9, BlockValue=0.55, "
+    .. "BonusArmor=0.11, DefenseRating=2.2, DodgeRating=1.2, ParryRating=1, BlockRating=0.9, BlockValue=1, "
     .. "SpellDamage=0.3, HolySpellDamage=0.3, ExpertiseRating=9, HitRating=4, CritRating=1.4, HasteRating=1, "
     .. "Intellect=0.08 )",
   -- Restoration shaman: from a model of the spec, kept below it as the paladin's (docs/research/healing.md)
