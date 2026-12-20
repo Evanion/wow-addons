@@ -43,26 +43,31 @@ local function loot(_, frame)
   mark(frame.Item, idOf(link), link)
 end
 
-local function auction(_, frame, data)
+local hooked = {} -- [a list's ScrollBox] = the list
+
+-- A row of the auction house's lists is its number in the results; the list's getEntry gives what's for sale there.
+local function auction(list, frame, index)
+  local data = index and list.getEntry and list.getEntry(index)
   local link = data and data.itemLink
   local id = (data and data.itemKey and data.itemKey.itemID) or idOf(link)
   mark(frame, id, link)
 end
 
-local hooked = {}
-local function hookList(list, fn)
+local function hookList(list)
   local box = list and list.ScrollBox
   if box and not hooked[box] and ScrollUtil and ScrollUtil.AddInitializedFrameCallback then
-    hooked[box] = true
-    ScrollUtil.AddInitializedFrameCallback(box, fn, Arrows)
+    hooked[box] = list
+    ScrollUtil.AddInitializedFrameCallback(box, function(_, frame, index)
+      auction(list, frame, index)
+    end, Arrows)
   end
 end
 
 local function auctionHouse()
   local ah = _G.AuctionHouseFrame
   if ah then
-    hookList(ah.BrowseResultsFrame and ah.BrowseResultsFrame.ItemList, auction)
-    hookList(ah.ItemBuyFrame and ah.ItemBuyFrame.ItemList, auction)
+    hookList(ah.BrowseResultsFrame and ah.BrowseResultsFrame.ItemList)
+    hookList(ah.ItemBuyFrame and ah.ItemBuyFrame.ItemList)
   end
 end
 
@@ -75,11 +80,11 @@ function Arrows.Refresh()
   end
   for _, box in ipairs(boxes) do
     if box:IsVisible() then
-      box:ForEachFrame(function(frame, data)
+      box:ForEachFrame(function(frame, index)
         if box == (_G.LootFrame and _G.LootFrame.ScrollBox) then
           loot(nil, frame)
         else
-          auction(nil, frame, data)
+          auction(hooked[box], frame, index)
         end
       end)
     end

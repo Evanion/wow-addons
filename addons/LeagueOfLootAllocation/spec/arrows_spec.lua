@@ -67,4 +67,68 @@ describe("Arrows", function()
     hooks.MerchantFrame_UpdateMerchantInfo()
     assert.is_false(shown)
   end)
+
+  describe("at the auction house", function()
+    local function list(entries)
+      local box = { frames = {} }
+      function box:IsVisible()
+        return true
+      end
+      function box:ForEachFrame(fn)
+        for i, f in ipairs(self.frames) do
+          fn(f, i)
+        end
+      end
+      return {
+        ScrollBox = box,
+        getEntry = function(i)
+          return entries[i]
+        end,
+      }
+    end
+    local browse, buy, init
+
+    before_each(function()
+      init = {}
+      _G.ScrollUtil = {
+        AddInitializedFrameCallback = function(box, fn, owner)
+          init[box] = function(frame, index)
+            fn(owner, frame, index)
+          end
+        end,
+      }
+      browse = list({ { itemKey = { itemID = 3 } }, { itemKey = { itemID = 4 } } })
+      buy = list({ { itemLink = "item:3" } })
+      _G.AuctionHouseFrame = { BrowseResultsFrame = { ItemList = browse }, ItemBuyFrame = { ItemList = buy } }
+      ns.Arrows.Install()
+    end)
+
+    after_each(function()
+      _G.ScrollUtil, _G.AuctionHouseFrame = nil, nil
+    end)
+
+    -- the game hands over a row's number in the results, not what's for sale
+    it("marks the rows with an upgrade", function()
+      local up, other, sale = button(), button(), button()
+      init[browse.ScrollBox](up, 1)
+      init[browse.ScrollBox](other, 2)
+      init[buy.ScrollBox](sale, 1)
+      assert.is_truthy(up.LOLAArrow)
+      assert.is_nil(other.LOLAArrow)
+      assert.is_truthy(sale.LOLAArrow)
+    end)
+
+    it("leaves a row alone whose listing isn't there yet", function()
+      local row = button()
+      init[browse.ScrollBox](row, 9)
+      assert.is_nil(row.LOLAArrow)
+    end)
+
+    it("marks them again after a change", function()
+      browse.ScrollBox.frames = { button(), button() }
+      ns.Arrows.Refresh()
+      assert.is_truthy(browse.ScrollBox.frames[1].LOLAArrow)
+      assert.is_nil(browse.ScrollBox.frames[2].LOLAArrow)
+    end)
+  end)
 end)
