@@ -127,12 +127,13 @@ Scales.DEFAULTS = {
   [2] = '( Pawn: v1: "LOLA Feral Cat": Ap=1, FeralAp=1, Strength=2.4, Agility=2.7, CritRating=30, '
     .. "HitRating=23.5, ExpertiseRating=22.5, HasteRating=8.5, ArmorPenetration=0.34, MeleeDps=9, Stamina=0.1, "
     .. "Intellect=0.2, Spirit=0.08, EffectDamage=3.5 )",
-  -- LOLA's Bear scale, survival first, in stamina: what keeps a bear up (stamina, armor, which bear form multiplies
-  -- 4.6 times, agility for dodge and armor, defense up to the cap), then threat (expertise and hit, up to their caps).
-  -- WoWSims' Bear scale, weighted for threat, is the other choice.
-  [3] = '( Pawn: v1: "LOLA Bear (survival)": Stamina=1, Agility=0.8, Armor=0.12, BonusArmor=0.05, '
-    .. "DefenseRating=1.2, DodgeRating=0.6, ExpertiseRating=5, HitRating=4, Strength=0.25, Ap=0.1, FeralAp=0.1, "
-    .. "CritRating=1.4, HasteRating=1 )",
+  -- Tanks: survival first, in stamina (dying and burst against a raid boss's melee), then threat; halfway from LOLA's
+  -- scales before to what WoWSims measures, as sets from these die least (docs/research/tanks.md).
+  -- Bear: armor, which bear form multiplies 4.6 times, is worth double what LOLA counted. WoWSims' Bear scale is the
+  -- other choice.
+  [3] = '( Pawn: v1: "LOLA Bear (survival)": Stamina=1, Agility=0.8, Armor=0.2, BonusArmor=0.2, '
+    .. "DefenseRating=1.8, DodgeRating=0.8, ExpertiseRating=10, HitRating=4, Strength=0.24, Ap=0.1, FeralAp=0.1, "
+    .. "CritRating=2.1, HasteRating=1 )",
   -- LOLA's own for the specs WoWSims has no weights for, Forever phase 1, in the spell damage; spell hit 12 per
   -- 1% (up to the cap), crit and intellect from the measured scales (docs/research/scales/)
   [6] = '( Pawn: v1: "LOLA Mage": SpellDamage=1, FireSpellDamage=0.4, FrostSpellDamage=0.4, '
@@ -153,10 +154,11 @@ Scales.DEFAULTS = {
   -- Illumination's mana back (docs/research/healing.md)
   [7] = '( Pawn: v1: "LOLA Holy Paladin": Healing=1, Intellect=1.2, SpellCritRating=16.8, SpellHasteRating=8, '
     .. "Mp5=1.6, Spirit=0.3, Stamina=0.1 )",
-  -- Protection paladin, survival first, in stamina, as LOLA's Bear; then threat (spell damage, Holy, hit)
-  [8] = '( Pawn: v1: "LOLA Protection Paladin": Stamina=1, Agility=0.4, Strength=0.3, Armor=0.1, '
-    .. "BonusArmor=0.1, DefenseRating=1.2, DodgeRating=0.8, ParryRating=0.7, BlockRating=0.4, BlockValue=0.3, "
-    .. "SpellDamage=0.4, HolySpellDamage=0.4, ExpertiseRating=4, HitRating=4, Intellect=0.1 )",
+  -- Protection paladin, as the Bear; its threat is spell damage, Holy, hit and expertise
+  [8] = '( Pawn: v1: "LOLA Protection Paladin": Stamina=1, Agility=0.8, Strength=0.2, Ap=0.04, Armor=0.11, '
+    .. "BonusArmor=0.11, DefenseRating=2.2, DodgeRating=1.2, ParryRating=1, BlockRating=0.9, BlockValue=0.55, "
+    .. "SpellDamage=0.3, HolySpellDamage=0.3, ExpertiseRating=9, HitRating=4, CritRating=1.4, HasteRating=1, "
+    .. "Intellect=0.08 )",
   -- Restoration shaman: from a model of the spec, kept below it as the paladin's (docs/research/healing.md)
   [14] = '( Pawn: v1: "LOLA Restoration Shaman": Healing=1, Intellect=1, Mp5=1.5, SpellCritRating=9.1, '
     .. "SpellHasteRating=7, Spirit=0.3, Stamina=0.1 )",
@@ -218,11 +220,11 @@ Scales.DEFAULTS = {
   ["16:fury"] = '( Pawn: v1: "LOLA Fury": Ap=1, Strength=2.2, Agility=1.7, HitRating=50, CritRating=31.6, '
     .. "HasteRating=17.6, ExpertiseRating=23.5, ArmorPenetration=0.39, MeleeDps=12.6, OffHandDps=2.66, "
     .. "Speed=135, EffectDamage=3.1 )",
-  -- Protection warrior: WoWSims' Balanced weights, hit at its worth below the cap (measured past it)
-  [17] = '( Pawn: v1: "LOLA Protection Warrior": Stamina=1.15, Strength=0.63, Agility=0.58, Ap=0.27, '
-    .. "HitRating=14, CritRating=6, HasteRating=2.6, ExpertiseRating=20.6, ArmorPenetration=0.11, "
-    .. "DefenseRating=0.41, BlockValue=0.8, DodgeRating=0.11, ParryRating=0.13, Armor=0.07, BonusArmor=0.07, "
-    .. "MeleeDps=1.38 )",
+  -- Protection warrior, as the Bear, starting from WoWSims' Balanced weights; hit at its worth below the cap
+  [17] = '( Pawn: v1: "LOLA Protection Warrior": Stamina=1, Strength=0.6, Agility=1, Ap=0.23, '
+    .. "HitRating=12.2, CritRating=5.6, HasteRating=2, ExpertiseRating=22, ArmorPenetration=0.1, "
+    .. "DefenseRating=1.2, BlockRating=0.05, BlockValue=0.95, DodgeRating=0.8, ParryRating=0.65, Armor=0.11, "
+    .. "BonusArmor=0.11, MeleeDps=1.2 )",
   -- Shadow priest: WoWSims' Shadow weights, corrected by simulating LOLA's own sets; haste 0 (measured as nothing)
   [10] = '( Pawn: v1: "LOLA Shadow": SpellDamage=1, ShadowSpellDamage=1, SpellHitRating=8, '
     .. "SpellCritRating=14, SpellHasteRating=0, SpellPenetration=3.2, Intellect=0.26, Mp5=0.01, EffectDamage=1.85 )",
@@ -244,10 +246,12 @@ Scales.DEFAULTS = {
 -- WoWSims' are, so Core/Talents.lua adds no talent to them a second time
 Scales.MEASURED = {
   [1] = true,
+  [3] = true,
   ["5:melee"] = true,
   ["5:ranged"] = true,
   ["5:weave"] = true,
   [7] = true,
+  [8] = true,
   [9] = true,
   [10] = true,
   ["11:assassination"] = true,
