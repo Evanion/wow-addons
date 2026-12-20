@@ -41,6 +41,19 @@ describe("Usable", function()
     assert.equals(1, best("WARRIOR"))
   end)
 
+  it("tells a fighter's item with some intellect from a caster's, and keeps attack power from casters", function()
+    local other = ns.Usable.OtherRole
+    local belt = item(1, "INVTYPE_WAIST", { agility = 24, crit = 14, hit = 10, intellect = 13 })
+    local ring = item(2, "INVTYPE_FINGER", { attackPower = 14, crit = 14, hit = 10 })
+    local robe = item(3, "INVTYPE_CHEST", { intellect = 20, hit = 10 })
+    assert.is_false(other(belt, "ROGUE"))
+    assert.is_true(other(robe, "ROGUE"))
+    assert.is_true(other(ring, "WARLOCK"))
+    assert.is_false(other(ring, "WARRIOR"))
+    assert.is_false(other(robe, "WARLOCK"))
+    assert.is_false(other(ring, "DRUID")) -- a druid may fight or cast
+  end)
+
   it("keeps a druid out of mail, and a level 30 hunter too", function()
     local mail = item(1, "INVTYPE_CHEST", {}, { armorType = 3 })
     assert.is_false(ns.Usable.Check(mail, { class = "DRUID", level = 60 }))
