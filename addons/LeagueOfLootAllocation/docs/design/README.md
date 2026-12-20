@@ -17,6 +17,7 @@ The items on the boards are real classic items used as examples; scores and drop
 | Best in slot, on the character screen (Main) | G6 |
 | A slot opened: every choice, ranked (Slot) | G6, G7 |
 | Loadouts per equipment set: WoWSims' and yours (Loadouts) | G11 |
+| Caps under the model, on the character window, and a line's tooltip (Caps, CharCaps, CapsTip) | G15 |
 | Tooltip lines: score, change, sets, proc, BiS (Tooltip) | G1, G4, G5, G7, G12 |
 | Upgrade arrows in the bags (Bags) | G2, G12 |
 | Compare against your equipment sets (Sets) | G12 |

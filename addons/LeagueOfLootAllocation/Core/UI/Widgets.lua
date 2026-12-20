@@ -14,6 +14,8 @@
 --             wheel: an action that gets { delta } when the mouse wheel turns over it
 --   listrow   container: a row of a list; { line? "top"|"bottom", action?, payload?, picked?, gap, pad... }
 --             action: a click on the row sends it; picked: the control fill and the accent's mark on the left
+--   tiprow    container: a row with a tooltip of its own; { lines? = { { left, right? }, ... }, gap, pad... }
+--             the first line is the tooltip's title; the row gets the control fill under the mouse
 --   titlebar  { title, action, right?, stripe? } the warm bar: the title, rich text right (right), a close
 --             button (action), the left stripe in stripe's colour ({ r, g, b }); drags the window
 --   statusbar { left?, right?, tip? }  the row under the window; tip: shown while the mouse is over it
@@ -537,6 +539,47 @@ Layout.Register("listrow", {
     f.bg:SetShown(p.picked and true or false)
     f.mark:SetShown(p.picked and true or false)
     f:EnableMouse(p.action ~= nil)
+  end,
+  arrange = Layout.ARRANGE.row,
+})
+
+Layout.Register("tiprow", {
+  container = true,
+  props = with({ lines = "table?" }),
+  create = function(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints()
+    Kit.Fill(f.bg, "control")
+    f.bg:Hide()
+    f:EnableMouse(true)
+    f:SetScript("OnEnter", function(self)
+      local lines = self.props.lines
+      if not lines or not GameTooltip then
+        return
+      end
+      self.bg:Show()
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(lines[1][1], 1, 1, 1)
+      for i = 2, #lines do
+        if lines[i][2] then
+          GameTooltip:AddDoubleLine(lines[i][1], lines[i][2], 0.81, 0.8, 0.78, 1, 1, 1)
+        else
+          GameTooltip:AddLine(lines[i][1], 0.6, 0.62, 0.66, true)
+        end
+      end
+      GameTooltip:Show()
+    end)
+    f:SetScript("OnLeave", function(self)
+      self.bg:Hide()
+      if GameTooltip then
+        GameTooltip:Hide()
+      end
+    end)
+    return f
+  end,
+  update = function(f, p)
+    f.props = p
   end,
   arrange = Layout.ARRANGE.row,
 })

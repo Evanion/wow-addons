@@ -35,7 +35,8 @@ Guide.SECTIONS = {
       "- With two weapons, hit past 8% still makes white swings miss less, up to 27%: it counts about a third.",
       "- A tank facing the boss still loses parries to expertise past 6.5%, up to about 14%: it counts half.",
       "Where you stand: under the model on the Best in slot tab (your set, or the loadout shown), and under the "
-        .. "game's character window. Green is reached; red says how much is short, in rating (defense in skill).",
+        .. "game's character window. Green is reached; red says how much is short, in rating (defense in skill). "
+        .. "Point at a line to see what comes from items, enchants and set bonuses.",
       "A shield tank also sees crushing blows: miss, dodge, parry and block against a boss, from your character "
         .. "sheet, need 102.4% together to push them off. Bears have no block, so they can't.",
       "LOLA's default weights come from WoWSims' sims for Forever where it has them, checked against guides; "
