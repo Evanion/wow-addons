@@ -40,4 +40,20 @@ LOLA ships the halfway scales. Against this boss and one that hits 60% harder, a
 and take less burst than before, with one exception: a paladin in item level 56 gear dies about as often and takes 5%
 more burst. The scales from both measures save a few more paladins and warriors, and cost more threat.
 
+**More defense for warriors** (the same day, after a warrior tank reported that the sets miss the defense and hit caps).
+The sets above were LOLA's before this change. With defense at 2.5 stamina instead of 1.2, at the same healing:
+
+| Warrior, LOLA's best set | Defense | Hit | Deaths | Effective health | Threat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pre-raid, defense at 1.2 | 364 | 4.2% | 31% | 25,400 | 1,731 |
+| Pre-raid, **at 2.5** | 400 | 3.5% | **26%** | 25,500 | 1,626 |
+| Raid, defense at 1.2 | 393 | 7.2% | 34% | 28,500 | 1,850 |
+| Raid, **at 2.5** | 455 | 3.1% | **19%** | 28,900 | 1,740 |
+| Raid, hit pushed to its cap | 397 | 8.3% | 38% | | 1,876 |
+| Raid, for effective health alone | 391 | | 75% | 31,000 | 1,645 |
+
+Hit to the cap adds 1% threat and costs lives. More defense did not clearly help paladins, and bears only a little.
+Effective health (health over what armor lets through) says how big a hit a tank survives; sets made for it alone have 7
+to 13% more of it for a paladin or warrior, and die far more often over a 3-minute fight.
+
 **Not in the numbers:** magic damage, adds, and tanks who die to one mechanic. Not checked against tanks' logs.
