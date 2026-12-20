@@ -59,7 +59,7 @@ describe("Scales", function()
     local scale = ns.Scales.Default(4)
     assert.equals("Resto Druid Forever P1", scale.name)
     assert.equals(4, scale.specId)
-    assert.equals(1.4, scale.weights.spirit)
+    assert.equals(1.2, scale.weights.spirit)
     scale.weights.spirit = 2 -- a copy: editing it leaves the default alone
     assert.equals(1.2, ns.Scales.Default(4).weights.spirit)
   end)
