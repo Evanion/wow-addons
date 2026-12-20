@@ -61,9 +61,29 @@ two runs, with healing set anew, so compare within a row of the two tables, not 
 | Raid, defense at 2.5 | 455 | 29% | 274 | 28,900 | 1,741 |
 | Raid, **and avoidance over threat** | 441 | **19%** | 259 | 28,400 | 1,695 |
 
-The bold rows ship. Bursts stay as they were, except in item level 56 gear: 8% bigger, at 4% less effective health.
+The bold rows came before hit for taunts, below. Bursts stay as they were, except in item level 56 gear: 8% bigger, at 4% less effective health.
 Still more avoidance saves a few more, and costs effective health (3 to 5%). Effective health (health over what armor
 lets through) says how big a hit a tank survives; sets for it alone die far more often over a 3-minute fight.
+
+**Hit, for taunts.** The simulated fight needs no taunt, so it gives hit only its threat. Tanks need it: a missed taunt
+can cost the raid. A warrior tank says Taunt is a melee ability in Forever, so 8% hit makes it safe against a raid boss.
+WoWSims and the game's data files it reads have Taunt as a spell, where a boss would still resist 9% at 8% hit. In a log
+of 19 December, dungeons only, 207 of 207 taunts landed. Not settled; the cap is the right aim if the tank is right, and
+helps if not. What hit costs, with the avoidance scale above:
+
+| Same healing | Hit | Defense | Deaths | Damage taken | Threat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pre-raid, 0.1.1 | 4.2% | 364 | 31% | 371 | 1,731 |
+| Pre-raid, hit at 0.2 stamina | 0.7% | 399 | 11% | 335 | 1,529 |
+| Pre-raid, hit at 1.8 | 5.9% | 400 | 18% | 351 | 1,567 |
+| Pre-raid, **hit at 2.5** | 7.9% | 391 | **23%** | 357 | 1,575 |
+| Raid, 0.1.1 | 7.2% | 393 | 32% | 291 | 1,852 |
+| Raid, hit at 0.2 | 1.1% | 441 | 10% | 261 | 1,695 |
+| Raid, hit at 1.8 | 7.5% | 424 | 19% | 275 | 1,777 |
+| Raid, **hit at 2.5** | 8.0% | 421 | **24%** | 279 | 1,778 |
+| Raid, hit at 5 | 8.6% | 404 | 36% | 299 | 1,830 |
+
+LOLA ships hit at 2.5: the cap is reached, with more defense and fewer deaths than before.
 
 Paladins: avoidance over threat lowers deaths (30% to 17 to 19% in pre-raid and raid gear) but costs 4 to 12% effective
 health, so their scale waits for a paladin tank's view. More defense helps bears only a little.
