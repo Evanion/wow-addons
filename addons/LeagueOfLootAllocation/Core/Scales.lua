@@ -220,10 +220,11 @@ Scales.DEFAULTS = {
   ["16:fury"] = '( Pawn: v1: "LOLA Fury": Ap=1, Strength=2.2, Agility=1.7, HitRating=50, CritRating=31.6, '
     .. "HasteRating=17.6, ExpertiseRating=23.5, ArmorPenetration=0.39, MeleeDps=12.6, OffHandDps=2.66, "
     .. "Speed=135, EffectDamage=3.1 )",
-  -- Protection warrior, as the Bear, starting from WoWSims' Balanced weights; hit at its worth below the cap
+  -- Protection warrior, as the Bear, starting from WoWSims' Balanced weights; hit at its worth below the cap,
+  -- defense past halfway: sets with more of it die less at the same health
   [17] = '( Pawn: v1: "LOLA Protection Warrior": Stamina=1, Strength=0.6, Agility=1, Ap=0.23, '
     .. "HitRating=12.2, CritRating=5.6, HasteRating=2, ExpertiseRating=22, ArmorPenetration=0.1, "
-    .. "DefenseRating=1.2, BlockRating=0.05, BlockValue=0.95, DodgeRating=0.8, ParryRating=0.65, Armor=0.11, "
+    .. "DefenseRating=2.5, BlockRating=0.05, BlockValue=0.95, DodgeRating=0.8, ParryRating=0.65, Armor=0.11, "
     .. "BonusArmor=0.11, MeleeDps=1.2 )",
   -- Shadow priest: WoWSims' Shadow weights, corrected by simulating LOLA's own sets; haste 0 (measured as nothing)
   [10] = '( Pawn: v1: "LOLA Shadow": SpellDamage=1, ShadowSpellDamage=1, SpellHitRating=8, '
