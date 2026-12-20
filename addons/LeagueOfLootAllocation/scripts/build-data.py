@@ -277,7 +277,35 @@ def item(i, npcs):
     return out
 
 
-def enchant(e, npcs):
+def percent_stats(values, pseudo_enum):
+    """An enchant's bonuses in percent (WoWSims' pseudoStats) -> LOLA's stats, in rating. Haste and crit for some
+    attacks only have their own: 118 melee and ranged crit, 119 melee and ranged haste, 120 ranged crit."""
+    v = {name[len("PseudoStat"):]: values[i] for name, i in pseudo_enum.items() if i < len(values) and values[i]}
+    melee, ranged, spell = ({k: v.get(f"{kind}{k}Percent", 0) for k in ("Haste", "Crit", "Hit")}
+                            for kind in ("Melee", "Ranged", "Spell"))
+    out = {}
+
+    def add(stat, pct, per):
+        if pct:
+            out[stat] = out.get(stat, 0) + pct * per
+
+    if spell["Haste"]:
+        add(ST["haste"], spell["Haste"], PER_PCT["haste"])
+    else:
+        add(119, melee["Haste"], PER_PCT["haste"])
+    if spell["Crit"]:
+        add(ST["crit"], spell["Crit"], PER_PCT["crit"])
+    elif melee["Crit"]:
+        add(118, melee["Crit"], PER_PCT["crit"])
+    else:
+        add(120, ranged["Crit"], PER_PCT["crit"])
+    add(ST["hit"], max(melee["Hit"], spell["Hit"]), PER_PCT["hit"])  # a scope's hit, for shots only: not scored
+    for name in ("dodge", "parry", "block"):
+        add(ST[name], v.get(f"{name.title()}Percent", 0), PER_PCT[name])
+    return out
+
+
+def enchant(e, npcs, pseudo_enum):
     out = {"t": e.get("type", 0), "q": e.get("quality", 0), "n": e.get("name", "")}
     src = [source(s, npcs) for s in e.get("sources", [])]
     if src:
@@ -289,6 +317,8 @@ def enchant(e, npcs):
     if e.get("spellId"):
         out["spell"] = e["spellId"]
     st = {i: v for i, v in enumerate(e.get("stats", [])) if v}
+    for stat, v in percent_stats(e.get("pseudoStats", []), pseudo_enum).items():
+        st[stat] = st.get(stat, 0) + v
     if st:
         out["st"] = st
     if e.get("phase", 1) > 1:
@@ -422,7 +452,7 @@ def ep_weights(sources, stat_enum, pseudo_enum):
 
 # --- set bonuses ----------------------------------------------------------------------------------------------------
 # Forever's ratings per 1% at level 60 (docs/research/stat-caps.md): bonuses given in percent become rating
-PER_PCT = {"hit": 10, "crit": 14, "haste": 10, "expertise": 10}
+PER_PCT = {"hit": 10, "crit": 14, "haste": 10, "expertise": 10, "dodge": 12, "parry": 15, "block": 5}
 # WoWSims' Stat numbers (Core/Stats.lua FROM_WOWSIMS)
 ST = {"strength": 0, "agility": 1, "stamina": 2, "intellect": 3, "healing": 4, "spellDamage": 5, "arcane": 6,
       "fire": 7, "frost": 8, "holy": 9, "nature": 10, "shadow": 11, "spirit": 13, "ap": 14, "rap": 15, "hit": 17,
@@ -589,6 +619,9 @@ def main():
     leftover = json.loads(fetch(args.ref, "assets/database/leftover_db.json", args.cache))
     names = json.loads(fetch(args.ref, "sim/siml/names.json", args.cache))
 
+    proto = fetch(args.ref, "proto/common.proto", args.cache)
+    stat_enum, pseudo_enum = enum(proto, "Stat"), enum(proto, "PseudoStat")
+
     npcs = {n["id"]: {"n": n["name"], "z": n.get("zoneId", 0)} for n in db.get("npcs", [])}
     items = {}
     for i in leftover.get("items", []) + db["items"]:  # db.json wins where both have an item
@@ -597,7 +630,7 @@ def main():
              for z in db.get("zones", [])}
     factions = {f["id"]: f["name"] for f in db.get("factions", []) + leftover.get("factions", [])}
     # not leftover_db.json's: what the game's files have and players can't get (no raider wears one, docs/research/enchants.md)
-    enchants = merge_enchants((e["effectId"], enchant(e, npcs)) for e in db.get("enchants", []))
+    enchants = merge_enchants((e["effectId"], enchant(e, npcs, pseudo_enum)) for e in db.get("enchants", []))
     set_procs = {}
     for r in db.get("setBonusProcRates", []):
         rate = r.get("rate", {})
@@ -617,8 +650,6 @@ def main():
         key = f"{m.group(1)}/{m.group(2)}/{m.group(3)}"
         loadouts[key] = {"spec": SPECS[(m.group(1), m.group(2))], "name": title(m.group(3)), "slots": slots}
 
-    proto = fetch(args.ref, "proto/common.proto", args.cache)
-    stat_enum, pseudo_enum = enum(proto, "Stat"), enum(proto, "PseudoStat")
     scales = {}
     files = tree(args.ref, args.cache)
     for (cls, spec), spec_id in SPECS.items():

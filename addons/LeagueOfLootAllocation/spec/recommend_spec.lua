@@ -491,6 +491,23 @@ describe("Enchants", function()
     )
   end)
 
+  it("count melee haste for attacks only, and a scope's crit for shots", function()
+    local melee = { weights = { attackPower = 1, haste = 2, crit = 2 } }
+    local hunter = { weights = { attackPower = 0.2, rangedAttackPower = 1, haste = 2, crit = 2 } }
+    local healer = { weights = { healing = 1, haste = 2, crit = 2 } }
+    local rapidity, scope = { meleeHaste = 10 }, { rangedCrit = 28 }
+    assert.same({ 20, 20, 0 }, {
+      ns.Scales.Score(melee, rapidity),
+      ns.Scales.Score(hunter, rapidity),
+      ns.Scales.Score(healer, rapidity),
+    })
+    assert.same({ 0, 56, 0 }, {
+      ns.Scales.Score(melee, scope),
+      ns.Scales.Score(hunter, scope),
+      ns.Scales.Score(healer, scope),
+    })
+  end)
+
   it("are listed for a slot, best first", function()
     local list = ns.Enchants.List(scale, enchants, { equipLoc = "INVTYPE_WRIST" }, 9, who)
     assert.same({ 2, 1 }, { list[1].id, list[2].id })
