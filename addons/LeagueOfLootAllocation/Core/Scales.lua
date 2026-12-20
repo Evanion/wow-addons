@@ -303,6 +303,13 @@ Scales.SOFT = {
 }
 local TANKS = { [3] = true, [8] = true, [17] = true }
 
+-- What the off hand's kind is worth to a build, in points: a second more of speed, and a dagger. Fury: Whirlwind
+-- strikes with it too, for the weapon's damage, and a dagger's strike takes less attack power
+-- (docs/research/off-hand.md).
+Scales.OFF_HAND = {
+  ["16:fury"] = { speed = 9, dagger = -29 },
+}
+
 -- Soft(scale, gear) -> { stat = { width, share } } for the scale's spec and the gear (two weapons), or {}
 function Scales.Soft(scale, gear)
   local out = {}

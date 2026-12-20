@@ -71,6 +71,10 @@ function Gear.ItemScore(scale, item, slot)
       score = score + (item.speed - Gear.RANGED_SPEED) * (scale.weights.rangedSpeed or 0)
     end
   end
+  local off = slot == 17 and item.dps and item.speed and ns.Scales.OFF_HAND[scale.build or false]
+  if off then
+    score = score + (item.speed - Gear.SPEED) * off.speed + (item.weaponType == 2 and off.dagger or 0)
+  end
   score = score + Gear.TypeBonus(scale, item, slot)
   local effects = 0
   for _, effect in ipairs(item.effects or {}) do

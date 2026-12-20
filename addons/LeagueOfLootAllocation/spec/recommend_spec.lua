@@ -25,6 +25,38 @@ end
 
 local DRUID = { class = "DRUID", level = 60, phase = 1 }
 
+describe("Caps and weapons", function()
+  local ns = load(CORE)
+  local warrior = { class = "WARRIOR", level = 60, phase = 1 }
+
+  it("counts no hit past the cap on a weapon, a ring or a trinket", function()
+    local s = { caps = { hit = 80 }, weights = { hit = 5, attackPower = 1, mainHandDps = 1, offHandDps = 1 } }
+    local items = {
+      item(1, "INVTYPE_CHEST", { hit = 80, attackPower = 50 }),
+      item(2, "INVTYPE_WEAPONMAINHAND", {}, { weaponType = 9, dps = 50, speed = 2.6 }),
+      item(3, "INVTYPE_WEAPONOFFHAND", { hit = 13 }, { weaponType = 9, dps = 50, speed = 2.6 }),
+      item(4, "INVTYPE_WEAPONOFFHAND", { attackPower = 30 }, { weaponType = 9, dps = 50, speed = 2.6 }),
+      item(5, "INVTYPE_FINGER", { hit = 20 }),
+      item(6, "INVTYPE_FINGER", { attackPower = 60 }),
+      item(7, "INVTYPE_FINGER", { attackPower = 55 }),
+    }
+    local gear = ns.Recommend.Build(s, items, "raid", warrior)
+    assert.equals(4, gear[17].id)
+    local rings = { gear[11].id, gear[12].id }
+    table.sort(rings)
+    assert.same({ 6, 7 }, rings)
+  end)
+
+  it("gives Fury a slower off hand, and no dagger at the same damage", function()
+    local fury = ns.Scales.Default("16:fury")
+    local function off(speed, kind)
+      return ns.Gear.ItemScore(fury, item(1, "INVTYPE_WEAPON", {}, { weaponType = kind, dps = 50, speed = speed }), 17)
+    end
+    assert.near(9, off(2.6, 9) - off(1.6, 9), 1e-6)
+    assert.near(29, off(2.6, 9) - off(2.6, 2), 1e-6)
+  end)
+end)
+
 describe("Usable", function()
   local ns = load(CORE)
 
