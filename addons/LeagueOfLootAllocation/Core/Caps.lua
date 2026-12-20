@@ -26,14 +26,40 @@ function Caps.Enchanted(gear)
   return out
 end
 
--- Status(scale, gear, bonuses, worn, enchants) -> { { stat, label, have, cap, ok, haveText, note } } in Caps.ORDER,
--- or {} (no caps). worn = { [slot] = enchant's effect id }, enchants = LOLA_Data.enchants: their stats count too.
+-- Lines(stat, parts, cap, base) -> the row's tooltip: what the total is made of, { { left, right? }, ... }. parts =
+-- { items, enchants, sets } in rating; base = the cap before talents and race
+function Caps.Lines(stat, parts, cap, base)
+  local per = ns.Stats.PER_PCT[stat] or 1
+  local function show(n)
+    return stat == "defense" and ("%d"):format(n) or pct(n / per) .. "%"
+  end
+  local lines = { { Caps.LABELS[stat] } }
+  if stat == "defense" then
+    lines[#lines + 1] = { "Level 60", show(Caps.BASE_DEFENSE) }
+  end
+  lines[#lines + 1] = { "Items", show(parts.items) }
+  lines[#lines + 1] = { "Enchants", show(parts.enchants) }
+  lines[#lines + 1] = { "Set bonuses", show(parts.sets) }
+  if base and base > cap then
+    lines[#lines + 1] = { "Cap, without talents and race", show(base) }
+    lines[#lines + 1] = { "Talents and race give", show(base - cap) }
+  end
+  return lines
+end
+
+-- Status(scale, gear, bonuses, worn, enchants) -> { { stat, label, have, cap, ok, haveText, note, lines } } in
+-- Caps.ORDER (lines: the tooltip, Caps.Lines), or {} (no caps). worn = { [slot] = enchant's effect id }, enchants =
+-- LOLA_Data.enchants: their stats count too.
 function Caps.Status(scale, gear, bonuses, worn, enchants)
   local caps = ns.Scales.Caps(scale)
   if not caps then
     return {}
   end
   local totals = ns.Gear.Totals(caps, gear, bonuses)
+  local items, unenchanted = ns.Gear.Totals(caps, gear), {}
+  for stat, n in pairs(totals) do
+    unenchanted[stat] = n
+  end
   for slot, id in pairs(worn or {}) do
     local e = gear[slot] and enchants and enchants[id]
     local stats = e and ns.Stats.FromData(e.st) or {}
@@ -56,6 +82,8 @@ function Caps.Status(scale, gear, bonuses, worn, enchants)
         row.haveText = ("%s%% of %s%%"):format(pct(have / per), pct(cap / per))
         row.note = ok and "reached" or ("%d short"):format(math.ceil(cap - have))
       end
+      local parts = { items = items[stat], enchants = have - unenchanted[stat], sets = unenchanted[stat] - items[stat] }
+      row.lines = Caps.Lines(stat, parts, cap, (ns.Scales.CAPS[scale.specId or 0] or {})[stat])
       out[#out + 1] = row
     end
   end
@@ -93,11 +121,19 @@ function Caps.Crushing(defense, dodge, parry, block)
     cap = Caps.CRUSH,
     ok = ok,
     haveText = ("%.1f%% of %.1f%%"):format(avoid, Caps.CRUSH),
+    lines = {
+      { "Crushing" },
+      { "Boss misses you", ("%.1f%%"):format(5 + (defense - Caps.BASE_DEFENSE) * 0.04) },
+      { "Dodge", ("%.1f%%"):format(dodge) },
+      { "Parry", ("%.1f%%"):format(parry) },
+      { "Block", ("%.1f%%"):format(block) },
+    },
     note = ok and "immune" or ("%.1f%% short"):format(Caps.CRUSH - avoid),
   }
 end
 
--- Box(id, rows, title, sub) -> a layout tree: the caps, one line each, green when reached, red with what is short
+-- Box(id, rows, title, sub) -> a layout tree: the caps, one line each, green when reached, red with what is short;
+-- a row's tooltip says what its number is made of
 function Caps.Box(id, rows, title, sub)
   local kids = {
     {
@@ -120,8 +156,8 @@ function Caps.Box(id, rows, title, sub)
     local rid = id .. "." .. i
     kids[#kids + 1] = {
       id = rid,
-      type = "row",
-      props = { padX = 8, gap = 8, align = "center" },
+      type = "tiprow",
+      props = { padX = 8, gap = 8, align = "center", lines = r.lines },
       meta = { h = 20 },
       children = {
         { id = rid .. ".label", type = "text", props = { text = r.label, color = "soft" }, meta = { w = 72 } },

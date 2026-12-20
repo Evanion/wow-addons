@@ -571,6 +571,8 @@ BOARDS["CharCaps.dc.html"] = (
     "</div>",
 )
 
+
+
 ALTS = [
     ("Animated Chain Necklace", "rare", "Stratholme", "21.0", False, True),
     ("Mark of Fordring", "rare", "Eastern Plaguelands · quest", "17.6", False, False),
@@ -765,6 +767,62 @@ def game_tip(name, quality, ada, w=300):
         + ada
         + "</div>"
     )
+
+
+# A caps row under the mouse: the game's own tooltip with what the number is made of; the row gets the control fill.
+def caps_tip(title, lines):
+    return (
+        f'<div style="width: 250px; flex: none; box-sizing: border-box; padding: 8px 10px; font-size: 12px; '
+        f'background: {TIP_BG}; border: 1px solid {TIP_EDGE}; border-radius: 4px">'
+        f'<div style="font-size: 14px; line-height: 18px; color: {WHITE}">{title}</div>'
+        + "".join(tip_line(a, b, SOFT, WHITE) for a, b in lines)
+        + "</div>"
+    )
+
+
+def caps_hover(line, title, lines):
+    return (
+        '<div style="display: flex; gap: 8px; align-items: flex-start">'
+        f'<div style="width: 340px; flex: none; background: {CONTROL}; border: 1px solid {LINE}">{line}</div>'
+        + caps_tip(title, lines)
+        + "</div>"
+    )
+
+
+BOARDS["CapsTip.dc.html"] = (
+    "A caps line under the mouse: what the number is made of (G15)",
+    640,
+    510,
+    '<div style="display: flex; flex-direction: column; gap: 14px; padding: 16px">'
+    + caps_hover(
+        cap_line("Expertise", "5.8% of 6.5%", "7 short", False),
+        "Expertise",
+        [("Items", "4.6%"), ("Enchants", "0%"), ("Set bonuses", "1.2%")],
+    )
+    + caps_hover(
+        cap_line("Defense", "468 of 440", "crit immune", True),
+        "Defense",
+        [("Level 60", "300"), ("Items", "136"), ("Enchants", "25"), ("Set bonuses", "7")],
+    )
+    + caps_hover(
+        cap_line("Hit", "3% of 5%", "20 short", False),
+        "Hit",
+        [
+            ("Items", "3%"),
+            ("Enchants", "0%"),
+            ("Set bonuses", "0%"),
+            ("Cap, without talents and race", "8%"),
+            ("Talents and race give", "3%"),
+        ],
+    )
+    + caps_hover(
+        cap_line("Crushing", "101.2% of 102.4%", "1.2% short", False),
+        "Crushing",
+        [("Boss misses you", "10.6%"), ("Dodge", "18.2%"), ("Parry", "17.4%"), ("Block", "55.0%")],
+    )
+    + f'<div style="line-height: 16px; color: {DIM}">The same on the Best in slot tab and under the character '
+    "window. The line under the mouse gets the control fill.</div></div>",
+)
 
 
 def ada_head(scale):
@@ -2731,7 +2789,7 @@ BOARDS["Trade.dc.html"] = (
 BOARDS.update(roll_cards.BOARDS)
 ROWS = [
     ["Main.dc.html", "Slot.dc.html", "Enchant.dc.html", "Loadouts.dc.html", "Rename.dc.html", "NoData.dc.html"],
-    ["Caps.dc.html", "CharCaps.dc.html"],
+    ["Caps.dc.html", "CharCaps.dc.html", "CapsTip.dc.html"],
     ["Tooltip.dc.html", "Bags.dc.html", "Options.dc.html", "Needs.dc.html"],
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],

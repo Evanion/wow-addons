@@ -369,6 +369,28 @@ describe("Caps", function()
     assert.equals("400 of 440", ns.Caps.Status(scale, gear)[3].haveText)
   end)
 
+  it("says what a total is made of: items, enchants and set bonuses", function()
+    local scale = { name = "bear", specId = 3, weights = {} }
+    local gear = {}
+    for slot = 1, 4 do
+      gear[slot] = item(slot, "INVTYPE_HEAD", { expertise = 10, defense = 20 }, { setId = 9 })
+    end
+    local bonuses = { [9] = { [2] = { stats = { defense = 7 } }, [4] = { stats = { expertise = 12 } } } }
+    local rows = ns.Caps.Status(scale, gear, bonuses)
+    assert.equals("5.2% of 6.5%", rows[2].haveText)
+    assert.same({ { "Expertise" }, { "Items", "4%" }, { "Enchants", "0%" }, { "Set bonuses", "1.2%" } }, rows[2].lines)
+    assert.equals("387 of 440", rows[3].haveText)
+    assert.same({ "Level 60", "300" }, rows[3].lines[2])
+    assert.same({ "Set bonuses", "7" }, rows[3].lines[5])
+  end)
+
+  it("says what the talents take off a cap", function()
+    local scale = { name = "fury", specId = 16, weights = {}, caps = { hit = 50, expertise = 65 } }
+    local rows = ns.Caps.Status(scale, { [1] = item(1, "INVTYPE_HEAD", { hit = 30 }) })
+    assert.same({ "Talents and race give", "3%" }, rows[1].lines[#rows[1].lines])
+    assert.equals(4, #rows[2].lines)
+  end)
+
   it("follows a cap the talents lowered", function()
     local scale = { name = "fury", specId = 16, weights = {}, caps = { hit = 50, expertise = 65 } }
     local rows = ns.Caps.Status(scale, { [1] = item(1, "INVTYPE_HEAD", { hit = 50 }) })
