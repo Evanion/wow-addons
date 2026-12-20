@@ -252,6 +252,84 @@ describe("LOLA", function()
     assert.is_true(shown.startOff and shown.deOff)
   end)
 
+  it("lists the raid on the Soft reserves tab: those without one first, a player's own items, the paste box", function()
+    local W, LR, shown = ns.LootWindow, ns.LootRolls, nil
+    local said = {}
+    _G.date = os.date
+    _G.C_Item, _G.LOLA_DB, _G.LOLA_Data = _G.C_Item or {}, {}, nil
+    _G.IsInGroup = function()
+      return true
+    end
+    _G.C_Timer = {
+      After = function(_, fn)
+        fn()
+      end,
+    }
+    local raid = { "Wren Alder", "Aldous Fenn" }
+    for i = 1, 20 do
+      raid[#raid + 1] = ("Raider%02d Example"):format(i)
+    end
+    ns.Loot.Raid = function()
+      return raid
+    end
+    ns.Loot.ClassOf = function() end
+    ns.Loot.Say = function(line)
+      said[#said + 1] = line
+    end
+    LR.Mode = function()
+      return "rolls"
+    end
+    W.councilFrame = {
+      IsShown = function()
+        return true
+      end,
+    }
+    W.councilRenderer = { Render = function() end }
+    local layout = ns.LootUI.Council
+    ns.LootUI.Council = function(c)
+      shown = c.sr
+      assert.same({}, ns.Layout.Validate(layout(c)))
+    end
+    local on = W.councilHandlers
+    W.tab = "sr"
+    W.Refresh()
+    assert.is_false(shown.has)
+    local db = LR.DB()
+    db.sr = ns.SoftRes.FromBy(
+      { ["Wren Alder"] = { [11] = 1, [12] = 1 }, ["Selka Dunn"] = { [12] = 1 } },
+      "abc12",
+      "https://softres.it/raid/abc12",
+      {}
+    )
+    db.plus["Wren Alder"] = 2
+    W.Refresh()
+    assert.are.equal(21, shown.missing)
+    assert.are.equal(22, shown.total)
+    assert.are.equal(14, #shown.raid)
+    assert.are.equal("Aldous Fenn", shown.raid[1].name)
+    assert.are.equal(2, #shown.rows)
+    on.srRaidScroll({ delta = -10 }) -- to the end: the one who reserved, and who is not here
+    assert.are.equal("Selka Dunn", shown.raid[14].name)
+    assert.is_truthy(shown.raid[13].section)
+    assert.are.equal("Wren Alder", shown.raid[12].name)
+    assert.are.equal(2, shown.raid[12].plus)
+    assert.are.equal(2, shown.raid[12].n)
+    on.srPick("Selka Dunn")
+    assert.are.equal(1, #shown.rows)
+    assert.is_true(shown.raid[14].picked)
+    on.srPick("Aldous Fenn")
+    assert.are.equal("Aldous Fenn has not reserved anything.", shown.empty)
+    on.srPick("Aldous Fenn")
+    assert.are.equal(2, #shown.rows)
+    on.srPaste()
+    assert.are.equal(9, #shown.raid)
+    on.srPaste()
+    on.pageSR()
+    assert.are.same({ "Reserve here: https://softres.it/raid/abc12" }, said)
+    on.remindSR()
+    assert.is_truthy(shown.reminded)
+  end)
+
   it("says what is missing on the three tabs that need LOLA Data, and scores nothing without it", function()
     _G.LOLA_Data, ns.GearScoreLive = nil, nil
     for _, tab in ipairs({ "bis", "compare", "scales" }) do

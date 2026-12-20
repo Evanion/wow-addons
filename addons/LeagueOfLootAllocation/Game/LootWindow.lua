@@ -172,7 +172,9 @@ LootWindow.councilHandlers = council
 -- ------------------------------------------------------------------------------------------------- loot by rolls
 
 LootWindow.srOffset, LootWindow.awardOffset, LootWindow.range = 0, 0, "tonight"
-local MAX_SR, MAX_AWARDS = 9, 9
+LootWindow.srRaidOffset = 0
+local MAX_AWARDS = 9
+local MAX_SR, MAX_SR_PASTE = 14, 9 -- the lists' rows; fewer under the paste box
 local RANGE_DAYS = { tonight = 0.5, week = 7 }
 
 -- ----------------------------------------------------------------------------------------------------- RollFor
@@ -556,30 +558,84 @@ local function rollsState(db)
   return r
 end
 
+local function srMax()
+  return LootWindow.srPaste and MAX_SR_PASTE or MAX_SR
+end
+
+-- the rows of a list that show: from an offset, kept inside the list
+local function inView(list, offset)
+  offset = math.max(0, math.min(offset, #list - srMax()))
+  local out = {}
+  for i = offset + 1, math.min(#list, offset + srMax()) do
+    out[#out + 1] = list[i]
+  end
+  return out, offset
+end
+
+-- the raid's side: those without a reserve first, then the rest, then who reserved and is not here
+local function srRaid(s, db)
+  local sr = db.sr
+  local names = IsInGroup() and (Loot.Raid()) or {}
+  local raid, away = ns.SoftRes.Raid(sr, names, db.plus)
+  local all = {}
+  local function add(r, color)
+    r.label = Kit.Color(color, r.name)
+    r.picked = r.name == LootWindow.srWho
+    all[#all + 1] = r
+  end
+  for _, r in ipairs(raid) do
+    s.missing = s.missing + (r.n == 0 and 1 or 0)
+    add(r, nameColor(r.name))
+  end
+  if #away > 0 then
+    all[#all + 1] = { section = "Reserved, not in the raid" }
+    for _, r in ipairs(away) do
+      add(r, "dim")
+    end
+  end
+  s.total = #raid
+  s.raid, LootWindow.srRaidOffset = inView(all, LootWindow.srRaidOffset)
+end
+
 local function srState(db)
   local sr = db.sr
-  local s = { text = LootWindow.srText or "", url = sr and sr.url, rows = {}, remindOff = not (sr and IsInGroup()) }
-  s.note = LootWindow.srNote
+  local s = { has = sr ~= nil, paste = LootWindow.srPaste, text = LootWindow.srText or "", note = LootWindow.srNote }
   if not sr then
     return s
   end
+  s.missing, s.from = 0, sr.from
+  s.remindOff, s.pageOff = not IsInGroup(), not (sr.url and IsInGroup())
+  s.reminded = sr.reminded and date("%H:%M", sr.reminded) or nil
+  srRaid(s, db)
   local inRaid = {}
   for _, p in ipairs((Loot.Raid())) do
     inRaid[p:lower()] = true
   end
+  local who = LootWindow.srWho
   local ids = {}
   for id in pairs(sr.items) do
-    ids[#ids + 1] = id
+    if not who or ns.SoftRes.Has(sr, who, id) > 0 then
+      ids[#ids + 1] = id
+    end
   end
   for id in pairs(sr.hard) do
-    if not sr.items[id] then
+    if not sr.items[id] and not who then
       ids[#ids + 1] = id
     end
   end
   table.sort(ids)
-  local first = LootWindow.srOffset + 1
-  for i = first, math.min(#ids, first + MAX_SR - 1) do
-    local id = ids[i]
+  local function boss(id)
+    local row = LOLA_Data and LOLA_Data.items and LOLA_Data.items[id]
+    return row and ns.Sources.First(row, LOLA_Data) or ""
+  end
+  for _, id in ipairs(ids) do
+    s.bosses = s.bosses or boss(id) ~= "" -- no column for it when LOLA knows none
+  end
+  s.empty = who and (who .. " has not reserved anything.") or "No soft reserves yet."
+  s.rows = {}
+  local page
+  page, LootWindow.srOffset = inView(ids, LootWindow.srOffset)
+  for i, id in ipairs(page) do
     local names = {}
     for _, p in ipairs(ns.SoftRes.Who(sr, id)) do
       local times = sr.by[p][id]
@@ -590,26 +646,7 @@ local function srState(db)
       names[#names + 1] =
         Kit.Color("text", "hard reserved" .. (sr.hard[id]["for"] and (" for " .. sr.hard[id]["for"]) or ""))
     end
-    local row = LOLA_Data and LOLA_Data.items and LOLA_Data.items[id]
-    s.rows[#s.rows + 1] = {
-      id = id,
-      boss = row and ns.Sources.First(row, LOLA_Data) or "",
-      who = table.concat(names, ", "),
-    }
-  end
-  LootWindow.srCount = #ids
-  if not LootWindow.srNote then
-    local missing = ns.SoftRes.Missing(sr, (Loot.Raid()))
-    s.note = ("%d reserves by %d players, on %d items.%s%s"):format(
-      sr.count,
-      sr.players,
-      #ids,
-      sr.from and (" From " .. sr.from .. "'s LOLA.") or "",
-      IsInGroup()
-          and #missing > 0
-          and (" Not reserved yet, in the raid: " .. Kit.Color("text", table.concat(missing, ", ")) .. ".")
-        or ""
-    )
+    s.rows[i] = { id = id, boss = boss(id), who = table.concat(names, ", ") }
   end
   return s
 end
@@ -678,7 +715,7 @@ local function rollsTabs(c, db)
   elseif c.tab == "sr" then
     c.sr = srState(db)
     c.statusLeft = db.sr and (srText .. ", read " .. date("%H:%M", db.sr.at or now())) or srText
-    c.statusRight = ""
+    c.statusRight = db.sr and db.sr.url or ""
   end
 end
 
@@ -772,19 +809,39 @@ function council.importSR()
   local ok, why = ns.LootRolls.Import(LootWindow.srText or "")
   LootWindow.srNote = not ok and why or nil
   if ok then
-    LootWindow.srText, LootWindow.srOffset = "", 0
+    LootWindow.srText, LootWindow.srOffset, LootWindow.srRaidOffset = "", 0, 0
+    LootWindow.srPaste, LootWindow.srWho = nil, nil
   end
   LootWindow.Refresh()
 end
 
 function council.clearSR()
   ns.LootRolls.ClearSR()
-  LootWindow.srText, LootWindow.srNote, LootWindow.srOffset = "", nil, 0
+  LootWindow.srText, LootWindow.srNote, LootWindow.srOffset, LootWindow.srRaidOffset = "", nil, 0, 0
+  LootWindow.srPaste, LootWindow.srWho = nil, nil
   LootWindow.Refresh()
 end
 
 function council.remindSR()
   ns.LootRolls.Remind()
+end
+
+function council.pageSR()
+  ns.LootRolls.PostPage()
+end
+
+-- New export: the paste box above the lists; again (Cancel) puts it away
+function council.srPaste()
+  LootWindow.srPaste = not LootWindow.srPaste or nil
+  LootWindow.srText, LootWindow.srNote = "", nil
+  LootWindow.Refresh()
+end
+
+-- a click on a player: only what they reserved; again: everything
+function council.srPick(player)
+  LootWindow.srWho = LootWindow.srWho ~= player and player or nil
+  LootWindow.srOffset = 0
+  LootWindow.Refresh()
 end
 
 function council.range(p)
@@ -807,8 +864,12 @@ function council.takeBack(n)
 end
 
 function council.srScroll(p)
-  LootWindow.srOffset =
-    math.max(0, math.min(math.max(0, (LootWindow.srCount or 0) - MAX_SR), LootWindow.srOffset - p.delta * 3))
+  LootWindow.srOffset = LootWindow.srOffset - p.delta * 3 -- kept inside the list as it is drawn
+  LootWindow.Refresh()
+end
+
+function council.srRaidScroll(p)
+  LootWindow.srRaidOffset = LootWindow.srRaidOffset - p.delta * 3
   LootWindow.Refresh()
 end
 

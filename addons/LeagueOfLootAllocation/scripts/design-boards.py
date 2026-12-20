@@ -2611,66 +2611,78 @@ def sr_row(name, quality, boss, who):
     )
 
 
-def sr_missing(who, cls, state, color=DIM):
+def sr_player(name, cls, plus, n, picked=False):
     return (
-        f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}">'
-        + cell(0, f'<span style="color: {CLASS[cls]}">{who}</span>', grow=True)
-        + cell(130, state, color, "right")
+        f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}; '
+        f'background: {CONTROL if picked else "transparent"}; box-shadow: inset 2px 0 0 {ACCENT_HEX if picked else "transparent"}">'
+        + cell(0, f'<span style="color: {CLASS[cls] if cls else DIM}">{name}</span>', grow=True)
+        + cell(40, f"+{plus}" if plus else "0", TEXT if plus else DIM, "right")
+        + cell(50, str(n) if n else "none", TEXT if n else DOWN, "right")
         + "</div>"
     )
 
 
-SR_BODY = (
-    '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
-    f'<span style="color: {TEXT}">Page</span>'
-    f'<span style="flex: 1; color: {SOFT}">https://softres.it/raid/k3m9q</span>'
-    + "</div>"
+SR_RAID = [
+    ("Aldous Fenn", "PALADIN", 1, 0), ("Bryn Oake", "DRUID", 0, 0), ("Corwin Ash", "ROGUE", 1, 0),
+    ("Halric Moor", "WARRIOR", 0, 0), ("Maerin Dell", "PRIEST", 0, 0), ("Oswin Pike", "MAGE", 0, 0),
+    ("Tessaly Roe", "WARLOCK", 0, 0), ("Velise Thorn", "SHAMAN", 2, 0), ("Brannoc Vale", "PRIEST", 0, 2),
+    ("Dornhelm Ashby", "WARRIOR", 1, 2), ("Kaelith Dawn", "MAGE", 0, 2), ("Orwyn Hale", "PALADIN", 1, 1),
+    ("Ravi Stone", "HUNTER", 0, 2),
+]
+SR_PASTE = (
     f'<div style="height: 16px; flex: none; color: {SOFT}">Paste the soft reserves from softres.it: its Gargul '
     "export, or its CSV. A new paste replaces the old.</div>"
     f'<div style="height: 64px; flex: none; box-sizing: border-box; padding: 6px 8px; line-height: 16px; font-size: 11px; '
     f'color: {TEXT}; background: {BG}; border: 1px solid {ACCENT_HEX}; overflow: hidden">{SR_TEXT}</div>'
+)
+
+
+def names(*who):
+    return ", ".join(f'<span style="color: {CLASS[c]}">{n}</span>' for n, c in who)
+
+
+SR_BODY = (
     '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
-    f'<span style="flex: 1; color: {DIM}">34 reserves by 18 players, on 24 items.</span>'
-    + button("Import", "primary") + button("Clear")
+    f'<span style="flex: 1"><span style="color: {DOWN}">8 of 25</span> <span style="color: {TEXT}">have no reserve yet'
+    f'</span><span style="color: {DIM}"> · reminded 19:42</span></span>'
+    + button("Post missing SRs", "primary") + button("Post the page") + button("New export") + button("Clear")
     + "</div>"
-    + '<div style="flex: 1; min-height: 0; display: flex; gap: 10px">'
-    '<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
+    '<div style="flex: 1; min-height: 0; display: flex; gap: 10px">'
+    '<div style="width: 330px; flex: none; display: flex; flex-direction: column">'
+    + table(
+        cell(0, "Player", grow=True) + cell(40, "+1", align="right") + cell(50, "SR", align="right"),
+        [sr_player(*r) for r in SR_RAID],
+    )
+    + '</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
     + table(
         cell(0, "Item", grow=True) + cell(150, "Drops from") + cell(260, "Reserved by"),
         [
-            sr_row("Seed of Eternity", "epic", "Anara Chillwind", f'<span style="color: {CLASS["PRIEST"]}">Brannoc</span>, '
-                   f'<span style="color: {CLASS["PALADIN"]}">Orwyn</span>'),
-            sr_row("Featherstorm Longbow", "epic", "Tracker Stillwind", f'<span style="color: {CLASS["MAGE"]}">Kaelith</span>'),
-            sr_row("Moonwoven Leggings", "epic", "Elder Minderel", f'<span style="color: {CLASS["DRUID"]}">Thistlewren</span> '
-                   f'<span style="color: {DIM}">not in the raid</span>'),
-            sr_row("Band of Sulfuras", "epic", "Ragnaros", f'<span style="color: {CLASS["WARRIOR"]}">Dornhelm</span>, '
-                   f'<span style="color: {CLASS["ROGUE"]}">Selka</span>, <span style="color: {CLASS["HUNTER"]}">Ravi</span>'),
+            sr_row("Seed of Eternity", "epic", "Anara Chillwind", names(("Brannoc Vale", "PRIEST"), ("Orwyn Hale", "PALADIN"))),
+            sr_row("Featherstorm Longbow", "epic", "Tracker Stillwind", names(("Kaelith Dawn", "MAGE"), ("Ravi Stone", "HUNTER"))),
+            sr_row("Moonwoven Leggings", "epic", "Elder Minderel", f'<span style="color: {DIM}">Wren Ashdown (away)</span>'),
+            sr_row("Band of Sulfuras", "epic", "Ragnaros", names(("Dornhelm Ashby", "WARRIOR"), ("Ravi Stone", "HUNTER"))),
         ],
     )
-    + '</div><div style="width: 270px; flex: none; display: flex; flex-direction: column; gap: 6px">'
-    + table(
-        cell(0, "No reserve yet", TEXT, grow=True) + cell(130, "8 of 25", DIM, "right"),
-        [
-            sr_missing("Aldous", "PALADIN", "reminded 19:42"),
-            sr_missing("Bryn", "DRUID", "reminded 19:42"),
-            sr_missing("Corwin", "ROGUE", "reminded 19:42"),
-            sr_missing("Halric", "WARRIOR", "says they reserved", TEXT),
-            sr_missing("Maerin", "PRIEST", "reminded 19:42"),
-            sr_missing("Oswin", "MAGE", "reminded 19:42"),
-            sr_missing("Tessaly", "WARLOCK", "reminded 19:42"),
-            sr_missing("Velise", "SHAMAN", "joined since"),
-        ],
-    )
-    + button("Remind these 8", w=270)
     + "</div></div>"
 )
 
 BOARDS["SoftRes.dc.html"] = (
-    "Loot by rolls: soft reserves, pasted from softres.it",
+    "Loot by rolls: soft reserves: the raid, those without one first; a click on a player shows only their items",
     W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Soft reserves", SR_BODY,
-                "Soft reserves: 34 by 18 players, read 19:40", "", W + 300, LOOT_H, "Rolls"),
+                "34 reserves by 18 players, on 24 items, read 19:40", "https://softres.it/raid/k3m9q", W + 300, LOOT_H,
+                "Rolls"),
+)
+
+BOARDS["SoftResPaste.dc.html"] = (
+    "Loot by rolls: soft reserves before the first paste; New export opens the same above the lists",
+    W + 300,
+    LOOT_H,
+    loot_window("LOLA · Loot", ROLL_TABS, "Soft reserves", SR_PASTE
+                + '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
+                '<span style="flex: 1"></span>' + button("Import", "primary") + "</div>",
+                "No soft reserves", "", W + 300, LOOT_H, "Rolls"),
 )
 
 
@@ -2849,7 +2861,7 @@ ROWS = [
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
-    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "RaidChat.dc.html"],
+    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResPaste.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "RaidChat.dc.html"],
     ["CardRoll.dc.html", "CardMissing.dc.html", "CardHeld.dc.html", "CardAfter.dc.html", "CardNames.dc.html",
      "CardSource.dc.html", "CardDisenchant.dc.html", "CardPicker.dc.html", "CardEditMode.dc.html", "CardChat.dc.html"],
 ]

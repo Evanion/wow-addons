@@ -245,6 +245,16 @@ function LootRolls.Remind()
       Loot.Say(line)
     end)
   end
+  sr.reminded = now()
+  changed()
+end
+
+-- PostPage(): the page to reserve on, in raid chat
+function LootRolls.PostPage()
+  local sr = LootRolls.DB().sr
+  if sr and sr.url then
+    Loot.Say("Reserve here: " .. sr.url)
+  end
 end
 
 -- ------------------------------------------------------------------------------------------------- rolls
