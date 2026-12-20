@@ -32,7 +32,8 @@ Guide.SECTIONS = {
         .. "Hunters who only shoot gain a little from a fast bow or gun.",
       "Hit, expertise and a tank's defense count only up to the cap against a raid boss, less the hit your talents "
         .. "and race give. Past it they count nothing, with two exceptions:",
-      "- With two weapons, hit past 8% still makes white swings miss less, up to 27%: it counts about a third.",
+      "- With two weapons, hit past 8% still makes white swings miss less, up to 27%, which leaves more room for "
+        .. "them to crit: it counts half.",
       "- A tank facing the boss still loses parries to expertise past 6.5%, up to about 14%: it counts half.",
       "Where you stand: under the model on the Best in slot tab (your set, or the loadout shown), and under the "
         .. "game's character window. Green is reached; red says how much is short, in rating (defense in skill). "

@@ -19,3 +19,31 @@ Read 2026-12-17 from community sources (numbers only; nothing copied). Level 63 
 Not found: per-talent hit for druids, a separate spell crit rating, a crushing-blow number.
 
 ADA uses the conversions for set bonuses given in percent (scripts/build-data.py PER_PCT).
+
+## Hit past 8% with two weapons
+
+Simulated 2026-12-20 with [WoWSims Forever](https://github.com/wowsims/forever) (MIT), LOLA's raid sets, full raid
+buffs, 3-minute fights. Hit never turns into crit, and special attacks gain nothing past 8%. A white swing is one
+roll, though: misses, dodges and glancing blows (40%) come first, and crits only get what is left. With much crit, a
+miss less is a crit more.
+
+| Build | Crit over (+) or under (-) that limit | One crit rating, at this hit | With 4% more hit |
+| --- | ---: | ---: | ---: |
+| Fury | +1.4% | 0.75 | 0.89 |
+| Subtlety | -0.4% | 0.54 | 0.69 |
+| Assassination | -1.1% | 0.58 | 0.68 |
+| Combat | -3.5% | 0.57 | 0.57 |
+
+For rogues, one hit rating past the cap is worth 43 to 62% of what LOLA gives one before it. LOLA counted 35% and now
+counts half.
+LOLA's sets before and after, damage a second:
+
+| Build | Pre-raid | Raid, item level 66 at most | Raid |
+| --- | ---: | ---: | ---: |
+| Fury | 947 to 958 | 971 to 1,014 | 1,122 to 1,133 |
+| Survival hunter (melee) | 944 to 942 | 1,002 to 1,015 | the same |
+| Combat | 942 to 944 | the same | 1,073 to 1,071 |
+| Subtlety | 1,173 to 1,172 | the same | the same |
+| Assassination, Enhancement | the same | the same | the same |
+
+At 65% or more, Fury and the rogues' raid sets do worse.

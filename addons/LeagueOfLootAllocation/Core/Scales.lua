@@ -296,10 +296,11 @@ Scales.CAPS = {
 }
 
 -- Past a cap a stat can still count a little (soft caps), as a share of its weight over this much more rating:
--- with two weapons, hit past 8% still makes white swings miss less, up to 27%; a tank facing the boss gains from
+-- with two weapons, hit past 8% still makes white swings miss less, up to 27%, which leaves more room for crits
+-- (docs/research/stat-caps.md); a tank facing the boss gains from
 -- expertise past 6.5% (dodge) until parries are gone too, about 14%. Tanks: Bear, Protection paladin and warrior.
 Scales.SOFT = {
-  dualWield = { hit = { width = 190, share = 0.35 } },
+  dualWield = { hit = { width = 190, share = 0.5 } },
   tank = { expertise = { width = 75, share = 0.5 } },
 }
 local TANKS = { [3] = true, [8] = true, [17] = true }
