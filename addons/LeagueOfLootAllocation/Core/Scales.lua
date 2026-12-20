@@ -148,8 +148,8 @@ Scales.DEFAULTS = {
     .. "ArcaneSpellDamage=0.05, SpellHitRating=15, SpellCritRating=12, SpellHasteRating=9, Intellect=0.4, "
     .. "Spirit=0.05, Mp5=0.1, Stamina=0.05, SpellPenetration=2.7, EffectDamage=1.6 )",
   ["6:frost"] = '( Pawn: v1: "LOLA Mage (Frost)": SpellDamage=1, FrostSpellDamage=1, FireSpellDamage=0.05, '
-    .. "ArcaneSpellDamage=0.05, SpellHitRating=12, SpellCritRating=9, SpellHasteRating=10, Intellect=0.4, "
-    .. "Spirit=0.05, Mp5=0.1, Stamina=0.05 )",
+    .. "ArcaneSpellDamage=0.05, SpellHitRating=13, SpellCritRating=9.4, SpellHasteRating=9, Intellect=0.45, "
+    .. "Spirit=0.2, Mp5=0.4, Stamina=0.05, SpellPenetration=2.7, EffectDamage=1.9 )",
   -- Holy paladin: from a model of the spec, kept below it as short fights want more healing; intellect and crit feed
   -- Illumination's mana back (docs/research/healing.md)
   [7] = '( Pawn: v1: "LOLA Holy Paladin": Healing=1, Intellect=1.2, SpellCritRating=16.8, SpellHasteRating=8, '
