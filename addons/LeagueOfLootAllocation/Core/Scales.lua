@@ -220,10 +220,10 @@ Scales.DEFAULTS = {
   ["16:fury"] = '( Pawn: v1: "LOLA Fury": Ap=1, Strength=2.2, Agility=1.7, HitRating=50, CritRating=31.6, '
     .. "HasteRating=17.6, ExpertiseRating=23.5, ArmorPenetration=0.39, MeleeDps=12.6, OffHandDps=2.66, "
     .. "Speed=135, EffectDamage=3.1 )",
-  -- Protection warrior: staying alive and easy to heal, as tanks asked; threat counts little, hit
-  -- enough to reach its cap, for taunts (docs/research/tanks.md)
+  -- Protection warrior: staying alive and easy to heal, as tanks asked; threat counts little; some
+  -- hit, as each 1% makes 1% fewer taunts miss (docs/research/tanks.md)
   [17] = '( Pawn: v1: "LOLA Protection Warrior": Stamina=1, Strength=0.25, Agility=1.5, Ap=0.07, '
-    .. "HitRating=25, CritRating=1.68, HasteRating=0.2, ExpertiseRating=18, ArmorPenetration=0.03, "
+    .. "HitRating=14, CritRating=1.68, HasteRating=0.2, ExpertiseRating=18, ArmorPenetration=0.03, "
     .. "DefenseRating=2.5, BlockRating=0.05, BlockValue=1.1, DodgeRating=1.2, ParryRating=1, Armor=0.11, "
     .. "BonusArmor=0.11, MeleeDps=0.4 )",
   -- Shadow priest: WoWSims' Shadow weights, corrected by simulating LOLA's own sets; haste 0 (measured as nothing)
