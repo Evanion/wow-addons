@@ -2,7 +2,7 @@
 --   raid: the best of everything in the current phase
 --   preRaid: no raid drops
 --   lowEffort: quests, dungeon drops, vendors (Booty Bay badges among them) and crafting
--- Only items the character can use, its build fights with and not made for casters when it casts nothing
+-- Only items the character can use, its build fights with and not made for a role its class does not have
 -- (Core/Usable.lua). A crafted item that binds on pickup
 -- counts only when the character has its profession. PvP items only when asked. A set's pieces go in when their
 -- bonuses make up for what they replace (opts.bonuses, Gear.Bonuses). Pure.
@@ -105,7 +105,7 @@ function Recommend.Candidates(scale, items, stage, opts)
   local dual = ns.Usable.CanDualWield(opts.class, opts.level)
   for _, item in ipairs(items) do
     local ok, learn = ns.Usable.Check(item, who)
-    local fits = not ns.Usable.Misfit(item, opts.weapons) and not ns.Usable.ForCasters(item, opts.class)
+    local fits = not ns.Usable.Misfit(item, opts.weapons) and not ns.Usable.OtherRole(item, opts.class)
     if ok and fits and Recommend.Allowed(item, stage, opts) then
       c.learn[item] = learn
       local loc = item.equipLoc
