@@ -51,12 +51,23 @@ local function item(id)
   return ns.State.Item(id) or nil
 end
 
--- the character's own strength, agility, stamina, intellect and spirit, for procs that raise one by a share
+-- a number the game hides from addons (it does in a fight): nothing can be worked out from it
+local function secret(v)
+  return issecretvalue and issecretvalue(v)
+end
+
+-- the character's own strength, agility, stamina, intellect and spirit, for procs that raise one by a share; in a
+-- fight, as last read before it
 local BASE = { "strength", "agility", "stamina", "intellect", "spirit" }
+local lastStats = {}
 local function ownStats()
   local out = {}
   for i, stat in ipairs(BASE) do
-    out[stat] = UnitStat and select(2, UnitStat("player", i)) or nil
+    local v = UnitStat and select(2, UnitStat("player", i)) or nil
+    if not secret(v) then
+      lastStats[stat] = v
+    end
+    out[stat] = lastStats[stat]
   end
   return out
 end
@@ -107,8 +118,37 @@ local function slotsOf(loadout, ctx)
 end
 
 local built = {} -- context name .. stage -> { loadout, candidates }
+local stale = false -- cleared in a fight: built again after it
+
+local function fighting()
+  return InCombatLockdown and InCombatLockdown() or false
+end
+
+-- The loadouts again. In a fight the game stops an addon that works this long, so they stay as they are until it ends.
 function Window.Clear()
-  built = {}
+  if fighting() then
+    stale = true
+    return
+  end
+  built, stale = {}, false
+end
+
+-- FightOver(): what waited for the end of the fight
+function Window:FightOver()
+  if stale then
+    Window.Clear()
+  end
+  self:Refresh()
+end
+
+-- are all of a set's loadouts worked out?
+local function ready(ctx)
+  for _, stage in ipairs(ns.Recommend.STAGES) do
+    if not built[ctx.name .. "|" .. stage] then
+      return false
+    end
+  end
+  return true
 end
 
 local function presetLoadout(ctx, stage)
@@ -163,7 +203,11 @@ function Window.Crushing(ctx)
     return nil
   end
   local base, mod = UnitDefense("player")
-  return ns.Caps.Crushing((base or 0) + (mod or 0), GetDodgeChance() or 0, GetParryChance() or 0, GetBlockChance() or 0)
+  local dodge, parry, block = GetDodgeChance(), GetParryChance(), GetBlockChance()
+  if secret(base) or secret(mod) or secret(dodge) or secret(parry) or secret(block) then
+    return nil
+  end
+  return ns.Caps.Crushing((base or 0) + (mod or 0), dodge or 0, parry or 0, block or 0)
 end
 
 local function bisState()
@@ -179,6 +223,9 @@ local function bisState()
     if c.name == Window.set then
       ctx = c
     end
+  end
+  if fighting() and not ready(ctx) then
+    return nil, "In combat: your loadouts are worked out when the fight ends"
   end
   s.set, s.setLabel = ctx.name, "Set: " .. setLabel(ctx)
 
@@ -352,9 +399,9 @@ local function setSize(setId)
 end
 
 local function compareState()
-  local s = bisState() -- the set, loadout and what each slot holds
+  local s, problem = bisState() -- the set, loadout and what each slot holds
   if not s then
-    return nil
+    return nil, problem
   end
   local ctx, loadout = Window.ctx, Window.loadoutNow
   local slot = Window.cmpSlot or Window.picked or 1
@@ -633,7 +680,7 @@ function Window.Tree()
       body, left = ns.Compare.Tree(c), s.right
       right = "Score under your " .. ns.Specs.Name(Window.ctx.spec) .. " scale"
     else
-      body = placeholder("LOLA has no scale for your spec: pick one on the Scales tab")
+      body = placeholder(s)
     end
   elseif Window.tab == "damage" then
     body = ns.DamageTab.Tree(damageState())

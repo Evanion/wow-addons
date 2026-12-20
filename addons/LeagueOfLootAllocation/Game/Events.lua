@@ -63,6 +63,8 @@ frame:SetScript("OnEvent", function(_, event, arg, success)
     clearSoon()
   elseif event == "BANKFRAME_CLOSED" then
     bankOpen = false
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    ns.Window:FightOver()
   elseif CLEARS[event] then
     rebuild = true
     clearSoon()
@@ -71,6 +73,7 @@ end)
 
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 for _, event in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED" }) do
   frame:RegisterEvent(event)
 end
