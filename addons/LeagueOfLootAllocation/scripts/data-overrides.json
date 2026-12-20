@@ -861,7 +861,7 @@
     }
   },
   "setBonuses": {
-    "_about": "Estimates for set bonuses that change a spell, in the spec's main stat (as the relics in items._relics): the share of output the bonus adds, at about 15 spell power or healing, or 20 attack power, per 1% (Forever tier 1 gear). Survival and utility bonuses count nothing.",
+    "_about": "Estimates for set bonuses that change a spell, in the spec's main stat (as the relics in items._relics): the share of output the bonus adds, at about 15 spell power or healing, or 20 attack power, per 1% (Forever tier 1 gear). Survival bonuses count the stamina that saves as many tanks in simulation; utility bonuses count nothing.",
     "2112": {
       "2": {
         "_name": "Grovekeeper Raiment 2: stats",
@@ -1286,7 +1286,10 @@
         }
       },
       "5": {
-        "_name": "Grovekeeper Rage 5: Barkskin more often; survival, counts nothing"
+        "_name": "Grovekeeper Rage 5: Barkskin every 40 s instead of 60; simulated to save as many bears as 25 stamina (docs/research/tanks.md)",
+        "st": {
+          "2": 25
+        }
       }
     },
     "2114": {
