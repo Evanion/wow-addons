@@ -319,6 +319,53 @@ describe("the game layer", function()
     assert.equals(2, t.children[3].children[2].children[1].children[3].props.id)
   end)
 
+  it("works the loadouts out after a fight, not in it, and reads no number the game hides then", function()
+    local W = ns.Window
+    local SECRET, fighting, hidden = {}, true, true
+    local before = { _G.InCombatLockdown, _G.UnitStat, _G.issecretvalue }
+    finally(function()
+      _G.InCombatLockdown, _G.UnitStat, _G.issecretvalue = before[1], before[2], before[3]
+    end)
+    _G.InCombatLockdown = function()
+      return fighting
+    end
+    _G.UnitStat = function()
+      return 0, hidden and SECRET or 100
+    end
+    _G.issecretvalue = function(v)
+      return v == SECRET
+    end
+    local preset, seen = ns.Loadouts.Preset, {}
+    ns.Loadouts.Preset = function(scale, items, stage, o)
+      seen[#seen + 1] = o.base.spirit or "none"
+      return preset(scale, items, stage, o)
+    end
+    local function text()
+      local first = W.Tree().children[3].children[1]
+      return first.id == "soon" and first.props.text or nil
+    end
+    for _, tab in ipairs({ "bis", "compare" }) do
+      W.tab = tab
+      assert.truthy(text():find("In combat", 1, true))
+    end
+    assert.same({}, seen)
+    W.tab, fighting, hidden = "bis", false, false
+    W:FightOver()
+    assert.is_nil(text())
+    local n = #seen
+    assert.are.equal(100, seen[1])
+    -- the next fight: shown as they are, though the bags changed
+    fighting, hidden = true, true
+    W.Clear()
+    assert.is_nil(text())
+    assert.are.equal(n, #seen)
+    fighting = false
+    W:FightOver()
+    assert.is_nil(text())
+    assert.are.equal(2 * n, #seen)
+    assert.are.equal(100, seen[#seen]) -- still hidden: as last read
+  end)
+
   it("lists a slot's enchants, tries one on, and picks again for an item tried on", function()
     local W = ns.Window
     local h = W.handlers
