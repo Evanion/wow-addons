@@ -118,7 +118,9 @@ Layout.Compose("datatable", {
         children = head,
       },
     }
+    local stripe = false
     for i, r in ipairs(p.rows) do
+      stripe = not r.section and not stripe -- a section starts over
       local rid = id .. ".r" .. i
       if r.section then
         kids[#kids + 1] = {
@@ -136,7 +138,15 @@ Layout.Compose("datatable", {
         kids[#kids + 1] = {
           id = rid,
           type = "listrow",
-          props = { line = line, gap = 10, padX = 8, action = r.action, payload = r.payload, picked = r.picked },
+          props = {
+            line = line,
+            gap = 10,
+            padX = 8,
+            action = r.action,
+            payload = r.payload,
+            picked = r.picked,
+            stripe = stripe,
+          },
           meta = { h = p.rowH or 28 },
           children = cells,
         }

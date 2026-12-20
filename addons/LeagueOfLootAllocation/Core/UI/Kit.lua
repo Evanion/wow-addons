@@ -4,7 +4,8 @@
 -- licence).
 --
 --   Kit.C("panel") -> { r, g, b, 1 }       Kit.Hex("dim") -> "9a9fa8"       Kit.Color("dim", text)
---   Kit.Accent(), Kit.Primary(), Kit.PrimaryHover()
+--   Kit.Use(theme)           the theme everything is drawn in from now on ("modern" | "fantasy"); Kit.theme is its data
+--   Kit.Accent()
 --   Kit.Text(parent, opts)   opts.font "ui" | "display", opts.size, opts.color, opts.justify, opts.wrap
 --   Kit.SetFont(fs, font, size, bold), Kit.SetColor(fs, color)
 --   Kit.Box(frame, fill, line), Kit.Fill(tex, color), Kit.Line(frame, side, color), Kit.Chrome(frame)
@@ -17,7 +18,10 @@ ns.Kit = Kit
 local cache = {}
 local function parse(hex)
   hex = hex:gsub("#", "")
-  return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1 }
+  local function part(i)
+    return tonumber(hex:sub(i, i + 1), 16) / 255
+  end
+  return { part(1), part(3), part(5), #hex == 8 and part(7) or 1 } -- "#rrggbbaa": see-through
 end
 
 function Kit.C(name)
@@ -60,18 +64,48 @@ local function shade(c, ratio)
 end
 
 local accent = { T.accent[1] / 255, T.accent[2] / 255, T.accent[3] / 255, 1 }
-local primary = shade(accent, T.primaryContrast)
-local primaryHover = shade(accent, T.primaryHoverContrast)
+-- what a theme may colour apart, and Modern draws in the accent and its shades
+local DERIVED = {
+  primary = Kit.Hex(shade(accent, T.primaryContrast)),
+  primaryHover = Kit.Hex(shade(accent, T.primaryHoverContrast)),
+  primaryLine = Kit.Hex(accent),
+  focus = Kit.Hex(accent), -- the text field being typed in
+  mark = Kit.Hex(accent), -- a check's mark
+  markLine = Kit.Hex(accent),
+  onLine = Kit.Hex(accent),
+}
+DERIVED.on = DERIVED.primary
+local BASE = {}
+for name, hex in pairs(T.color) do
+  BASE[name] = hex
+end
+for name, hex in pairs(DERIVED) do
+  BASE[name] = "#" .. hex
+end
 
 function Kit.Accent()
   return accent
 end
-function Kit.Primary()
-  return primary
+
+-- Use(name): the theme's colours in T.color, over Modern's. What is already drawn keeps its look: Game/Theme.lua
+-- draws the windows again.
+function Kit.Use(name)
+  local theme = T.themes[name] or T.themes.modern
+  Kit.theme = theme
+  for key in pairs(T.color) do
+    T.color[key] = nil
+  end
+  for key, hex in pairs(BASE) do
+    T.color[key] = hex
+  end
+  for key, hex in pairs(theme.color or {}) do
+    T.color[key] = hex
+  end
+  for key in pairs(cache) do
+    cache[key] = nil
+  end
 end
-function Kit.PrimaryHover()
-  return primaryHover
-end
+Kit.Use("modern")
 
 -- ------------------------------------------------------------------------------------------------ fonts
 
@@ -89,6 +123,9 @@ function Kit.FontPath(font, bold)
   if loc == "koKR" or loc == "zhCN" or loc == "zhTW" then
     return _G.STANDARD_TEXT_FONT
   end
+  if Kit.theme.font == "game" then
+    return _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+  end
   return font == "display" and Kit.FONTS.display or bold and Kit.FONTS.uiBold or Kit.FONTS.ui
 end
 
@@ -101,6 +138,9 @@ end
 function Kit.SetColor(fs, color)
   local c = type(color) == "table" and color or Kit.C(color or "text")
   fs:SetTextColor(c[1], c[2], c[3], c[4] or 1)
+  if Kit.theme.pageTint and fs.SetShadowColor then -- dark ink on parchment has no shadow
+    fs:SetShadowColor(0, 0, 0, type(color) == "string" and color:find("^page") and 0 or 1)
+  end
 end
 
 function Kit.Text(parent, opts)
@@ -133,11 +173,27 @@ local function rgba(c)
   return c[1], c[2], c[3], c[4] or 1
 end
 
--- a flat box: fill and line are token names or colours; line false: no border
+-- the lower end of a surface's gradient in this theme, or nil: the surface is flat
+local function lower(fill)
+  local hex = type(fill) == "string" and Kit.theme.gradient and Kit.theme.gradient[fill]
+  return hex and Kit.C(hex)
+end
+
+local function gradient(tex, top, bottom)
+  tex:SetGradient("VERTICAL", CreateColor(rgba(bottom)), CreateColor(rgba(top)))
+end
+
+-- a box: fill and line are token names or colours; line false: no border
 function Kit.Box(frame, fill, line)
   if frame.SetBackdrop then
+    fill = fill or "panel"
     frame:SetBackdrop(EDGE)
-    frame:SetBackdropColor(rgba(fill or "panel"))
+    frame:SetBackdropColor(rgba(fill))
+    local bottom = lower(fill)
+    if frame.Center and CreateColor and (bottom or frame.graded) then
+      gradient(frame.Center, fill, bottom or fill) -- once graded, a flat fill is a gradient of one colour
+      frame.graded = true
+    end
     if line == false then
       frame:SetBackdropBorderColor(0, 0, 0, 0)
     else
@@ -155,11 +211,10 @@ function Kit.Chrome(frame)
   local tex = frame:CreateTexture(nil, "BACKGROUND")
   tex:SetAllPoints()
   tex:SetTexture(WHITE)
-  local top, bottom = Kit.C("chromeTop"), Kit.C("chromeBottom")
   if tex.SetGradient and CreateColor then
-    tex:SetGradient("VERTICAL", CreateColor(rgba(bottom)), CreateColor(rgba(top)))
+    gradient(tex, "chromeTop", "chromeBottom")
   else
-    tex:SetColorTexture(rgba(top))
+    tex:SetColorTexture(rgba("chromeTop"))
   end
   return tex
 end

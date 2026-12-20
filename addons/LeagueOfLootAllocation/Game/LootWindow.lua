@@ -31,15 +31,15 @@ end
 
 -- ------------------------------------------------------------------------------------------------------ frames
 
-local function makeFrame(name, w, h, handlers)
+local function makeFrame(name, w, h, handlers, portrait)
   local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
-  Kit.Box(f, "bg", "frame")
   f:SetSize(w, h)
   f:SetPoint("CENTER")
   f:SetFrameStrata("HIGH")
   f:SetMovable(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
+  Kit.Window(f, portrait)
   f:Hide()
   if UISpecialFrames then
     table.insert(UISpecialFrames, name)
@@ -1234,10 +1234,17 @@ function LootWindow.Refresh()
   end
 end
 
+-- Redraw(): all of it, after a change of theme
+function LootWindow.Redraw()
+  LootWindow.Refresh()
+  LootWindow.RenderRollFor()
+  LootWindow.RefreshTrade()
+end
+
 function LootWindow.Toggle()
   if not LootWindow.councilFrame then
     LootWindow.councilFrame, LootWindow.councilRenderer =
-      makeFrame("LOLALootCouncil", LootUI.COUNCIL_W, LootUI.COUNCIL_H, council)
+      makeFrame("LOLALootCouncil", LootUI.COUNCIL_W, LootUI.COUNCIL_H, council, true)
   end
   local f = LootWindow.councilFrame
   if f:IsShown() then

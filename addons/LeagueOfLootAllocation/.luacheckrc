@@ -19,7 +19,7 @@ read_globals = {
   "GetItemSpell", "GetInventoryItemLink", "GetInventorySlotInfo", "UnitClass", "UnitFactionGroup", "InCombatLockdown",
   "GetInventoryItemID", "UnitLevel", "GetProfessions", "GetProfessionInfo", "C_SkillInfo", "C_EquipmentSet",
   "C_SpecializationInfo", "GetNumSpecGroups", "ItemRefTooltip", "ContainerFrameUtil_EnumerateContainerFrames",
-  "CreateColor", "GetLocale", "UISpecialFrames", "MenuUtil", "IsModifiedClick", "HandleModifiedItemClick",
+  "CreateColor", "C_Texture", "GetLocale", "UISpecialFrames", "MenuUtil", "IsModifiedClick", "HandleModifiedItemClick",
   "GetCursorPosition", "GetCurrentKeyBoardFocus", "unpack", "strtrim", "wipe", "date", "time", "GetTime",
   "UnitGUID", "UnitName", "UnitIsPlayer", "UnitIsUnit", "UnitExists", "UnitIsConnected", "CanInspect", "NotifyInspect",
   "ClearInspectPlayer", "InspectFrame", "IsInRaid", "GetNumGroupMembers", "GetNumSubgroupMembers",

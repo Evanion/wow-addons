@@ -60,6 +60,21 @@ describe("the roll frame", function()
     assert.equal("Everyone passed", ns.Frame.cards[5].result:GetText())
   end)
 
+  it("draws the cards again in another theme, and keeps quality and the counts' colours", function()
+    ns.Frame:Show({ ns.View.Build(roll()) })
+    local card, color = ns.Frame.cards[1], ns.Tokens.color
+    local panel, need = color.panel, color.need
+    ns.UseTheme("fantasy")
+    assert.are_not.equal(panel, color.panel)
+    assert.equal(need, color.need)
+    assert.is_false(card.frame:IsShown())
+    assert.are_not.equal(card, ns.Frame.cards[1])
+    assert.equal(105, ns.Frame.cards[1].frame:GetHeight())
+    ns.UseTheme("modern")
+    assert.equal(panel, color.panel)
+    assert.is_nil(ns.Tokens.rim)
+  end)
+
   it("hides the cards of rolls that ended", function()
     ns.Frame:Show({ ns.View.Build(roll()), ns.View.Build(roll()) })
     ns.Frame:Show({ ns.View.Build(roll()) })

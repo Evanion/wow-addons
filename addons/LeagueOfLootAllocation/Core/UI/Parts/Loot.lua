@@ -28,7 +28,7 @@ Layout.Compose("addslot", {
     return {
       id = id,
       type = "box",
-      props = { fill = "bg", line = "controlLine", layout = "row", padX = 8 },
+      props = { fill = "field", line = "controlLine", layout = "row", padX = 8 },
       meta = { h = 30 },
       children = {
         text(id .. ".t", p.text or "Alt-click an item in your bags or a boss's loot", { grow = 1 }, {

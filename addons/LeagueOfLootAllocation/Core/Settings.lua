@@ -1,4 +1,4 @@
--- LOLA's settings (board "Settings"): what it adds to the game, each one on or off. Pure.
+-- LOLA's settings (board "Settings"): what it adds to the game, each one on or off, and its look. Pure.
 --   Settings.Get(key) -> on?   Settings.Set(key, on)   Settings.OnChange(fn): fn(key, on) after each Set
 --   Settings.Bind(key, get, set): a setting another part of the addon keeps itself (the roll cards: Game/Launcher.lua)
 local _, ns = ...
@@ -17,6 +17,7 @@ Settings.DEFAULTS = {
   plates = true, -- GearScore beside players' health bars on nameplates (Plater's or the game's)
   inspect = true, -- inspect group members to read their GearScore
   minimap = false, -- the minimap button
+  theme = "modern", -- the look: a key of Core/UI/Tokens.lua's themes
   lootAltClick = true, -- Alt-click an item in the bags adds it to the loot (Game/Rolls.lua)
   lootChat = true,
   lootPost = true, -- awards, trades and take-backs in raid chat
@@ -52,13 +53,16 @@ end
 
 function Settings.Set(key, on)
   local s = store()
+  if type(Settings.DEFAULTS[key]) ~= "string" then
+    on = on and true or false
+  end
   if bound[key] then
-    bound[key].set(on and true or false)
+    bound[key].set(on)
   elseif s then
-    s[key] = on and true or false
+    s[key] = on
   end
   for _, fn in ipairs(listeners) do
-    fn(key, on and true or false)
+    fn(key, on)
   end
 end
 

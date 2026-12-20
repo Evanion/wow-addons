@@ -668,7 +668,7 @@ function Window.Tree()
         id = "title",
         type = "titlebar",
         props = { title = "LOLA", action = "close", right = gsText, stripe = stripe },
-        meta = { h = 36 },
+        meta = { h = Kit.TitleHeight() },
       },
       { id = "tabs", type = "tabs", props = { tabs = TABS, active = Window.tab, action = "tab" }, meta = { h = 28 } },
       {
@@ -793,6 +793,12 @@ function handlers.moved()
 end
 
 -- a check on the Settings tab: its key, on or off
+function handlers.theme(p)
+  if p.key ~= ns.Settings.Get("theme") then
+    ns.Settings.Set("theme", p.key)
+  end
+end
+
 function handlers.setting(p)
   ns.Settings.Set(p.payload, p.checked)
   Window:Refresh()
@@ -1224,7 +1230,6 @@ end
 
 function Window:Create()
   local f = CreateFrame("Frame", "LOLAWindow", UIParent, "BackdropTemplate")
-  Kit.Box(f, "bg", "frame")
   f:SetSize(Window.W, Window.H)
   local at = LOLA_DB.window
   f:SetPoint(
@@ -1238,6 +1243,7 @@ function Window:Create()
   f:SetMovable(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
+  Kit.Window(f, true)
   f:Hide()
   if UISpecialFrames then
     table.insert(UISpecialFrames, "LOLAWindow") -- Escape closes it

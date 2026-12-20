@@ -40,6 +40,25 @@ local T = {
     q5 = "#ff8000",
     slotEmpty = "#151515", -- an empty slot
     slotLine = "#2c2c2c",
+    -- parts a theme may draw apart from the surface they share in Modern
+    field = "#0f1014", -- text fields
+    row = "#15171c", -- a row of a list in a panel
+    picked = "#1d2027", -- the picked row
+    stripe = "#00000000", -- every other row of a table
+    groove = "#1d2027", -- behind a bar
+    tabIdle = "#9a9fa8", -- a tab that is not open
+    onText = "#ffffff",
+    primaryText = "#ffffff",
+    off = "#1d2027", -- a button that can't be pressed
+    offLine = "#3a3d44",
+    offText = "#cfcdc7",
+    -- a page to read (the Guide)
+    page = "#15171c",
+    pageLine = "#262930",
+    pageHeading = "#ffd100",
+    pageText = "#cfcdc7",
+    pageMark = "#4fb477",
+    pageDim = "#9a9fa8",
   },
 
   font = {
@@ -47,6 +66,85 @@ local T = {
     display = "Marcellus, Georgia, serif", -- headings; in game: Marcellus, shipped in media/Fonts
   },
 }
+
+-- The themes (Settings, Look). Each is data: the colours it changes (the rest are those above), the lower end of a
+-- surface's gradient, and which of the game's own art it uses, by name (nothing of it is shipped). A theme never
+-- changes what a colour says: item quality, better and worse, the accent.
+T.themes = {
+  modern = {
+    offAlpha = 0.45, -- a button that can't be pressed
+  },
+  fantasy = {
+    offAlpha = 1,
+    font = "game",
+    framed = true, -- the game's metal window edge, with a portrait where the window has tabs
+    tabs = "card", -- the open tab is a card, not an underline
+    slots = true, -- a bronze frame around an item's icon
+    tint = { 0.72, 0.6, 0.48 }, -- the metal, towards bronze
+    veil = 0.8, -- how much of the leather behind a window is covered
+    pageTint = { 0.92, 0.88, 0.8 },
+    color = {
+      bg = "#14100d",
+      panel = "#261d16",
+      control = "#3b2d22",
+      chromeTop = "#33271e",
+      chromeBottom = "#17110d",
+      line = "#4a3829",
+      lineSoft = "#382a1f",
+      controlLine = "#65503b",
+      frame = "#4a3829",
+      frameLit = "#8a6643",
+      text = "#f4ece0",
+      soft = "#e3d8c6",
+      dim = "#b0a290",
+      heading = "#f2cd6b",
+      tab = "#d3c5af",
+      slotEmpty = "#0c0907",
+      slotLine = "#3d2f23",
+      field = "#0d0a08",
+      row = "#00000000",
+      picked = "#d9a94f2b",
+      stripe = "#aa805621",
+      groove = "#0d0907",
+      tabIdle = "#d3c5af",
+      tabOpen = "#54402c",
+      tabLine = "#7d5f40",
+      tabTop = "#d9a94f",
+      on = "#54402c",
+      onLine = "#d9a94f",
+      onText = "#f2cd6b",
+      primary = "#a3301f",
+      primaryHover = "#b93a27",
+      primaryLine = "#c2664a",
+      primaryText = "#ffe9c4",
+      focus = "#d9a94f",
+      mark = "#f2cd6b",
+      markLine = "#d9a94f",
+      off = "#00000000",
+      offLine = "#44382d",
+      offText = "#8d8172",
+      veil = "#110d0a",
+      slotDark = "#0a0705",
+      slotMetal = "#a87a4d",
+      page = "#c9ae83",
+      pageLine = "#4a3829",
+      pageHeading = "#4c260f",
+      pageText = "#352013",
+      pageMark = "#7d4a1c",
+      pageDim = "#5c4430",
+    },
+    gradient = { -- the colour at the bottom; the one above is at the top
+      panel = "#1e1712",
+      control = "#2b2018",
+      on = "#3b2c1f",
+      tabOpen = "#33261b",
+      primary = "#761b11",
+      primaryHover = "#8a2317",
+      slotMetal = "#5f4229",
+    },
+  },
+}
+T.THEMES = { { "modern", "Modern" }, { "fantasy", "Fantasy" } } -- in the order Settings shows them
 if type(ns) == "table" then
   ns.Tokens = T
 end

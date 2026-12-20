@@ -47,7 +47,25 @@ local function window(key, title)
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  Lists.dress(w, title)
+  f:Hide()
+  if UISpecialFrames then
+    table.insert(UISpecialFrames, "LOLA" .. key) -- Escape closes it
+  end
+  return w
+end
+
+-- what a window is drawn with, in the theme now used: in a holder of its own, so a change of theme makes a new one
+function Lists.dress(w, title)
+  w.titleText, w.rows, w.clear = title, {}, nil
+  if w.holder then
+    w.holder:Hide()
+  end
+  local f = CreateFrame("Frame", nil, w.frame)
+  w.holder = f
+  f:SetAllPoints()
   w.box = Draw.box(f, C.panel, C.frame)
+  Draw.rim(f)
   w.title = Draw.text(f, 12, true, C.heading)
   w.title:SetPoint("TOPLEFT", PAD, -6)
   w.title:SetText(title)
@@ -61,13 +79,8 @@ local function window(key, title)
   close.label:SetPoint("CENTER")
   close.label:SetText("x")
   close:SetScript("OnClick", function()
-    f:Hide()
+    w.frame:Hide()
   end)
-  f:Hide()
-  if UISpecialFrames then
-    table.insert(UISpecialFrames, "LOLA" .. key) -- Escape closes it
-  end
-  return w
 end
 
 local function row(w, i)
@@ -75,10 +88,10 @@ local function row(w, i)
   if r then
     return r
   end
-  r = CreateFrame("Button", nil, w.frame)
+  r = CreateFrame("Button", nil, w.holder)
   w.rows[i] = r
   r:SetSize(WIDTH - 2, ROW)
-  r.bg = Draw.fill(r, "BACKGROUND", C.panel)
+  r.bg = Draw.fill(r, "BACKGROUND", C.picked)
   r.bg:SetAllPoints()
   r.line = Draw.fill(r, "BORDER", C.line)
   r.line:SetPoint("TOPLEFT")
@@ -121,7 +134,7 @@ local function fill(w, rows, note)
     r.link, r.tip, r.onClick = spec.link, spec.tip, spec.onClick
     r.left:SetText(spec.left)
     r.right:SetText(spec.right or "")
-    r.bg:SetColorTexture(RGB(spec.picked and C.picked or C.panel))
+    r.bg:SetShown(spec.picked and true or false)
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", w.frame, "TOPLEFT", 1, y)
     r:Show()
@@ -160,7 +173,7 @@ end
 local function owed()
   local w = window("owed", L.OWED)
   if not w.clear then
-    local b = CreateFrame("Button", nil, w.frame)
+    local b = CreateFrame("Button", nil, w.holder)
     w.clear = b
     b:SetSize(52, 18)
     b:SetPoint("TOPRIGHT", -26, -4)
@@ -196,6 +209,14 @@ function Lists:Update()
       DRAW[key]()
     end
   end
+end
+
+-- Redraw(): the windows made anew, after a change of theme
+function Lists:Redraw()
+  for _, w in pairs(self.windows) do
+    Lists.dress(w, w.titleText)
+  end
+  self:Update()
 end
 
 function Lists:Toggle(key)

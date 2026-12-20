@@ -123,6 +123,18 @@ function Frame:SetTime(index, label, fraction)
   end
 end
 
+-- Redraw(): the cards made anew, after a change of theme
+function Frame:Redraw()
+  if not self.frame then
+    return
+  end
+  for _, card in ipairs(self.cards) do
+    card.frame:Hide()
+  end
+  self.cards = {}
+  self:Render()
+end
+
 function Frame:Render()
   local f = self:Create()
   local views = self.editing and samples() or self.views

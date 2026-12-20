@@ -1,5 +1,6 @@
--- The Settings tab (board "Settings"): two columns of groups, each a heading over checks with a dim note. Pure.
---   SettingsTab.Tree(get) -> the body's nodes; get(key) -> on?
+-- The Settings tab (board "Settings"): two columns of groups, each a heading over checks with a dim note, or
+-- over one choice (the look). Pure.
+--   SettingsTab.Tree(get) -> the body's nodes; get(key) -> on?, or the choice's key
 local _, ns = ...
 
 local SettingsTab = {}
@@ -31,6 +32,7 @@ SettingsTab.GROUPS = {
         },
       },
     },
+    { "Look", choice = { key = "theme", options = ns.Tokens.THEMES } },
     {
       "Caps",
       {
@@ -84,7 +86,16 @@ local function group(g, get)
   local kids = {
     { id = "set." .. g[1], type = "text", props = { text = g[1], color = "heading", bold = true }, meta = { h = 16 } },
   }
-  for _, row in ipairs(g[2]) do
+  if g.choice then
+    h = h + 6 + 24
+    kids[2] = {
+      id = "set." .. g.choice.key,
+      type = "segmented",
+      props = { options = g.choice.options, selected = get(g.choice.key), action = g.choice.key },
+      meta = { h = 24 },
+    }
+  end
+  for _, row in ipairs(g[2] or {}) do
     kids[#kids + 1] = {
       id = "set." .. row[1],
       type = "check",

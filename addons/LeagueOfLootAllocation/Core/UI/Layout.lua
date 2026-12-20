@@ -390,10 +390,12 @@ end
 -- ---------------------------------------------------------------------------------------------------- renderer
 
 local Renderer = {}
+local renderers = setmetatable({}, { __mode = "k" })
 Renderer.__index = Renderer
 
 function Layout.Renderer(root, ctx)
   local r = setmetatable({ root = root, ctx = ctx or Layout.Context({}), frames = {}, pool = {} }, Renderer)
+  renderers[r] = true
   if root.HookScript then
     root:HookScript("OnSizeChanged", function()
       if r.tree then
@@ -402,6 +404,17 @@ function Layout.Renderer(root, ctx)
     end)
   end
   return r
+end
+
+-- Reset(): every renderer forgets its frames, and draws new ones the next time (the theme changed: a frame keeps the
+-- colours it was made with)
+function Layout.Reset()
+  for r in pairs(renderers) do
+    for _, e in pairs(r.frames) do
+      e.frame:Hide()
+    end
+    r.frames, r.pool, r.top = {}, {}, nil
+  end
 end
 
 function Renderer:Frame(id)

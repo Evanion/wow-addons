@@ -81,6 +81,9 @@ local APPLY = {
   end,
   inspect = function() end, -- the next read
   minimap = Launcher.Minimap,
+  theme = function()
+    ns.Theme.Change()
+  end,
 }
 
 function Launcher.Install()
@@ -95,6 +98,7 @@ function Launcher.Install()
       cards:Switch(on)
     end
   end)
+  ns.Theme.Use()
   optionsPage()
   Launcher.Minimap()
   ns.Settings.OnChange(function(key)

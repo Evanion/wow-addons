@@ -63,7 +63,7 @@ function LootUI.Council(c)
         id = "council.title",
         type = "titlebar",
         props = { title = "LOLA \194\183 Loot", action = "close" },
-        meta = { h = 36 },
+        meta = { h = ns.Kit.TitleHeight() },
       },
       {
         id = "council.tabs",

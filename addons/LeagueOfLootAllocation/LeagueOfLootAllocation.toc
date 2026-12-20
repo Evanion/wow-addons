@@ -72,6 +72,7 @@ Core\Loot\KillGear.lua
 Core\Loot\Session.lua
 Core\UI\Tokens.lua
 Core\UI\Kit.lua
+Core\UI\Skin.lua
 Core\UI\Layout.lua
 Core\UI\Widgets.lua
 Core\UI\Parts\Items.lua
@@ -108,4 +109,5 @@ Game\Loot.lua
 Game\Rolls.lua
 Game\Gargul.lua
 Game\LootWindow.lua
+Game\Theme.lua
 Game\Events.lua

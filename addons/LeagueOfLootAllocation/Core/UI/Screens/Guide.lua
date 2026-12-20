@@ -228,6 +228,8 @@ Guide.SECTIONS = {
     {
       "Each thing LOLA adds to the game can be turned off on the Settings tab: tooltip lines, arrows, "
         .. "GearScore lines, reading your group. The minimap button is off until you turn it on.",
+      "Look: Modern is flat and dark. Fantasy has the game's own metal frame, leather and parchment, and its font. It "
+        .. "changes at once, for LOLA's windows and the roll cards.",
     },
   },
   {
@@ -282,7 +284,7 @@ Guide.SECTIONS = {
   },
 }
 
-local PER_LINE = 120 -- characters on a line at the window's width
+local PER_LINE, PER_LINE_GAME = 120, 108 -- characters on a line at the window's width; the game's font is wider
 
 Guide.HEIGHT = 520 -- the room the Guide has in the window
 
@@ -291,11 +293,12 @@ Guide.HEIGHT = 520 -- the room the Guide has in the window
 function Guide.Tree(g)
   g = g or {}
   local kids, used, more = {}, 40, false
+  local perLine = ns.Kit.theme.font == "game" and PER_LINE_GAME or PER_LINE
   for i = (g.offset or 0) + 1, #Guide.SECTIONS do
     local section = Guide.SECTIONS[i]
     local h = 18
     for _, point in ipairs(section[2]) do
-      h = h + 16 * math.ceil(#point / PER_LINE)
+      h = h + 16 * math.ceil(#point / perLine)
     end
     kids[#kids + 1] = {
       id = "guide." .. i,
@@ -313,7 +316,7 @@ function Guide.Tree(g)
     kids[#kids + 1] = {
       id = "guide.more",
       type = "text",
-      props = { text = more and "More below: scroll" or "More above: scroll", color = "dim" },
+      props = { text = more and "More below: scroll" or "More above: scroll", color = "pageDim" },
       meta = { h = 16 },
     }
   end
@@ -321,7 +324,7 @@ function Guide.Tree(g)
     {
       id = "guide",
       type = "box",
-      props = { fill = "panel", line = "line", padX = 12, padY = 10, gap = 8, wheel = "guideScroll" },
+      props = { fill = "page", padX = 12, padY = 10, gap = 8, wheel = "guideScroll" },
       meta = { grow = 1 },
       children = kids,
     },
