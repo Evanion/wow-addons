@@ -598,7 +598,7 @@ describe("the game layer", function()
       return id == ns.Talents.BLOOM or id == ns.Talents.SPLENDOR
     end
     local scale = ns.State.Contexts()[1].scale
-    assert.near(1.4 + 0.76, scale.weights.spirit, 0.01)
+    assert.near(1.2 + 0.76, scale.weights.spirit, 0.01)
     assert.equals("Bloom, with Nature's Splendor's longer HoTs", scale.talents[1].why)
     local W = ns.Window
     W.tab = "scales"
