@@ -1232,6 +1232,7 @@ function Home.Gather(force)
       tostring(ns.CraftingData and ns.CraftingData.data),
       heldKey(holdings, keep, ns.Holdings.PLACES.usable),
       guildKey(),
+      tostring(ns.Holdings.UsesGuildBank()),
     }, "|")
     local c = Home.Piece("gatherCrafting", craftKey, gatherCrafting, index)
     local m = c and c.m

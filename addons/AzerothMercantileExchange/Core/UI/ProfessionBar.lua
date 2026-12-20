@@ -60,7 +60,7 @@ end
 PB.Queue = queue
 
 local function heldTotal(itemID)
-  local h = ns.Trading.Held(itemID)
+  local h = ns.Holdings.Usable(ns.Trading.Held(itemID))
   return h.bags + h.bank + (h.mail or 0) + h.guildBank -- what's on the auction house is for sale, not at hand
 end
 
@@ -88,7 +88,7 @@ function PB.Plan()
     recipe = recipeOf,
     producers = ns.Recipes.Producers,
     held = function(id)
-      return ns.Trading.Held(id)
+      return ns.Holdings.Usable(ns.Trading.Held(id))
     end,
     me = ns.Trading.CharKey(),
     craft = ns.CraftModel.Craft(),
