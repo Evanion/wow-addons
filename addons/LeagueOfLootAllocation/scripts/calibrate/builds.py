@@ -108,6 +108,7 @@ def spec(path):
 
 CASTER = dict(caster=True, mana=True)
 ARCANE, FIRE = "050205223101311531-5500003-003", "0502052001001-55500001230133031-003"
+FROST = "203205-5-053500011121331251"
 BUILDS = {  # in the order of each class's talent trees: a graph's colours follow it
     "Balance": Build("druid", 1, None, spec("druid/balance"), ("arcane", "nature"), **CASTER),
     "Feral": Build("druid", 2, None, cat, mana=True),
@@ -118,6 +119,7 @@ BUILDS = {  # in the order of each class's talent trees: a graph's colours follo
     "Survival (weave)": Build("hunter", 5, 3, hunter("sv_weave"), build="weave", mana=True),
     "Arcane": Build("mage", 6, 1, lambda: mage(ARCANE, "arcane"), ("arcane",), **CASTER),
     "Fire": Build("mage", 6, 2, lambda: mage(FIRE, "deepFire"), ("fire",), **CASTER),
+    "Frost": Build("mage", 6, 3, lambda: mage(FROST, "frost"), ("frost",), **CASTER),
     "Retribution": Build("paladin", 9, None, retribution, ("holy",), mana=True),
     "Shadow": Build("priest", 10, None, spec("priest/dps"), ("shadow",), **CASTER),
     "Assassination": Build("rogue", 11, 1, lambda: rogue("00530311231251031-32030302020103-001", False)),

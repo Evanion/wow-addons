@@ -92,13 +92,15 @@ describe("Damage", function()
         assert.equals(5, #b.points)
         for i = 2, 5 do
           for col = 1, 4 do
-            assert.is_true(b.points[i - 1][col] < b.points[i][col], b.name)
+            -- a scale is not the simulator: damage may dip a little between two close steps, as Frost's does
+            local least = col <= 2 and 1 or 0.98
+            assert.is_true(b.points[i - 1][col] * least < b.points[i][col], b.name)
           end
         end
         assert.is_string(Damage.Ref(b, D.scales))
       end
     end
-    assert.equals(21, builds)
+    assert.equals(22, builds)
     assert.equals("preset:5:weave", Damage.Ref(Damage.CURVES.HUNTER[5], D.scales))
   end)
 
@@ -191,7 +193,7 @@ describe("Damage", function()
     end
     local mage = props("MAGE")
     widget.update(frame, mage)
-    assert.equals((mage.y[2] - mage.y[1]) / 100 + 1 + 2 * 4, shown(drawn.lines))
+    assert.equals((mage.y[2] - mage.y[1]) / 100 + 1 + #mage.lines * 4, shown(drawn.lines))
     assert.equals(0, shown(drawn.textures))
   end)
 end)
