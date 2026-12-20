@@ -82,7 +82,7 @@ def main():
             "sets, against one raid boss with full raid buffs. `scripts/calibrate/README.md` says how, and what the "
             "numbers leave out.", "",
             table(["Build", "Class", "Raid set, 3 min", "Scale"], index), "",
-            "Not measured: " + notes["missing"],
+            "Not on these pages: " + notes["missing"],
         ]) + "\n")
     print("wrote", len(classes) + 1, "pages")
 

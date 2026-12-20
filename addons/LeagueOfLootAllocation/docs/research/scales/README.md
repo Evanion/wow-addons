@@ -15,6 +15,7 @@ Each build is simulated with [WoWSims Forever](https://github.com/wowsims/foreve
 | [Survival (weave)](hunter.md) | Hunter | 1,130 | Kept |
 | [Arcane](mage.md) | Mage | 866 | Kept |
 | [Fire](mage.md) | Mage | 991 | To change |
+| [Frost](mage.md) | Mage | 945 | Kept |
 | [Retribution](paladin.md) | Paladin | 1,006 | Kept |
 | [Shadow](priest.md) | Priest | 991 | Kept |
 | [Assassination](rogue.md) | Rogue | 1,098 | To change |
@@ -28,4 +29,4 @@ Each build is simulated with [WoWSims Forever](https://github.com/wowsims/foreve
 | [Arms](warrior.md) | Warrior | 1,055 | Kept |
 | [Fury](warrior.md) | Warrior | 1,049 | To change |
 
-Healers are in [healing.md](../healing.md). Not measured: tanks, and Frost mages (a PvP spec).
+Not on these pages: healers, which are in [healing.md](../healing.md), and tanks, in [tanks.md](../tanks.md).

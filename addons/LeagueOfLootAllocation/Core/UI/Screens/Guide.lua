@@ -137,7 +137,7 @@ Guide.SECTIONS = {
       "- Its height is your gear's score under that build's scale, enchants counted. Under the line, enchants are "
         .. "missing or the stats suit another build better.",
       "- A number with < before it: your gear scores less than the first step.",
-      "Healers, tanks and Frost Mages have no line yet.",
+      "Healers and tanks have no line yet.",
     },
   },
   {
