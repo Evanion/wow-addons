@@ -1159,6 +1159,11 @@ function Home.Current()
 end
 
 local cache
+-- Home.Last() -> the facts of the last Gather this session, or nil: for a tooltip, which can't wait for a new one
+function Home.Last()
+  return cache and cache.facts
+end
+
 function Home.Gather(force)
   local now = GetServerTime()
   local AME = ns.AME

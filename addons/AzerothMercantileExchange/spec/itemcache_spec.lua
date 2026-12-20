@@ -181,6 +181,39 @@ describe("ItemCache with random-suffix variants", function()
     assert.truthy(names > 0) -- the window hears the names arrived
   end)
 
+  it("asks the game for no name while the saved ones are still packed, then uses those", function()
+    local calls, onUpdate = 0, nil
+    local before = _G.C_TooltipInfo
+    finally(function()
+      _G.C_TooltipInfo = before
+    end)
+    _G.CreateFrame = function()
+      return {
+        SetScript = function(_, _, fn)
+          onUpdate = fn
+        end,
+      }
+    end
+    _G.C_TooltipInfo = {
+      GetItemKey = function()
+        calls = calls + 1
+        return { lines = { { leftText = "Raider Shortsword of the Eagle" } } }
+      end,
+    }
+    local known, other = ns.ItemKey(15211, 1234), ns.ItemKey(15211, 99)
+    C.UnpackLater(ns.Packed.Pack({ [known] = "Raider Shortsword of Magic" }))
+    assert.are.equal("Raider Shortsword", C.Get(known).name)
+    assert.are.equal("Raider Shortsword", C.Get(other).name)
+    onUpdate()
+    assert.are.equal(0, calls)
+    ns.Packed.Ready("variants")
+    onUpdate()
+    assert.are.equal(1, calls) -- only the one that wasn't saved
+    assert.are.equal("Raider Shortsword of Magic", C.Get(known).name)
+    assert.are.equal("Raider Shortsword of the Eagle", C.Get(other).name)
+    assert.is_nil(onUpdate) -- the queue is empty: nothing runs each frame
+  end)
+
   it("builds a variant's link from another item with the same suffix, or the suffix's learned bonus", function()
     local forever = "|cff1eff00|Hitem:15211::::::::1:1488:::1:12917::::::|h[Raider Shortsword of Magic]|h|r"
     C.Pair(forever, 15211, 14324)
