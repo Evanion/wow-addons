@@ -40,20 +40,32 @@ LOLA ships the halfway scales. Against this boss and one that hits 60% harder, a
 and take less burst than before, with one exception: a paladin in item level 56 gear dies about as often and takes 5%
 more burst. The scales from both measures save a few more paladins and warriors, and cost more threat.
 
-**More defense for warriors** (the same day, after a warrior tank reported that the sets miss the defense and hit caps).
-The sets above were LOLA's before this change. With defense at 2.5 stamina instead of 1.2, at the same healing:
+**Warriors, after a tank's report** (the same day). A warrior tank said the sets miss the defense and hit caps, that
+threat is no problem, and that staying alive and being easy to heal matter most. So threat counts for little in the
+warrior's scale now, and defense, agility, dodge and parry for more. "Before" is LOLA 0.1.1; each step was compared in
+two runs, with healing set anew, so compare within a row of the two tables, not between them.
 
-| Warrior, LOLA's best set | Defense | Hit | Deaths | Effective health | Threat |
+| Same healing | Defense | Deaths | Damage taken | Effective health | Threat |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Pre-raid, defense at 1.2 | 364 | 4.2% | 31% | 25,400 | 1,731 |
-| Pre-raid, **at 2.5** | 400 | 3.5% | **26%** | 25,500 | 1,626 |
-| Raid, defense at 1.2 | 393 | 7.2% | 34% | 28,500 | 1,850 |
-| Raid, **at 2.5** | 455 | 3.1% | **19%** | 28,900 | 1,740 |
-| Raid, hit pushed to its cap | 397 | 8.3% | 38% | | 1,876 |
-| Raid, for effective health alone | 391 | | 75% | 31,000 | 1,645 |
+| Pre-raid, 0.1.1 | 364 | 31% | 371 | 25,400 | 1,731 |
+| Pre-raid, defense at 2.5 | 400 | 26% | 364 | 25,500 | 1,626 |
+| Raid, 0.1.1 | 393 | 34% | 290 | 28,500 | 1,850 |
+| Raid, defense at 2.5 | 455 | 19% | 274 | 28,900 | 1,740 |
+| Raid, hit pushed to its cap | 397 | 38% | 301 | | 1,876 |
+| Raid, for effective health alone | 391 | 75% | 336 | 31,000 | 1,645 |
 
-Hit to the cap adds 1% threat and costs lives. More defense did not clearly help paladins, and bears only a little.
-Effective health (health over what armor lets through) says how big a hit a tank survives; sets made for it alone have 7
-to 13% more of it for a paladin or warrior, and die far more often over a 3-minute fight.
+| Less healing, so more die | Defense | Deaths | Damage taken | Effective health | Threat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pre-raid, defense at 2.5 | 400 | 30% | 364 | 25,500 | 1,629 |
+| Pre-raid, **and avoidance over threat** | 399 | **14%** | 335 | 24,900 | 1,529 |
+| Raid, defense at 2.5 | 455 | 29% | 274 | 28,900 | 1,741 |
+| Raid, **and avoidance over threat** | 441 | **19%** | 259 | 28,400 | 1,695 |
+
+The bold rows ship. Bursts stay as they were, except in item level 56 gear: 8% bigger, at 4% less effective health.
+Still more avoidance saves a few more, and costs effective health (3 to 5%). Effective health (health over what armor
+lets through) says how big a hit a tank survives; sets for it alone die far more often over a 3-minute fight.
+
+Paladins: avoidance over threat lowers deaths (30% to 17 to 19% in pre-raid and raid gear) but costs 4 to 12% effective
+health, so their scale waits for a paladin tank's view. More defense helps bears only a little.
 
 **Not in the numbers:** magic damage, adds, and tanks who die to one mechanic. Not checked against tanks' logs.
