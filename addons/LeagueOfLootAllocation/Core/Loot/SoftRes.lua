@@ -8,6 +8,8 @@
 --            count, players }
 --   SoftRes.Who(sr, id) -> { player, ... }, by name    SoftRes.Of(sr, player) -> { { id, times } }, by id
 --   SoftRes.Missing(sr, raid) -> the players in the raid with no reserve, by name
+--   SoftRes.Raid(sr, raid, plus) -> { { name, plus, n } }, those without a reserve first, and the same for those who
+--                                   reserved and are not in the raid, by name; n: how many they reserved
 --   SoftRes.Reminder(sr, raid) -> the lines for raid chat: who has no reserve, the page, and !sr
 --   SoftRes.Base64(text) -> bytes or nil               SoftRes.Json(text) -> value or nil
 local _, ns = ...
@@ -372,6 +374,37 @@ function SoftRes.Missing(sr, raid)
   end
   table.sort(out)
   return out
+end
+
+-- Raid(sr, raid, plus) -> the raid, those without a reserve first, and those who reserved and are not in it
+function SoftRes.Raid(sr, raid, plus)
+  local list, away, inRaid = {}, {}, {}
+  local function row(p)
+    local n = 0
+    for _, r in ipairs(SoftRes.Of(sr, p)) do
+      n = n + r.times
+    end
+    return { name = p, plus = plus and plus[p] or 0, n = n }
+  end
+  for _, p in ipairs(raid or {}) do
+    inRaid[p:lower()] = true
+    list[#list + 1] = row(p)
+  end
+  for p in pairs(sr.by) do
+    if not inRaid[p:lower()] then
+      away[#away + 1] = row(p)
+    end
+  end
+  table.sort(list, function(a, b)
+    if (a.n == 0) ~= (b.n == 0) then
+      return a.n == 0
+    end
+    return a.name < b.name
+  end)
+  table.sort(away, function(a, b)
+    return a.name < b.name
+  end)
+  return list, away
 end
 
 -- Reminder(sr, raid) -> { line, ... }: a heading, the names in short rows (at most four), the page alone on its line,
