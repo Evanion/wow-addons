@@ -354,6 +354,21 @@ describe("Caps", function()
     assert.equals("8 short", rows[3].note)
   end)
 
+  it("counts the enchants on the gear", function()
+    local scale = { name = "bear", specId = 3, weights = {} }
+    local gear = { [1] = item(1, "INVTYPE_HEAD", { defense = 100 }), [5] = item(2, "INVTYPE_CHEST", {}) }
+    gear[1].link, gear[5].link = "|Hitem:1:77:0|h", "|Hitem:2:0:0|h"
+    local worn = ns.Caps.Enchanted(gear)
+    assert.same({ [1] = 77 }, worn)
+    local DEFENSE
+    for index, stat in pairs(ns.Stats.FROM_WOWSIMS) do
+      DEFENSE = stat == "defense" and index or DEFENSE
+    end
+    local enchants = { [77] = { st = { [DEFENSE] = 16 } } }
+    assert.equals("416 of 440", ns.Caps.Status(scale, gear, nil, worn, enchants)[3].haveText)
+    assert.equals("400 of 440", ns.Caps.Status(scale, gear)[3].haveText)
+  end)
+
   it("follows a cap the talents lowered", function()
     local scale = { name = "fury", specId = 16, weights = {}, caps = { hit = 50, expertise = 65 } }
     local rows = ns.Caps.Status(scale, { [1] = item(1, "INVTYPE_HEAD", { hit = 50 }) })

@@ -16,13 +16,31 @@ local function pct(n)
   return (s:gsub("%.0$", ""))
 end
 
--- Status(scale, gear, bonuses) -> { { stat, label, have, cap, ok, haveText, note } } in Caps.ORDER, or {} (no caps)
-function Caps.Status(scale, gear, bonuses)
+-- Enchanted(gear) -> { [slot] = enchant's effect id } of items the character has, from their links
+function Caps.Enchanted(gear)
+  local out = {}
+  for slot, it in pairs(gear) do
+    local id = it.link and tonumber(it.link:match("item:%d+:(%d+)"))
+    out[slot] = id ~= 0 and id or nil
+  end
+  return out
+end
+
+-- Status(scale, gear, bonuses, worn, enchants) -> { { stat, label, have, cap, ok, haveText, note } } in Caps.ORDER,
+-- or {} (no caps). worn = { [slot] = enchant's effect id }, enchants = LOLA_Data.enchants: their stats count too.
+function Caps.Status(scale, gear, bonuses, worn, enchants)
   local caps = ns.Scales.Caps(scale)
   if not caps then
     return {}
   end
   local totals = ns.Gear.Totals(caps, gear, bonuses)
+  for slot, id in pairs(worn or {}) do
+    local e = gear[slot] and enchants and enchants[id]
+    local stats = e and ns.Stats.FromData(e.st) or {}
+    for stat in pairs(caps) do
+      totals[stat] = totals[stat] + (stats[stat] or 0)
+    end
+  end
   local out = {}
   for _, stat in ipairs(Caps.ORDER) do
     local cap = caps[stat]
