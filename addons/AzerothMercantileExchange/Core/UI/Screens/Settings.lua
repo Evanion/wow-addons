@@ -199,8 +199,9 @@ local function general(env)
       title = L["Guild bank"],
       rows = {
         check(L["Keep a guild bank's trades apart from mine"], "guildAccounts"),
+        check(L["Count the guild bank as mine when I craft or shop"], "useGuildBank"),
         {
-          text = L["Off: everything you trade is your own, and the guild bank's contents count as yours to use."],
+          text = L["Both off: everything you trade is your own, and what's in the guild bank is the guild's."],
         },
       },
     },
@@ -364,6 +365,7 @@ end
 -- what each setting does, shown in the game's tooltip on hover (by setting key, or a button's action)
 S.TIPS = {
   guildAccounts = L["For a guild's banker. Adds a For switch to the title bar: what you buy and post while it says the guild is the guild's, and Portfolio shows each account on its own. AME also follows what you take out of and put into the guild bank."],
+  useGuildBank = L["On: the craft queue and shopping lists use what's in the guild bank before buying anything. Off: they buy what you need, even when the guild bank has it. Tooltips show the guild bank's stock either way."],
   windowScale = L["How big the AME window draws, apart from the game's UI scale."],
   ahMode = L["What opens when you talk to an auctioneer: the AME window, which buys, sells and shows your auctions, or the game's own auction house window. The button on each swaps to the other, and AME remembers the last one you used."],
   openWithAH = L["When the game's auction house window opens, AME's window opens next to it."],
@@ -581,6 +583,16 @@ S.EFFECTS = {
       end
     end
     try(ns.App and ns.App.DataChanged, ns.App)
+  end,
+  -- what you have to use changed: the facts built from it, and the Craft queue shopping list, are worked out again
+  useGuildBank = function()
+    try(ns.Home and ns.Home.Forget)
+    try(ns.Commerce and ns.Commerce.Dirty)
+    try(ns.CraftingScreen and ns.CraftingScreen.Dirty)
+    if ns.Events then
+      ns.Events.Fire("QueueChanged")
+      ns.Events.Fire("ShoppingChanged", ns.AME and ns.AME.shopping)
+    end
   end,
   baganator = function(on)
     local bag = ns.Baganator

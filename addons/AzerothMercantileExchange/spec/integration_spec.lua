@@ -1832,6 +1832,20 @@ describe("addon in a stubbed client", function()
         end
       end
       assert.are.equal(6, list.items[3860].need) -- the whole need: the list counts down from what you hold
+      -- 2 bars in the guild bank: still bought, in the queue and on the list, until Settings counts them as yours
+      local function short()
+        return ns.Shopping.Progress({ [3860] = list.items[3860] }, ns.Holdings.Of("usable"), nil)[1].missing
+      end
+      AME_DB.guildBanks = { [ns.AME:MarketRealmName() .. ":Iron Ledger"] = { tabs = { { [3860] = 2 } } } }
+      assert.are.equal(240, PB.Plan().toBuy)
+      assert.are.equal(2, short())
+      assert.are.equal(6, ns.Trading.Held(3860).total) -- tooltips show them all the same
+      ns.SettingsScreen.Apply("useGuildBank", true)
+      assert.are.equal(0, PB.Plan().toBuy)
+      assert.are.equal("guild", PB.Plan().todo[2].kind) -- after the vendor's flux: take them from the guild bank
+      ns.SettingsScreen.Apply("useGuildBank", false)
+      AME_DB.guildBanks = nil
+      env:advance(1) -- the list follows the queue
       -- ... from the same places the queue drew from, so it asks for what the queue buys and no more
       local progress = ns.Shopping.Progress(list.items, ns.Holdings.Of("usable"), nil)
       for _, r in ipairs(progress) do

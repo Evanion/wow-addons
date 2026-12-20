@@ -741,7 +741,7 @@ function Help.Articles()
             L["Stock up rows are the consumables you use up yourself (potions, elixirs, flasks, food, scrolls, bandages, reagents and ammo) while they sell at least 10% under their usual price, the 30-day average."],
             UL({
               L["How many"],
-              L["about a week of your use, less what your characters already have (bags, bank, mailbox and guild banks), and no more than is listed or your gold buys."],
+              L["about a week of your use, less what your characters already have (bags, bank and mailbox), and no more than is listed or your gold buys."],
             }, {
               L["On the right"],
               L["what that saves against the usual price."],
@@ -983,7 +983,7 @@ function Help.Articles()
               L["how many the list asks for."],
             }, {
               L["Have"],
-              L["what your characters on this market hold: bags, bank, mailbox and guild banks."],
+              L["what your characters on this market hold: bags, bank and mailbox."],
             }, {
               L["To buy"],
               L["what's still missing."],
@@ -1356,11 +1356,12 @@ function Help.Articles()
             UL(
               L["this character's bags, then its bank and mail."],
               L["your other characters."],
-              L["a guild bank."],
+              L["a guild bank, if you count it as yours (below)."],
               L["a vendor, when one sells it."],
               L["a step of the queue that makes it."],
               L["the auction house, for the rest."]
             ),
+            L["The guild bank is left out unless you tick Count the guild bank as mine when I craft or shop, under Settings, General. It covers the craft queue, shopping lists and Stock up."],
             H(L["To do"]),
             L["To do puts it in order:"],
             UL(

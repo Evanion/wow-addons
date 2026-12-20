@@ -94,6 +94,7 @@ describe("Settings screen", function()
       cards[5].title,
     })
     assert.is_false(rowByKey(cards, "guildAccounts").checked) -- for a guild's banker: off for everyone else
+    assert.is_false(rowByKey(cards, "useGuildBank").checked) -- what's in it is the guild's
     assert.equals("ame", rowByKey(cards, "ahMode").value)
     assert.is_true(rowByKey(cards, "openWithAH").off) -- only with the game's window
     assert.is_true(rowByKey(cards, "queueTracker").checked)

@@ -5,7 +5,8 @@
 --   holdings   = AME_DB.holdings: { [charKey] = { bags = { [key] = n }, bank, auctions, mail (the same) } }
 --   guildBanks = AME_DB.guildBanks: { ["<market>:<guild>"] = { tabs = { [tab] = { [key] = n } } } }
 --   Holdings.PLACES.usable   bags, bank, mail and guild banks: what you can craft with or still have to buy
---                            (shopping lists, the craft queue, the profession bar, the Crafting tab, Leveling)
+--                            (shopping lists, the craft queue, the profession bar, the Crafting tab, Leveling).
+--                            Holdings.Of leaves guild banks out unless Settings counts them as yours (useGuildBank)
 --   Holdings.PLACES.owned    those and what's on the auction house: what you own (the portfolio)
 --   Holdings.Keep(scope)     a filter on keys: "market" (your characters on this market, the default), "account"
 --                            (every character), or one character's key (no guild banks then)
@@ -103,8 +104,29 @@ function Holdings.Totals(holdings, places, keep, guildBanks)
   return out
 end
 
+-- are the guild banks yours to craft with and shop against? (Settings: useGuildBank, off by default)
+function Holdings.UsesGuildBank()
+  return ns.Settings and AME_DB and AME_DB.settings and ns.Settings:Get("useGuildBank") and true or false
+end
+
+-- one item's count (Holdings.Count) as the craft queue may use it: without the guild banks unless they're yours to use
+function Holdings.Usable(held)
+  if Holdings.UsesGuildBank() then
+    return held
+  end
+  local out = {}
+  for k, v in pairs(held) do
+    out[k] = v
+  end
+  out.total, out.guildBank, out.guilds = held.total - held.guildBank, 0, {}
+  return out
+end
+
 function Holdings.Of(places, scope)
   local db = AME_DB or {}
+  if places == "usable" and not Holdings.UsesGuildBank() then
+    return Holdings.Map(db.holdings, places, Holdings.Keep(scope))
+  end
   return Holdings.Map(db.holdings, places, Holdings.Keep(scope), db.guildBanks)
 end
 

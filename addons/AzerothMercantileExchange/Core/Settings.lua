@@ -29,6 +29,8 @@ Settings.DEFAULTS = {
   marketOverview = false,
   -- a guild bank's trades kept apart from your own (Core/Accounts.lua): for a guild's banker, off for everyone else
   guildAccounts = false,
+  -- the guild bank's stock counts as yours to craft with and shop against (Holdings.Of("usable"), the craft queue)
+  useGuildBank = false,
   syncGuild = true,
   syncTrusted = true,
   buyWarnPct = 5, -- buying a commodity: warn when the game's price is this many % over the listings shown (0: off)

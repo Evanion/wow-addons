@@ -7,7 +7,7 @@
 --   }
 --
 -- What you still need counts down by itself: from what your characters on this market have to use - bags, bank,
--- mailbox and guild banks (Holdings.PLACES.usable), as the craft queue counts it.
+-- mailbox, and guild banks if Settings counts them as yours (Holdings.Of("usable")), as the craft queue counts it.
 local _, ns = ...
 local L = ns.L
 

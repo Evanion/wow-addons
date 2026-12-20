@@ -17,7 +17,7 @@
 -- env (every game fact comes in through it):
 --   env.recipe(recipeID)  -> { id, product, made, reagents = { {itemID, n}, ... } } or nil
 --   env.producers(itemID) -> { { recipe = recipeID, crafters = { charKey, ... } }, ... } recipes that make it
---   env.held(itemID)      -> Trading.Held(itemID) (per character, guild banks)
+--   env.held(itemID)      -> Holdings.Usable(Trading.Held(itemID)) (per character, guild banks if they're yours to use)
 --   env.me                -> this character's key
 --   env.craft             -> a Crafting instance (prices: what to make or buy)
 --   env.vendorBuy(itemID) -> what a vendor charges, or nil
