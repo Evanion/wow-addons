@@ -134,9 +134,13 @@ end
 -- warming names after a rebuild) made 300 ms frames. Each frame resolves up to RESOLVE_MS right away - one item
 -- on screen still gets its name at once - and the rest wait in a queue worked off the same way in the next frames
 -- (names arriving refresh the window, like item data does).
+--
+-- While the names saved last time are still packed (Core/Packed.lua: it waits in a dungeon), nothing is asked: most
+-- are in there. The keys wait in the queue, and the saved name is used once it's unpacked.
 C.RESOLVE_MS = 4
 local spentAt, spent = nil, 0
 local queue, queued = {}, {}
+local first = 1 -- the queue's next entry: taking it out with table.remove moved all the others (110 ms frames)
 local driver
 
 local function clock()
@@ -159,18 +163,40 @@ local function timed(key)
   return C.variants[key] ~= nil
 end
 
+local function unpacking()
+  return ns.Packed ~= nil and ns.Packed.Pending("variants")
+end
+
+-- the whole round counts toward the frame's time, not only the tooltips
 local function drain()
-  local got = false
-  while #queue > 0 and budgetLeft() do
-    local key = table.remove(queue, 1)
-    queued[key] = nil
-    got = timed(key) or got
+  if unpacking() then
+    return
+  end
+  local got, t0 = false, clock()
+  while queue[first] and budgetLeft() do
+    local key = queue[first]
+    queue[first], queued[key] = nil, nil
+    first = first + 1
+    local e, name = C.info[key], C.variants[key]
+    if name then
+      if e and e.name ~= name then
+        e.name, got = name, true
+      end
+    else
+      got = timed(key) or got
+    end
+    if t0 and clock() - t0 >= C.RESOLVE_MS then
+      break
+    end
   end
   if got then
     C.NamesArrived()
   end
-  if #queue == 0 and driver then
-    driver:SetScript("OnUpdate", nil)
+  if not queue[first] then
+    queue, first = {}, 1
+    if driver then
+      driver:SetScript("OnUpdate", nil)
+    end
   end
 end
 
@@ -178,7 +204,7 @@ function C.ResolveSoon(key)
   if C.tried[key] or queued[key] then
     return
   end
-  if budgetLeft() then
+  if not unpacking() and budgetLeft() then
     timed(key)
     return
   end

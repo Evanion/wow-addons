@@ -103,10 +103,9 @@ end
 
 local function facts()
   local out = {}
-  local ok, f = pcall(function()
-    return ns.Home and ns.Home.Gather and ns.Home.Gather()
-  end)
-  if ok and f and f.hasPrices then
+  -- as last worked out: gathering it anew froze the game for half a second under the pointer
+  local f = ns.Home and ns.Home.Last and ns.Home.Last()
+  if f and f.hasPrices then
     local kpis = ns.Home.Kpis(f)
     out.worth = kpis and kpis[1] and kpis[1].copper
   end

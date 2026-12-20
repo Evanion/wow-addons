@@ -133,13 +133,22 @@ function Packed.ReadyAll()
   end
 end
 
--- the background steps: after login, a slice at a time, never in combat or an instance (ns.Quiet)
+-- never in combat or an instance (ns.Quiet), unless AME's window is open: you asked for something, as for the jobs
+local function mayRun()
+  local AME = ns.AME
+  if AME and AME.JobsMayRun then
+    return AME:JobsMayRun()
+  end
+  return not (ns.Quiet and ns.Quiet())
+end
+
+-- the background steps: after login, a slice at a time, when the background jobs may run
 function Packed.Start()
   local function tick()
     for _, name in ipairs(Packed.order) do
       local list = Packed.tasks[name]
       if list then
-        if not (ns.Quiet and ns.Quiet()) then
+        if mayRun() then
           local task = list[1]
           if step(task, Packed.SLICE) then
             table.remove(list, 1)
