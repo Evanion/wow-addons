@@ -304,6 +304,19 @@ def enchant(e, npcs):
     return out
 
 
+def merge_enchants(rows):
+    """Effect id -> its row. Several enchants can share an effect (a necklace's and a bracer's +5 agility): the last is
+    the row, the others are in its alt, each with its own slot, name, spell and source."""
+    out = {}
+    for effect, row in rows:
+        if effect in out:
+            before = out[effect]
+            row["alt"] = before.pop("alt", []) + [
+                {k: v for k, v in before.items() if k not in ("st", "wd")}]
+        out[effect] = row
+    return out
+
+
 SIML_ROW = re.compile(r"^\s*([a-z_0-9]+)\s+(.+?)\s*$")
 
 
@@ -583,7 +596,8 @@ def main():
     zones = {z["id"]: {"n": z["name"], **({"in": z["instanceType"]} if z.get("instanceType") else {})}
              for z in db.get("zones", [])}
     factions = {f["id"]: f["name"] for f in db.get("factions", []) + leftover.get("factions", [])}
-    enchants = {e["effectId"]: enchant(e, npcs) for e in leftover.get("enchants", []) + db.get("enchants", [])}
+    # not leftover_db.json's: what the game's files have and players can't get (no raider wears one, docs/research/enchants.md)
+    enchants = merge_enchants((e["effectId"], enchant(e, npcs)) for e in db.get("enchants", []))
     set_procs = {}
     for r in db.get("setBonusProcRates", []):
         rate = r.get("rate", {})

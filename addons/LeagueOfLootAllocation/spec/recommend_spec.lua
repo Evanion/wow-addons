@@ -421,6 +421,18 @@ describe("Enchants", function()
     assert.is_nil(ns.Enchants.Best(scale, enchants, { equipLoc = "INVTYPE_FEET" }, 8, who))
   end)
 
+  it("give each slot its own enchant when several share an effect", function()
+    local row = { t = 10, n = "Boots", spell = 1, st = { [1] = 5 }, alt = { { t = 2, n = "Necklace", spell = 2 } } }
+    assert.equals("Boots", ns.Enchants.For(row, { equipLoc = "INVTYPE_FEET" }).n)
+    local neck = ns.Enchants.For(row, { equipLoc = "INVTYPE_NECK" })
+    assert.same({ "Necklace", 2, 5 }, { neck.n, neck.spell, neck.st[1] })
+    assert.is_nil(ns.Enchants.For(row, { equipLoc = "INVTYPE_HEAD" }))
+    assert.equals(
+      9,
+      ns.Enchants.Best({ weights = { agility = 1 } }, { [9] = row }, { equipLoc = "INVTYPE_NECK" }, 2, who)
+    )
+  end)
+
   it("are listed for a slot, best first", function()
     local list = ns.Enchants.List(scale, enchants, { equipLoc = "INVTYPE_WRIST" }, 9, who)
     assert.same({ 2, 1 }, { list[1].id, list[2].id })

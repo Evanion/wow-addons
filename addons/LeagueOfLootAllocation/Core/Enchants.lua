@@ -33,8 +33,8 @@ local TYPE = {
 local TWO_HAND, SHIELD, STAFF, OFF_HAND = 1, 2, 4, 5
 local STAFF_WEAPON = 8 -- WoWSims' WeaponType
 
--- Fits(e, item) -> whether enchant row e goes on the item
-function Enchants.Fits(e, item)
+-- whether one enchant (a row, or one of its alt) goes on the item
+local function fits(e, item)
   local t = TYPE[item.equipLoc]
   if not t then
     return false
@@ -60,6 +60,25 @@ function Enchants.Fits(e, item)
     return item.weaponType == STAFF_WEAPON
   end
   return loc ~= "INVTYPE_SHIELD" and loc ~= "INVTYPE_HOLDABLE"
+end
+
+-- For(e, item) -> the enchant of row e that goes on the item, or nil. Several share an effect (a necklace's and a
+-- bracer's +5 agility): e.alt has the others, each with its own name, spell, item and source, and the row's stats.
+function Enchants.For(e, item)
+  if fits(e, item) then
+    return e
+  end
+  for _, other in ipairs(e.alt or {}) do
+    if fits(other, item) then
+      local out = {}
+      for k, v in pairs(other) do
+        out[k] = v
+      end
+      out.st, out.wd, out.pct = e.st, e.wd, e.pct
+      return out
+    end
+  end
+  return nil
 end
 
 -- Allowed(e, who) -> whether the character may use it: out in this phase (who.phase), its class, and the
@@ -142,8 +161,9 @@ end
 -- best first (ties by effect id)
 function Enchants.List(scale, enchants, item, slot, who)
   local out = {}
-  for id, e in pairs(enchants or {}) do
-    if Enchants.Fits(e, item) and Enchants.Allowed(e, who) then
+  for id, row in pairs(enchants or {}) do
+    local e = Enchants.For(row, item)
+    if e and Enchants.Allowed(e, who) then
       out[#out + 1] = { id = id, score = Enchants.Value(scale, e, item, slot, who) }
     end
   end
