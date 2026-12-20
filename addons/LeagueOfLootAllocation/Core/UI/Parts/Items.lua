@@ -143,10 +143,9 @@ end
 -- an item's icon with a border in its quality colour
 local function iconBox(parent, size)
   local f = CreateFrame("Button", nil, parent, "BackdropTemplate")
+  f.size = size
   f:SetSize(size, size)
   f.tex = f:CreateTexture(nil, "ARTWORK")
-  f.tex:SetPoint("TOPLEFT", 1, -1)
-  f.tex:SetPoint("BOTTOMRIGHT", -1, 1)
   f.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   f:SetScript("OnEnter", function(self)
     Item.Tip(self, self.id)
@@ -158,10 +157,10 @@ local function iconBox(parent, size)
       local _, _, quality, icon = Item.Info(id)
       self.tex:SetTexture(icon)
       self.tex:Show()
-      Kit.Box(self, "slotEmpty", Item.Quality(quality))
+      Kit.Slot(self, Item.Quality(quality))
     else
       self.tex:Hide()
-      Kit.Box(self, "slotEmpty", "slotLine")
+      Kit.Slot(self, "slotLine")
     end
   end
   return f
@@ -278,8 +277,8 @@ Layout.Register("segmented", {
       local on = opt[1] == p.selected
       b.key = opt[1]
       b.label:SetText(opt[2])
-      Kit.Box(b, on and Kit.Primary() or "control", on and Kit.Accent() or "controlLine")
-      Kit.SetColor(b.label, on and "white" or "soft")
+      Kit.Box(b, on and "on" or "control", on and "onLine" or "controlLine")
+      Kit.SetColor(b.label, on and "onText" or "soft")
       local w = textWidth(b.label) + 20
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", x, 0)
@@ -371,8 +370,9 @@ Layout.Register("dollslot", {
       end
     end)
     f.ring = CreateFrame("Frame", nil, f.big, "BackdropTemplate")
-    f.ring:SetPoint("TOPLEFT", -2, 2)
-    f.ring:SetPoint("BOTTOMRIGHT", 2, -2)
+    local out = Kit.SlotOut()
+    f.ring:SetPoint("TOPLEFT", -out, out)
+    f.ring:SetPoint("BOTTOMRIGHT", out, -out)
     f.ring:SetBackdrop({ edgeFile = Kit.WHITE, edgeSize = 2 })
     f.ring:SetBackdropBorderColor(unpack(Kit.Accent()))
     f.ench = CreateFrame("Button", nil, f, "BackdropTemplate")
@@ -417,7 +417,7 @@ Layout.Register("dollslot", {
     local side, other = right and "RIGHT" or "LEFT", right and "LEFT" or "RIGHT"
     local dir = right and -1 or 1
     f.big:ClearAllPoints()
-    f.big:SetPoint(side, 0, 0)
+    f.big:SetPoint("TOP" .. side, 0, -4) -- whole pixels: centred in 46 it would stand on a half
     f.big:SetItem(p.id)
     local art = not p.id and p.inv and EMPTY_ART[p.inv]
     if art then
@@ -440,7 +440,7 @@ Layout.Register("dollslot", {
       Kit.Box(f.ench, "slotEmpty", "q2")
     else
       f.ench.tex:Hide()
-      Kit.Box(f.ench, "bg", "controlLine")
+      Kit.Box(f.ench, "field", "controlLine")
     end
     f.ench:SetShown(p.id ~= nil and (spell ~= nil or p.enchantable == true))
     f.enchRing:SetShown(p.enchPicked == true)
@@ -448,19 +448,21 @@ Layout.Register("dollslot", {
     for _, fs in ipairs({ f.name, f.source, f.enchText }) do
       fs:ClearAllPoints()
     end
-    f.name:SetPoint("TOP" .. side, x * dir, -2)
-    f.name:SetPoint("TOP" .. other, 0, -2)
+    local enchant = p.id and enchantName(spell, row and row.n, row and row.item) or ""
+    local top = enchant == "" and -8 or -2 -- two lines stand beside the icon's middle, as three do
+    f.name:SetPoint("TOP" .. side, x * dir, top)
+    f.name:SetPoint("TOP" .. other, 0, top)
     f.name.fs:SetJustifyH(side)
     f.name:SetItem(p.id)
-    f.source:SetPoint("TOP" .. side, x * dir, -18)
-    f.source:SetPoint("TOP" .. other, 0, -18)
+    f.source:SetPoint("TOP" .. side, x * dir, top - 16)
+    f.source:SetPoint("TOP" .. other, 0, top - 16)
     f.source:SetJustifyH(side)
     local owned = p.owned and Kit.Color("accent", "Owned") .. " \194\183 " or ""
     f.source:SetText(p.id and (owned .. (p.source or "")) or "")
     f.enchText:SetPoint("TOP" .. side, x * dir, -31)
     f.enchText:SetPoint("TOP" .. other, 0, -31)
     f.enchText:SetJustifyH(side)
-    f.enchText:SetText(p.id and enchantName(spell, row and row.n, row and row.item) or "")
+    f.enchText:SetText(enchant)
   end,
   size = function()
     return 250, 46
@@ -632,7 +634,7 @@ Layout.Register("choice", {
   end,
   update = function(f, p)
     f.props = p
-    Kit.Box(f, p.picked and "control" or "panel", false)
+    Kit.Box(f, p.picked and "picked" or "row", false)
     f.rank:SetText(tostring(p.rank))
     local x = 34
     for i = 1, math.max(#p.ids, #f.icons) do
@@ -724,7 +726,7 @@ Layout.Register("enchantchoice", {
   end,
   update = function(f, p)
     f.props = p
-    Kit.Box(f, p.picked and "control" or "panel", false)
+    Kit.Box(f, p.picked and "picked" or "row", false)
     f.rank:SetText(tostring(p.rank))
     local texture = p.spell and C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(p.spell)
     f.icon.tex:SetTexture(texture)
@@ -760,7 +762,7 @@ Layout.Register("scaleitem", {
   end,
   update = function(b, p)
     b.props = p
-    Kit.Box(b, p.on and "control" or "panel", false)
+    Kit.Box(b, p.on and "picked" or "row", false)
     b.edge:SetShown(p.on == true)
     Kit.SetColor(b.name, p.on and "heading" or "text")
     b.name:SetText(p.name)
@@ -778,7 +780,7 @@ Layout.Register("guidesection", {
   props = { title = "string", points = "table" },
   create = function(parent)
     local f = CreateFrame("Frame", nil, parent)
-    f.title = Kit.Text(f, { size = 12, bold = true, color = "heading" })
+    f.title = Kit.Text(f, { size = 12, bold = true, color = "pageHeading" })
     f.title:SetPoint("TOPLEFT")
     f.points, f.dots = {}, {}
     return f
@@ -789,9 +791,9 @@ Layout.Register("guidesection", {
     for i, text in ipairs(p.points) do
       local fs, dot = f.points[i], f.dots[i]
       if not fs then
-        dot = Kit.Text(f, { size = 12, color = "accent" })
+        dot = Kit.Text(f, { size = 12, color = "pageMark" })
         dot:SetText("\194\183")
-        fs = Kit.Text(f, { size = 12, color = "soft", wrap = true })
+        fs = Kit.Text(f, { size = 12, color = "pageText", wrap = true })
         f.points[i], f.dots[i] = fs, dot
       end
       fs:ClearAllPoints()
@@ -848,6 +850,7 @@ Layout.Register("lootitem", {
     elseif f.SetBackdrop then
       f:SetBackdrop(nil)
     end
+    f.icon.size = size
     f.icon:SetSize(size, size)
     f.icon:ClearAllPoints()
     f.icon:SetPoint("LEFT", pad, 0)

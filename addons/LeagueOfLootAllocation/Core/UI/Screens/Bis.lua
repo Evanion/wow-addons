@@ -49,7 +49,7 @@ Bis.ENCHANTABLE[16], Bis.ENCHANTABLE[17] = true, true
 Bis.SCORED = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 Bis.ROWS = 8 -- choices shown at once: what fits beside the slot columns, with the header, note and buttons
 
-local function slot(s, n, right)
+local function slot(s, n, right, wide)
   local v = s.slots[n] or {}
   return {
     id = "slot." .. n,
@@ -70,7 +70,7 @@ local function slot(s, n, right)
       action = n ~= 4 and n ~= 19 and "slot" or nil,
       payload = n,
     },
-    meta = { w = 250, h = 46 },
+    meta = { w = not wide and 250 or nil, grow = wide and 1 or nil, h = 46 },
   }
 end
 
@@ -189,11 +189,9 @@ function Bis.Tree(s)
     }
   end
   local weapons = {}
+  -- in line with what is above: under the left column, from the model's left edge, mirrored under the right column
   for i, n in ipairs(Bis.WEAPONS) do
-    weapons[#weapons + 1] = slot(s, n, false)
-    if i < #Bis.WEAPONS then
-      weapons[#weapons + 1] = { id = "weapons.gap" .. i, type = "row", meta = { grow = 1 } }
-    end
+    weapons[i] = slot(s, n, i == 3, i == 2)
   end
   local tools
   if s.editing then
@@ -267,6 +265,6 @@ function Bis.Tree(s)
       meta = { grow = 1 },
       children = { column(s, "doll.left", Bis.LEFT, false), centre, column(s, "doll.right", Bis.RIGHT, true) },
     },
-    { id = "weapons", type = "row", meta = { h = 46 }, children = weapons },
+    { id = "weapons", type = "row", props = { gap = 12 }, meta = { h = 46 }, children = weapons },
   }
 end

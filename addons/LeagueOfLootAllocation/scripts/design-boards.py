@@ -228,7 +228,8 @@ def tick(on):
 
 # --- Best in slot: the character screen (G6, G7) -------------------------------------------------------------------
 # Laid out like the game's character window: eight slots down each side, the weapons below, the model between. A
-# small slot beside each enchantable slot holds the enchant. Real classic items and enchants, used as examples only;
+# small slot beside each enchantable slot holds the enchant. The bottom row follows what is above it: the main hand
+# under the left column, the off hand from the model's left edge, the relic mirrored under the right column. Real classic items and enchants, used as examples only;
 # sources and scores are illustrative. The real lists come from LeagueOfLootAllocation_Data.
 DOLL_H = 640
 OWNED = f'<span style="color: {ACCENT_HEX}">Owned</span> · '
@@ -322,8 +323,9 @@ def doll_slot(slot, name, quality, source, owned, enchant, right=False, picked=F
     ]
     if right:
         parts.reverse()
+    width = f"width: {w}px; flex: none" if w else "flex: 1; min-width: 0"
     return (
-        f'<div style="width: {w}px; height: 46px; flex: none; display: flex; align-items: center; gap: 6px">'
+        f'<div style="{width}; height: 46px; display: flex; align-items: center; gap: 6px">'
         + "".join(parts)
         + "</div>"
     )
@@ -355,8 +357,11 @@ def doll(picked=None, centre=None, ench_picked=None, centre_full=None):
         )
 
     weapons = (
-        '<div style="display: flex; justify-content: space-between; flex: none; height: 46px">'
-        + "".join(doll_slot(*r, picked=(r[1] == picked), w=250) for r in WEAPONS)
+        '<div style="display: flex; gap: 12px; flex: none; height: 46px">'
+        + "".join(
+            doll_slot(*r, picked=(r[1] == picked), w=w, right=right)
+            for r, w, right in zip(WEAPONS, (250, None, 250), (False, False, True))
+        )
         + "</div>"
     )
     return (
@@ -1878,6 +1883,7 @@ SETTINGS_BODY = (
                     "Off: your group gets no Off spec or Disenchant either."),
         ],
     )
+    + settings_group("Look", [segmented(["Modern", "Fantasy"], "Modern")])
     + settings_group(
         "Caps",
         [
@@ -1922,7 +1928,7 @@ SETTINGS_BODY = (
 )
 
 BOARDS["Settings.dc.html"] = (
-    "Settings: what LOLA adds to the game, each one on or off",
+    "Settings: what LOLA adds to the game, each one on or off, and its look",
     W,
     DOLL_H,
     window("Settings", SETTINGS_BODY, "", STATUS_R, h=DOLL_H),

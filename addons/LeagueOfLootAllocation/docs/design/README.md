@@ -10,6 +10,21 @@ come from `Core/UI/Tokens.lua` on both sides; a surface is done when an in-game 
 Every item name is a link: quality colour, icon, tooltip, Shift-click. Rare is `#3d9bff` and epic `#b866ff` wherever
 LOLA draws the name; chat, tooltip titles and the game's own windows keep the game's colours. LOLA's accent is green `#4fb477`;
 a roll card's only accent is its item's quality colour.
+
+## Themes
+
+Settings, Look: Modern (the boards here) or Fantasy. Fantasy's boards are on AME's canvas, page "Themes"
+(https://claude.ai/artifact/5nUz7o6cSbZq1BihHu6Nrj): familiar, like the game's own windows, but calmer.
+
+- A theme is data: `T.themes` in `Core/UI/Tokens.lua`, and the cards' own in `GroupLoot/UI/Tokens.lua`. Screens and
+  widgets name a colour (`Kit.Box(f, "panel", "line")`) and never ask which theme it is; `Core/UI/Skin.lua` draws what
+  needs the game's art (window edge, slot frame, parchment).
+- A theme never changes item quality, better and worse, the counts on a roll card, or LOLA's green.
+- The layouts stay: the metal edge stands around the window, and only the title bar's height differs.
+- The thick metal and the portrait belong to windows; what floats over the game (roll cards, lists) has a thin edge.
+- Parchment is for pages to read (the Guide), not for lists and numbers.
+- The art is the game's own, asked for by name; nothing of it is in the repository, and the boards draw stand-ins.
+
 The items on the boards are real classic items used as examples; scores and drop chances are illustrative.
 
 | Board | Stories |

@@ -96,7 +96,7 @@ function LootUI.Want(w)
         id = "want.title",
         type = "titlebar",
         props = { title = "LOLA \194\183 Loot", action = "close" },
-        meta = { h = 36 },
+        meta = { h = ns.Kit.TitleHeight() },
       },
       { id = "want.body", type = "column", props = { gap = 10, pad = 10 }, meta = { grow = 1 }, children = body },
     },
@@ -184,7 +184,7 @@ function LootUI.RollFor(f)
         id = "rf.title",
         type = "titlebar",
         props = { title = "LOLA \194\183 Roll", action = "close" },
-        meta = { h = 36 },
+        meta = { h = ns.Kit.TitleHeight() },
       },
       {
         id = "rf.body",
@@ -205,7 +205,7 @@ end
 
 -- WantHeight(rows) -> the window's height for this many items
 function LootUI.WantHeight(rows)
-  return 36 + 10 + 16 + rows * 58 + 10 + 32 + 10 + 2
+  return ns.Kit.TitleHeight() + 10 + 16 + rows * 58 + 10 + 32 + 10 + 2
 end
 
 -- ----------------------------------------------------------------------------------------------------- Trade

@@ -1,5 +1,6 @@
 -- One roll card, drawn from a view (GroupLoot/View.lua). Two shapes, as on the boards: the full card with the roll
--- buttons, and the one-line card once you have chosen. Flat fills, 1 px lines, square corners.
+-- buttons, and the one-line card once you have chosen. Fills, 1 px lines, square corners; a theme may grade the
+-- fills and put a bronze frame around the icon.
 local _, addon = ...
 local ns = addon.GroupLoot
 local T = ns.Tokens
@@ -19,10 +20,45 @@ local COUNT_LABEL = { need = "NEED", held = "OS", de = "DE", greed = "GREED", pa
 -- the flat pieces, for the other windows (GroupLoot/UI/Lists.lua)
 ns.Draw = {}
 
-local function fill(parent, layer, hex)
-  local tex = parent:CreateTexture(nil, layer)
-  tex:SetColorTexture(RGB(hex))
+-- a surface in its colour: graded towards the bottom where the theme has a lower colour for it
+local function paint(tex, hex)
+  local lower = T.gradient and T.gradient[hex]
+  if lower and CreateColor then
+    local r, g, b = RGB(lower)
+    local r2, g2, b2 = RGB(hex)
+    tex:SetTexture("Interface\\Buttons\\WHITE8x8")
+    tex:SetGradient("VERTICAL", CreateColor(r, g, b, 1), CreateColor(r2, g2, b2, 1))
+    tex.graded = true
+  else
+    if tex.graded and CreateColor then -- no tint left from the gradient
+      tex:SetGradient("VERTICAL", CreateColor(1, 1, 1, 1), CreateColor(1, 1, 1, 1))
+      tex.graded = nil
+    end
+    tex:SetColorTexture(RGB(hex))
+  end
+end
+
+local function fill(parent, layer, hex, sub)
+  local tex = parent:CreateTexture(nil, layer, nil, sub)
+  paint(tex, hex)
   return tex
+end
+
+-- squares behind a frame, each reaching a little further out: an even line on every side. From the outside in:
+-- { { colour, how far out }, ... }
+local function around(frame, squares)
+  for i, s in ipairs(squares) do
+    local tex = fill(frame, "BACKGROUND", s[1], -8 + i)
+    tex:SetPoint("TOPLEFT", -s[2], s[2])
+    tex:SetPoint("BOTTOMRIGHT", s[2], -s[2])
+  end
+end
+
+-- the lines around a card or a list, outside its own border
+local function rim(frame)
+  if T.rim then
+    around(frame, { { T.rim[2], 2 }, { T.rim[1], 1 } })
+  end
 end
 
 -- a flat box: a fill and four 1 px edges, recoloured with :Paint(fill, line)
@@ -43,7 +79,7 @@ local function box(frame, fillHex, lineHex)
     b.edges[i] = e
   end
   function b:Paint(f, l)
-    self.bg:SetColorTexture(RGB(f))
+    paint(self.bg, f)
     for _, e in ipairs(self.edges) do
       e:SetColorTexture(RGB(l))
     end
@@ -60,7 +96,7 @@ local function text(parent, size, bold, hex)
   return fs
 end
 
-ns.Draw.fill, ns.Draw.box, ns.Draw.text = fill, box, text
+ns.Draw.fill, ns.Draw.box, ns.Draw.text, ns.Draw.rim, ns.Draw.paint = fill, box, text, rim, paint
 
 local function className(name)
   local class = ns.ClassOf and ns.ClassOf(name)
@@ -76,10 +112,11 @@ local function classNames(names)
   return table.concat(out, ", ")
 end
 
+-- a button's fill, line and label, by the names of the colours: a theme changes them
 local BUTTON_LOOK = {
-  plain = { C.control, C.controlLine, C.soft },
-  picked = { C.picked, C.pickedLine, C.white },
-  off = { C.panel, C.line, C.off },
+  plain = { "control", "controlLine", "soft" },
+  picked = { "picked", "pickedLine", "pickedText" },
+  off = { "offFill", "offLine", "off" },
 }
 
 local function rollButton(card)
@@ -91,8 +128,8 @@ local function rollButton(card)
   function b:Look(state)
     self.state = state
     local look = BUTTON_LOOK[state]
-    self.box:Paint(look[1], look[2])
-    self.label:SetTextColor(RGB(look[3]))
+    self.box:Paint(C[look[1]], C[look[2]])
+    self.label:SetTextColor(RGB(C[look[3]]))
   end
   b:SetScript("OnEnter", function(self)
     if self.state == "plain" then
@@ -129,6 +166,7 @@ function Card.New(parent)
   self.frame = f
   f:SetSize(Card.WIDTH, Card.FULL)
   self.box = box(f, C.panel, C.frame)
+  rim(f)
 
   -- where it dropped: a strip above the item, on full cards only
   local strip = CreateFrame("Frame", nil, f)
@@ -152,6 +190,9 @@ function Card.New(parent)
   local icon = CreateFrame("Frame", nil, f)
   self.icon = icon
   icon.box = box(icon, C.icon, C.white)
+  if T.slot then
+    around(icon, { { T.slot[1], 3 }, { T.slot[2], 2 }, { T.slot[3], 1 } })
+  end
   icon.tex = icon:CreateTexture(nil, "ARTWORK")
   icon.tex:SetPoint("TOPLEFT", EDGE, -EDGE)
   icon.tex:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
@@ -220,7 +261,7 @@ function Card.New(parent)
     self.buttons[i] = rollButton(self)
   end
 
-  self.track = fill(f, "ARTWORK", C.control)
+  self.track = fill(f, "ARTWORK", C.groove)
   self.track:SetPoint("BOTTOMLEFT", EDGE, EDGE)
   self.track:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
   self.track:SetHeight(3)
@@ -269,7 +310,7 @@ function Card:Render(view)
   self.box:Paint(C.panel, source and source.line or C.frame)
   self.strip:SetShown(strip > 0)
   if strip > 0 then
-    self.strip.bg:SetColorTexture(RGB(source.fill))
+    paint(self.strip.bg, source.fill)
     self.strip.line:SetColorTexture(RGB(source.line))
     self.strip.label:SetTextColor(RGB(source.text))
     self.strip.label:SetText(view.source.kind == "rare" and ns.L.RARE or ns.L.BOSS)

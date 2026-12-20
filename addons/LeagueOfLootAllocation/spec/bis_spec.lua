@@ -56,8 +56,23 @@ describe("the Best in slot tab", function()
     assert.equals(6, rows[1].props.rank)
     local weapons = t.children[3].children
     assert.is_true(weapons[1].props.picked) -- main hand and off hand are both marked
-    assert.is_true(weapons[3].props.picked)
+    assert.is_true(weapons[2].props.picked)
   end)
+
+  it(
+    "puts the bottom row in line: the off hand as wide as the model, the relic mirrored like the column above",
+    function()
+      local t = tree(state({}))
+      local doll, weapons = t.children[2], t.children[3]
+      assert.equals(3, #weapons.children)
+      assert.equals(doll.props.gap, weapons.props.gap)
+      assert.equals(doll.children[1].meta.w, weapons.children[1].meta.w)
+      assert.equals(1, weapons.children[2].meta.grow)
+      assert.equals(doll.children[3].meta.w, weapons.children[3].meta.w)
+      assert.is_nil(weapons.children[1].props.right)
+      assert.is_true(weapons.children[3].props.right)
+    end
+  )
 
   it("offers no enchant slot on your own set's items", function()
     local t = tree(state({ mode = "mine" }))

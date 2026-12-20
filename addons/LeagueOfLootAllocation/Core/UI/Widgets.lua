@@ -10,10 +10,12 @@
 --             Escape puts the old value back and sends cancel. focus: takes the keyboard when it appears
 --   textbox   { value?, placeholder?, change?, payload? }   several lines of text; change as for field
 --   tabs      { tabs = { { id, label }, ... }, active, action }       action gets the tab's id
---   box       container: a flat framed block; { fill?, line?, layout? "column"|"row"|"fill", wheel?, gap, pad... }
+--   box       container: a framed block; { fill?, line?, layout? "column"|"row"|"fill", wheel?, gap, pad... }
+--             fill "page": a page to read (Core/UI/Skin.lua)
 --             wheel: an action that gets { delta } when the mouse wheel turns over it
---   listrow   container: a row of a list; { line? "top"|"bottom", action?, payload?, picked?, gap, pad... }
---             action: a click on the row sends it; picked: the control fill and the accent's mark on the left
+--   listrow   container: a row of a list; { line? "top"|"bottom", action?, payload?, picked?, stripe?, gap, pad... }
+--             action: a click on the row sends it; picked: its own fill and the accent's mark on the left; stripe:
+--             every other row, in a theme with stripes
 --   tiprow    container: a row with a tooltip of its own; { lines? = { { left, right? }, ... }, gap, pad... }
 --             the first line is the tooltip's title; the row gets the control fill under the mouse
 --   titlebar  { title, action, right?, stripe? } the warm bar: the title, rich text right (right), a close
@@ -104,13 +106,16 @@ local function lookButton(b)
   if v == "ghost" then
     Kit.SetColor(b.label, b.over and not off and "white" or "dim")
   elseif v == "primary" and not off then
-    Kit.Box(b, b.over and Kit.PrimaryHover() or Kit.Primary(), Kit.Accent())
-    Kit.SetColor(b.label, "white")
+    Kit.Box(b, b.over and "primaryHover" or "primary", "primaryLine")
+    Kit.SetColor(b.label, "primaryText")
+  elseif off then
+    Kit.Box(b, "off", "offLine")
+    Kit.SetColor(b.label, "offText")
   else
     Kit.Box(b, "control", "controlLine")
-    Kit.SetColor(b.label, b.over and not off and "white" or "soft")
+    Kit.SetColor(b.label, b.over and "white" or "soft")
   end
-  b:SetAlpha(off and 0.45 or 1)
+  b:SetAlpha(off and Kit.theme.offAlpha or 1)
 end
 
 Layout.Register("button", {
@@ -186,8 +191,8 @@ Layout.Register("check", {
       dispatch(ctx, self.props.action, self.props.payload, { checked = self.checked })
     end)
     function b:Draw()
-      Kit.Box(self.box, "control", self.checked and Kit.Accent() or "controlLine")
-      Kit.Fill(self.mark, Kit.Accent())
+      Kit.Box(self.box, "control", self.checked and "markLine" or "controlLine")
+      Kit.Fill(self.mark, "mark")
       self.mark:SetShown(self.checked)
     end
     tip(b)
@@ -225,7 +230,7 @@ Layout.Register("field", {
   },
   create = function(parent, ctx)
     local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-    Kit.Box(box, "bg", "controlLine")
+    Kit.Box(box, "field", "controlLine")
     box:SetAutoFocus(false)
     box:SetTextInsets(8, 8, 0, 0)
     Kit.SetFont(box, "ui", 12)
@@ -248,10 +253,10 @@ Layout.Register("field", {
       self:ClearFocus()
     end)
     box:SetScript("OnEditFocusGained", function(self)
-      Kit.Box(self, "bg", Kit.Accent())
+      Kit.Box(self, "field", "focus")
     end)
     box:SetScript("OnEditFocusLost", function(self)
-      Kit.Box(self, "bg", "controlLine")
+      Kit.Box(self, "field", "controlLine")
       local p = self.props or {}
       local entered = self.entered
       self.entered = nil
@@ -299,7 +304,7 @@ Layout.Register("textbox", {
   props = { value = "string?", placeholder = "string?", change = "string?", payload = "any?" },
   create = function(parent, ctx)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    Kit.Box(f, "bg", "controlLine")
+    Kit.Box(f, "field", "controlLine")
     local scroll = CreateFrame("ScrollFrame", nil, f)
     scroll:SetPoint("TOPLEFT", 8, -6)
     scroll:SetPoint("BOTTOMRIGHT", -8, 6)
@@ -349,10 +354,10 @@ Layout.Register("textbox", {
       self:ClearFocus()
     end)
     box:SetScript("OnEditFocusGained", function()
-      Kit.Box(f, "bg", Kit.Accent())
+      Kit.Box(f, "field", "focus")
     end)
     box:SetScript("OnEditFocusLost", function()
-      Kit.Box(f, "bg", "controlLine")
+      Kit.Box(f, "field", "controlLine")
     end)
     f.box = box
     return f
@@ -384,18 +389,20 @@ Layout.Register("tabs", {
   end,
   update = function(f, p)
     f.props = p
-    local x = 8
+    local card = Kit.theme.tabs == "card"
+    local _, portrait = Kit.Edge(f.ctx.window)
+    local x = portrait and 62 or 8 -- beside the portrait
     for i, tab in ipairs(p.tabs) do
       local b = f.buttons[i]
       if not b then
-        b = CreateFrame("Button", nil, f)
+        b = CreateFrame("Button", nil, f, "BackdropTemplate")
         b.label = Kit.Text(b, { size = 12, justify = "CENTER" })
         b.label:SetPoint("CENTER")
-        b.under = b:CreateTexture(nil, "OVERLAY")
-        b.under:SetPoint("BOTTOMLEFT")
-        b.under:SetPoint("BOTTOMRIGHT")
+        b.under = b:CreateTexture(nil, "OVERLAY") -- the open tab's mark: under it, or along a card's top
+        b.under:SetPoint(card and "TOPLEFT" or "BOTTOMLEFT", card and 1 or 0, card and -1 or 0)
+        b.under:SetPoint(card and "TOPRIGHT" or "BOTTOMRIGHT", card and -1 or 0, card and -1 or 0)
         b.under:SetHeight(2)
-        Kit.Fill(b.under, Kit.Accent())
+        Kit.Fill(b.under, card and "tabTop" or Kit.Accent())
         b:SetScript("OnClick", function(self)
           dispatch(f.ctx, f.props.action, self.id)
         end)
@@ -405,14 +412,19 @@ Layout.Register("tabs", {
           end
         end)
         b:SetScript("OnLeave", function(self)
-          Kit.SetColor(self.label, self.on and "heading" or "dim")
+          Kit.SetColor(self.label, self.on and "heading" or "tabIdle")
         end)
         f.buttons[i] = b
       end
       b.id, b.on = tab.id, tab.id == p.active
       b.label:SetText(tab.label)
-      Kit.SetColor(b.label, b.on and "heading" or "dim")
+      Kit.SetColor(b.label, b.on and "heading" or "tabIdle")
       b.under:SetShown(b.on)
+      if card and b.on then
+        Kit.Box(b, "tabOpen", "tabLine")
+      elseif card then
+        b:SetBackdrop(nil)
+      end
       local w = textWidth(b.label) + 24
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", x, 0)
@@ -441,8 +453,8 @@ Layout.Register("tabs", {
       local on = opt[1] == t.selected
       b.key = opt[1]
       b.label:SetText(opt[2])
-      Kit.Box(b, on and Kit.Primary() or "control", on and Kit.Accent() or "controlLine")
-      Kit.SetColor(b.label, on and "white" or "soft")
+      Kit.Box(b, on and "on" or "control", on and "onLine" or "controlLine")
+      Kit.SetColor(b.label, on and "onText" or "soft")
       local w = textWidth(b.label) + 20
       b:ClearAllPoints()
       b:SetPoint("TOPRIGHT", right, -3)
@@ -502,7 +514,15 @@ Layout.Register("box", {
   end,
   update = function(f, p)
     f.props = p
-    Kit.Box(f, p.fill or "panel", p.line or "line")
+    if p.fill == "page" then
+      Kit.Page(f)
+    else
+      Kit.Box(f, p.fill or "panel", p.line or "line")
+    end
+    if f.page then
+      f.page:SetShown(p.fill == "page")
+      f.inner:SetFrameLevel(f.page:GetFrameLevel() + 1)
+    end
     f:EnableMouseWheel(p.wheel ~= nil)
   end,
   content = function(f)
@@ -518,7 +538,7 @@ Layout.Register("box", {
 
 Layout.Register("listrow", {
   container = true,
-  props = with({ line = "string?", action = "string?", payload = "any?", picked = "boolean?" }),
+  props = with({ line = "string?", action = "string?", payload = "any?", picked = "boolean?", stripe = "boolean?" }),
   create = function(parent, ctx)
     local f = CreateFrame("Button", nil, parent)
     f.bg = f:CreateTexture(nil, "BACKGROUND")
@@ -535,8 +555,8 @@ Layout.Register("listrow", {
     f.props = p
     f.top:SetShown(p.line == "top")
     f.bottom:SetShown(p.line == "bottom")
-    Kit.Fill(f.bg, "control")
-    f.bg:SetShown(p.picked and true or false)
+    Kit.Fill(f.bg, p.picked and "picked" or "stripe")
+    f.bg:SetShown(p.picked or p.stripe or false)
     f.mark:SetShown(p.picked and true or false)
     f:EnableMouse(p.action ~= nil)
   end,
@@ -586,29 +606,57 @@ Layout.Register("tiprow", {
 
 -- ----------------------------------------------------------------------------------------------------- chrome
 
+-- The title bar drawn here: the warm gradient, the stripe, a quiet close button.
+local function flatTitle(f)
+  Kit.Chrome(f)
+  Kit.Line(f, "BOTTOM", "frameLit")
+  f.stripe = Kit.Line(f, "LEFT", Kit.Accent(), 4)
+  f.title:SetPoint("LEFT", 14, 0)
+  f.right:SetPoint("RIGHT", -40, 0)
+  f.close = CreateFrame("Button", nil, f)
+  f.close:SetSize(24, 24)
+  f.close:SetPoint("RIGHT", -8, 0)
+  f.close.label = Kit.Text(f.close, { size = 16, color = "tab", justify = "CENTER" })
+  f.close.label:SetPoint("CENTER")
+  f.close.label:SetText("×")
+  f.close:SetScript("OnEnter", function(self)
+    Kit.SetColor(self.label, "white")
+  end)
+  f.close:SetScript("OnLeave", function(self)
+    Kit.SetColor(self.label, "tab")
+  end)
+end
+
+-- On the metal edge, whose top holds the title: the strip is 3 to 21 pixels under the edge's top, its middle at 12.5,
+-- and its right rail takes the last 7. Everything in it is placed from there.
+local STRIP_MIDDLE = -12.5
+local function metalTitle(f, edge, window)
+  f:SetFrameLevel(window:GetFrameLevel() + 70) -- over the metal
+  Kit.SetFont(f.title, "display", 13)
+  f.title:SetPoint("CENTER", edge, "TOP", 0, STRIP_MIDDLE)
+  f.right:SetPoint("RIGHT", edge, "TOPRIGHT", -32, STRIP_MIDDLE)
+  Kit.SetFont(f.right, "ui", 12)
+  f.close = CreateFrame("Button", nil, f, "UIPanelCloseButtonNoScripts")
+  f.close:SetSize(18, 18)
+  local red = f.close.GetNormalTexture and f.close:GetNormalTexture()
+  if red then
+    red:SetVertexColor(0.82, 0.74, 0.7) -- quieter, as the metal
+  end
+  f.close:SetPoint("CENTER", edge, "TOPRIGHT", -16, STRIP_MIDDLE)
+end
+
 Layout.Register("titlebar", {
   props = { title = "string", action = "string", right = "string?", stripe = "table?" },
   create = function(parent, ctx)
     local f = CreateFrame("Frame", nil, parent)
-    Kit.Chrome(f)
     f.right = Kit.Text(f, { size = 13, color = "text", justify = "RIGHT" })
-    f.right:SetPoint("RIGHT", -40, 0)
-    Kit.Line(f, "BOTTOM", "frameLit")
-    f.stripe = Kit.Line(f, "LEFT", Kit.Accent(), 4)
     f.title = Kit.Text(f, { font = "display", size = 15, color = "heading" })
-    f.title:SetPoint("LEFT", 14, 0)
-    f.close = CreateFrame("Button", nil, f)
-    f.close:SetSize(24, 24)
-    f.close:SetPoint("RIGHT", -8, 0)
-    f.close.label = Kit.Text(f.close, { size = 16, color = "tab", justify = "CENTER" })
-    f.close.label:SetPoint("CENTER")
-    f.close.label:SetText("×")
-    f.close:SetScript("OnEnter", function(self)
-      Kit.SetColor(self.label, "white")
-    end)
-    f.close:SetScript("OnLeave", function(self)
-      Kit.SetColor(self.label, "tab")
-    end)
+    local edge = Kit.Edge(ctx.window)
+    if edge then
+      metalTitle(f, edge, ctx.window)
+    else
+      flatTitle(f)
+    end
     f.close:SetScript("OnClick", function()
       dispatch(ctx, f.props.action)
     end)
@@ -632,6 +680,9 @@ Layout.Register("titlebar", {
     f.props = p
     f.title:SetText(p.title)
     f.right:SetText(p.right or "")
+    if not f.stripe then
+      return -- the metal edge has no stripe
+    end
     if p.stripe then -- { r, g, b }: your GearScore's colour
       f.stripe:SetColorTexture(p.stripe[1], p.stripe[2], p.stripe[3], 1)
     else
@@ -639,7 +690,7 @@ Layout.Register("titlebar", {
     end
   end,
   size = function()
-    return 200, 36
+    return 200, Kit.TitleHeight()
   end,
 })
 
@@ -649,7 +700,7 @@ Layout.Register("meter", {
     local f = CreateFrame("Frame", nil, parent)
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    Kit.Fill(bg, "control")
+    Kit.Fill(bg, "groove")
     f.fill = f:CreateTexture(nil, "ARTWORK")
     f.fill:SetPoint("TOPLEFT")
     f.fill:SetPoint("BOTTOMLEFT")
