@@ -421,7 +421,7 @@ local function rollsState(db)
     end
   end
   local kept, more = capped(groups, count)
-  r.left = { title = ("To hand out \194\183 %d items"):format(count), groups = kept, more = more }
+  r.left = { title = ("To hand out \194\183 %d items"):format(count), groups = kept, more = more, total = count }
   local open = LR.Open()
   r.again = picked ~= nil -- rolled before: the one button rolls it again
   r.startOff = not (pickedHeld or (picked and not picked.award)) or open ~= nil
@@ -958,6 +958,7 @@ local function councilState()
       or ("To hand out \194\183 %d items"):format(count),
     groups = kept,
     more = count > shown and ("%d more"):format(count - shown) or nil,
+    total = count,
   }
   c.canOffer = officer
   c.de = deState(db)

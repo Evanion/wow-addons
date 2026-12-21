@@ -54,9 +54,11 @@ local function wanterRow(r, officer)
 end
 
 function LootUI.CouncilBody(c)
-  local left = { { id = "c.items", type = "itemlist", props = c.left } }
+  local left = {}
+  local hand = nil -- the hand-out panel's rows, when the panel shows
   if c.canOffer then
     local rows = {}
+    hand = rows
     if c.de then
       rows[#rows + 1] = {
         label = "Disenchanter for raid loot",
@@ -68,7 +70,7 @@ function LootUI.CouncilBody(c)
     if c.closes then -- the loot master's open offer: the time left
       rows[#rows + 1] = { countdown = { label = "Answers close in", left = c.closes, share = c.closesShare } }
     end
-    left[#left + 1] = {
+    left[2] = {
       id = "c.hand",
       type = "handout",
       props = {
@@ -81,6 +83,7 @@ function LootUI.CouncilBody(c)
       },
     }
   end
+  left[1] = LootUI.ItemList("c.items", c.left, hand)
   local right
   if c.sel then
     local rows = {}
