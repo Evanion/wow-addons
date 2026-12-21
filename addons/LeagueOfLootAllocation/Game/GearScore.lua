@@ -61,7 +61,8 @@ local function read(unit)
       local _, _, quality, level, _, _, _, _, equipLoc = C_Item.GetItemInfo(link)
       if quality then
         local real = C_Item.GetDetailedItemLevelInfo and C_Item.GetDetailedItemLevelInfo(link)
-        items[slot] = { level = real or level, quality = quality, equipLoc = equipLoc }
+        local enchant = tonumber(link:match("item:%d+:(%d*)") or "") or 0
+        items[slot] = { level = real or level, quality = quality, equipLoc = equipLoc, enchanted = enchant > 0 }
       else
         complete = false
       end

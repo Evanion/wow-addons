@@ -1,6 +1,6 @@
 -- GearScore (G14): GearScoreLite's formula, so the numbers match what other GearScore addons show. An item's score
--- comes from its item level, quality and slot only. Colours are fixed: the game's quality colours, the
--- same for every player. Pure.
+-- comes from its item level, quality and slot, and 5% more when it is enchanted (any enchant: as GearScore for TBC
+-- Classic counts it). Colours are fixed: the game's quality colours, the same for every player. Pure.
 local _, ns = ...
 
 local GearScore = {}
@@ -38,6 +38,8 @@ GearScore.SLOT = {
 local HIGH = { [4] = { 91.45, 0.65 }, [3] = { 81.375, 0.8125 }, [2] = { 73, 1 } }
 local LOW = { [4] = { 26, 1.2 }, [3] = { 0.75, 1.8 }, [2] = { 8, 2 }, [1] = { 0, 2.25 } }
 local EPIC_60 = { 0.25, 1.6275 } -- epics below item level 100: all of level 60's raids
+
+GearScore.ENCHANTED = 1.05 -- an enchanted item's score, whichever enchant
 
 -- the fixed colours: { from, r, g, b, name }
 GearScore.BANDS = {
@@ -99,9 +101,9 @@ function GearScore.Item(level, quality, equipLoc)
   return math.max(0, math.floor((level - f[1]) / f[2] * 1.8618 * share * scale))
 end
 
--- Total(items, hunter) -> score, average item level. items = { [slot] = { level, quality, equipLoc } }, slots 1-18;
--- the shirt (4) does not count. A hunter's ranged weapon counts more, its melee weapons less; two two-handers
--- (Titan's Grip) count half each.
+-- Total(items, hunter) -> score, average item level. items = { [slot] = { level, quality, equipLoc, enchanted } },
+-- slots 1-18; the shirt (4) does not count. A hunter's ranged weapon counts more, its melee weapons less; two
+-- two-handers (Titan's Grip) count half each.
 function GearScore.Total(items, hunter)
   local mh, oh = items[16], items[17]
   local half = mh and oh and (mh.equipLoc == "INVTYPE_2HWEAPON" or oh.equipLoc == "INVTYPE_2HWEAPON")
@@ -110,6 +112,9 @@ function GearScore.Total(items, hunter)
     local it = items[slot]
     if it and slot ~= 4 then
       local score = GearScore.Item(it.level, it.quality, it.equipLoc)
+      if it.enchanted then
+        score = score * GearScore.ENCHANTED
+      end
       if hunter and (slot == 16 or slot == 17) then
         score = score * 0.3164
       elseif hunter and slot == 18 then
