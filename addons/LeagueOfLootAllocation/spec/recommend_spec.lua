@@ -35,7 +35,8 @@ describe("Caps and weapons", function()
       item(1, "INVTYPE_CHEST", { hit = 80, attackPower = 50 }),
       item(2, "INVTYPE_WEAPONMAINHAND", {}, { weaponType = 9, dps = 50, speed = 2.6 }),
       item(3, "INVTYPE_WEAPONOFFHAND", { hit = 13 }, { weaponType = 9, dps = 50, speed = 2.6 }),
-      item(4, "INVTYPE_WEAPONOFFHAND", { attackPower = 30 }, { weaponType = 9, dps = 50, speed = 2.6 }),
+      -- 35 attack power beats 13 hit past the cap, which a dual wielder counts at half (32.5), not in full (65)
+      item(4, "INVTYPE_WEAPONOFFHAND", { attackPower = 35 }, { weaponType = 9, dps = 50, speed = 2.6 }),
       item(5, "INVTYPE_FINGER", { hit = 20 }),
       item(6, "INVTYPE_FINGER", { attackPower = 60 }),
       item(7, "INVTYPE_FINGER", { attackPower = 55 }),
