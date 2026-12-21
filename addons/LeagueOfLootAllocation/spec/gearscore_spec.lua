@@ -69,6 +69,13 @@ describe("GearScore", function()
     assert.equals(GS.Total(one), GS.Total(two))
   end)
 
+  it("counts an enchanted item 5% more, whichever enchant", function()
+    local plain = { [5] = { level = 66, quality = 4, equipLoc = "INVTYPE_CHEST" } }
+    local enchanted = { [5] = { level = 66, quality = 4, equipLoc = "INVTYPE_CHEST", enchanted = true } }
+    assert.equals(75, (GS.Total(plain)))
+    assert.equals(math.floor(75 * 1.05), (GS.Total(enchanted)))
+  end)
+
   it("has fixed colours, purple from 900", function()
     assert.equals("grey", select(4, GS.Color(0)))
     assert.equals("green", select(4, GS.Color(599)))

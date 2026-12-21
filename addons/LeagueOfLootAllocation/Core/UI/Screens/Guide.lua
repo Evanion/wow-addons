@@ -120,6 +120,7 @@ Guide.SECTIONS = {
       "Yours is in LOLA's title and under your character; other players' in their tooltip and inspect window, "
         .. "read by inspecting them. With "
         .. "GearScore (Forever), TacoTip or GearScoreLite installed, that addon shows them instead.",
+      "It comes from each item's level, quality and slot; an enchanted item counts 5% more, whichever enchant it is.",
       "Colours are fixed: grey, white (200), green (400), blue (600), purple (900), orange (1100 and up).",
       "Your group: hover LOLA in the addon menu, or a broker display, or type /lola gs.",
       "Nameplates show the GearScore of players LOLA has read, beside the health bar: Plater's or the game's.",
@@ -133,7 +134,7 @@ Guide.SECTIONS = {
       "The numbers are simulated with WoWSims Forever (wowsims.com/forever): one raid boss, full raid buffs, and the "
         .. "best set LOLA finds at each step. They are what the gear can do, not your own damage.",
       "On your own class, a dot on each line is the gear you wear:",
-      "- Its place to the right is your GearScore, which comes from item level and quality only.",
+      "- Its place to the right is your GearScore, which comes from item level and quality, and enchants.",
       "- Its height is your gear's score under that build's scale, enchants counted. Under the line, enchants are "
         .. "missing or the stats suit another build better.",
       "- A number with < before it: your gear scores less than the first step.",
