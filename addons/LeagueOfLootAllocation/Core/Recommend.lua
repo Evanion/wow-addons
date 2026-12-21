@@ -2,7 +2,8 @@
 --   raid: the best of everything in the current phase
 --   preRaid: no raid drops
 --   lowEffort: quests, dungeon drops, vendors (Booty Bay badges among them) and crafting
--- Only items the character can use and its build fights with (Core/Usable.lua). A crafted item that binds on pickup
+-- Only items the character can use, its build fights with and not made for a role its class does not have
+-- (Core/Usable.lua). A crafted item that binds on pickup
 -- counts only when the character has its profession. PvP items only when asked. A set's pieces go in when their
 -- bonuses make up for what they replace (opts.bonuses, Gear.Bonuses). Pure.
 local _, ns = ...
@@ -104,7 +105,8 @@ function Recommend.Candidates(scale, items, stage, opts)
   local dual = ns.Usable.CanDualWield(opts.class, opts.level)
   for _, item in ipairs(items) do
     local ok, learn = ns.Usable.Check(item, who)
-    if ok and not ns.Usable.Misfit(item, opts.weapons) and Recommend.Allowed(item, stage, opts) then
+    local fits = not ns.Usable.Misfit(item, opts.weapons) and not ns.Usable.OtherRole(item, opts.class)
+    if ok and fits and Recommend.Allowed(item, stage, opts) then
       c.learn[item] = learn
       local loc = item.equipLoc
       local slots = ns.Gear.SLOTS[loc]
@@ -246,7 +248,7 @@ function Recommend.Build(scale, items, stage, opts, c)
 
   gear = Recommend.Limits(scale, gear, c)
   if opts.bonuses or ns.Scales.Caps(scale) then
-    gear = Recommend.Improve(scale, gear, bySlot, opts.bonuses)
+    gear = Recommend.Improve(scale, gear, c, opts.bonuses)
   end
   total = ns.Gear.Score(scale, gear, opts.bonuses)
 
@@ -352,14 +354,18 @@ local function setSwaps(setId, gear, pieces, score)
   return swaps
 end
 
+local OTHERS = { 11, 12, 13, 14, 16, 17 } -- the slots two items share a list for, and their other half
+local TWIN = { [11] = 12, [12] = 11, [13] = 14, [14] = 13, [16] = 17, [17] = 16 }
 local PAIR_DEPTH = 6 -- of each slot's best items, how many are tried two slots at a time
 
--- Improve(scale, gear, bySlot, bonuses) -> gear with better armour while there is any, as the whole set scores:
+-- Improve(scale, gear, c, bonuses) -> gear with better pieces while there are any, as the whole set scores (c:
+-- Candidates' answer):
 -- a set's pieces in, as many as pay for what they replace; a set out, for each slot's best piece without it; one
 -- piece for another of its slot's best (a stat past its cap counts nothing, so the second best may win); and two
 -- pieces at once. Again from the start after a round that found something, since one set may make room for another.
 -- Never past a limit category.
-function Recommend.Improve(scale, gear, bySlot, bonuses)
+function Recommend.Improve(scale, gear, c, bonuses)
+  local bySlot = c.slots
   local best = ns.Gear.Score(scale, gear, bonuses)
   local least = math.abs(best) * 1e-4 -- a smaller gain is none: a share, so the answer is the same in any unit
   local scores = {}
@@ -385,6 +391,11 @@ function Recommend.Improve(scale, gear, bySlot, bonuses)
     end
   end
   table.sort(ids) -- the same answer every time
+  local others = {}
+  for _, slot in ipairs(OTHERS) do
+    local list = slot == 16 and c.mains or slot == 17 and c.offs or c.pairs[LOC_OF[slot]]
+    others[slot] = top(list or {}, 12)
+  end
 
   -- whether an item's worth depends on the rest of the gear
   local function special(item)
@@ -439,6 +450,19 @@ function Recommend.Improve(scale, gear, bySlot, bonuses)
           local try = copy(gear)
           try[slot] = entry.item
           keep(try)
+        end
+      end
+    end
+    -- rings, trinkets and a weapon in either hand: a stat past its cap counts nothing on them either
+    for _, slot in ipairs(OTHERS) do
+      if gear[slot] and gear[slot].equipLoc ~= "INVTYPE_2HWEAPON" then
+        for _, entry in ipairs(others[slot]) do
+          local twin = gear[TWIN[slot]]
+          if entry.item ~= gear[slot] and not (twin and twin.id == entry.item.id) then
+            local try = copy(gear)
+            try[slot] = entry.item
+            keep(try)
+          end
         end
       end
     end

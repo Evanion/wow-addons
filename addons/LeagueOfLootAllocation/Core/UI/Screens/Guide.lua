@@ -28,7 +28,7 @@ Guide.SECTIONS = {
       "Slow main hands score more for Warriors, Rogues, Retribution, Enhancement and Hunters in melee: many abilities "
         .. "hit for the "
         .. "weapon's damage, so at the same damage per second the slow one hits harder. Counted from 2.6 seconds; "
-        .. "least for Assassination, whose daggers are all fast. Off hands get nothing for it. "
+        .. "least for Assassination, whose daggers are all fast. An off hand's speed counts a little for Fury only. "
         .. "Hunters who only shoot gain a little from a fast bow or gun.",
       "Hit, expertise and a tank's defense count only up to the cap against a raid boss, less the hit your talents "
         .. "and race give. Past it they count nothing, with two exceptions:",
