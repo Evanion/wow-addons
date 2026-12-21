@@ -109,6 +109,7 @@ Guide.SECTIONS = {
         .. "nothing for a caster whose weapon never hits. It is worth what simulated fights say for your spec, and "
         .. "your own scale can give Effect damage a second its own weight.",
       "Effects whose rate is not known are not scored: the tooltip says so.",
+      "Effects that cannot be used in combat, such as a drink that restores mana, are not scored either.",
       "A proc that heals, such as Taldramir's wisp, counts as the healing bonus that heals as much per second, "
         .. "taking 1 healing bonus as 0.4 healing a second for a healer casting all fight.",
       "Idols, librams and totems: an estimate from Forever's best-in-slot lists, in the spec's main stat. "
