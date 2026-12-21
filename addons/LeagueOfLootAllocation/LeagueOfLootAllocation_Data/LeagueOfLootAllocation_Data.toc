@@ -3,7 +3,7 @@
 ## Notes: The items, drop sources, item sets, procs, enchants and best-in-slot lists LOLA works from. Does nothing on its own.
 ## Author: Evanion
 # x-release-please-start-version
-## Version: 0.1.1
+## Version: 0.1.2
 # x-release-please-end
 ## LoadOnDemand: 1
 ## Dependencies: LeagueOfLootAllocation
