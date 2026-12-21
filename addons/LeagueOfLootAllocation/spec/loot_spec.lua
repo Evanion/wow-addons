@@ -290,6 +290,49 @@ describe("LootUI", function()
     assert.equals("Nothing yet.", Layout.Find(t, "t.none").props.text)
   end)
 
+  it("lists only the items that fit above the rolls' panel, and counts the rest", function()
+    local function group(boss, n)
+      local items = {}
+      for i = 1, n do
+        items[i] = { key = boss .. i, id = 278208, sub = "MS 36" }
+      end
+      return { boss = boss, items = items }
+    end
+    local de = { label = "Nobody", options = {}, selected = nil }
+    local r = {
+      left = { title = "To hand out", groups = { group("A", 3), group("B", 1), group("C", 2) }, total = 6 },
+      time = "20",
+      de = de,
+      closes = "0:13",
+      closesShare = 0.5,
+      give = { options = {} },
+    }
+    local function measure(kids)
+      local body = { id = "root", type = "column", children = kids }
+      local list = Layout.Expand(Layout.Find(body, "r.items"))
+      local h, items, more = 0, 0, nil
+      for i, kid in ipairs(list.children) do
+        kid = Layout.Expand(kid)
+        h = h + (i > 1 and 4 or 0) + kid.meta.h
+        if kid.type == "lootitem" then
+          items = items + 1
+        elseif kid.id == "r.items.more" then
+          more = kid.props.text
+        end
+      end
+      local hand = Layout.Expand(Layout.Find(body, "r.hand")).meta.h
+      return h, hand, items, more
+    end
+    local h, hand, items, more = measure(LootUI.RollsBody(r))
+    assert.is_true(h + 6 + hand <= LootUI.ColumnHeight())
+    assert.is_true(items < 6)
+    assert.equals(("%d more"):format(6 - items), more)
+    r.left.groups, r.left.total, r.closes = { group("A", 2) }, 2, nil -- room for all
+    local _, _, two, none = measure(LootUI.RollsBody(r))
+    assert.equals(2, two)
+    assert.is_nil(none)
+  end)
+
   it("lays out the Want window, answered and not", function()
     local t = LootUI.Want({
       header = "End of raid",

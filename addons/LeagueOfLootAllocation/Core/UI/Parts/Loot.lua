@@ -1,9 +1,10 @@
 -- The loot window's pieces, shared by the council and the rolls (boards "Council" and "Rolls"). Composites: each builds
 -- itself out of the plain widgets, so the two modes draw the same piece the same way.
 --
---   itemlist   { title, groups = { { boss, items = { { key, id, sub, picked? } } } }, more?, action? }
+--   itemlist   { title, groups = { { boss, items = { { key, id, sub, picked? } } } }, more?, action?, room?, total? }
 --              the items to hand out, by boss, then where an Alt-clicked item goes. action: what a click sends
---              (default "pickItem"), with the item's key
+--              (default "pickItem"), with the item's key. room: the height it has; the items past it are left out
+--              and counted ("3 more", of total, the number of items the groups stand for)
 --   addslot    { text? }                                   the end of the item list: where an Alt-clicked item goes
 --   countdown  { label, left, share }                      the time left and its bar (share 0 to 1)
 --   handout    { rows?, main, lesser }                     the loot master's controls under the items, in one panel:
@@ -19,6 +20,9 @@ local _, ns = ...
 local Layout = ns.Layout
 
 local text = ns.Kit.Label
+
+local LootParts = {}
+ns.LootParts = LootParts
 
 -- ----------------------------------------------------------------------------------------------- the item list
 
@@ -42,12 +46,41 @@ Layout.Compose("addslot", {
 })
 
 Layout.Compose("itemlist", {
-  props = { title = "string", groups = "table", more = "string?", action = "string?" },
+  props = {
+    title = "string",
+    groups = "table",
+    more = "string?",
+    action = "string?",
+    room = "number?",
+    total = "number?",
+  },
   build = function(p, id)
     local kids = { text(id .. ".t", p.title, { h = 16 }, { color = "text" }) }
+    -- what fits: the title, the add slot and a "more" line always; a boss's heading only with an item under it
+    local left = p.room and p.room - 16 - (4 + 30) - (4 + 16) or math.huge
+    local shown, total = 0, p.total
+    if not total then
+      total = 0
+      for _, g in ipairs(p.groups) do
+        total = total + #g.items
+      end
+    end
     for gi, g in ipairs(p.groups) do
-      kids[#kids + 1] = text(id .. ".b" .. gi, g.boss, { h = 16 }, { color = "dim", size = 11 })
+      local items = {}
       for _, it in ipairs(g.items) do
+        local need = 4 + 40 + (#items == 0 and 4 + 16 or 0)
+        if need > left then
+          break
+        end
+        left = left - need
+        items[#items + 1] = it
+      end
+      if #items == 0 then
+        break
+      end
+      shown = shown + #items
+      kids[#kids + 1] = text(id .. ".b" .. gi, g.boss, { h = 16 }, { color = "dim", size = 11 })
+      for _, it in ipairs(items) do
         kids[#kids + 1] = {
           id = id .. ".i." .. it.key,
           type = "lootitem",
@@ -64,8 +97,12 @@ Layout.Compose("itemlist", {
         }
       end
     end
-    if p.more then
-      kids[#kids + 1] = text(id .. ".more", p.more, { h = 16 }, { color = "dim", size = 11 })
+    local more = p.more
+    if p.room and total > shown then
+      more = ("%d more"):format(total - shown)
+    end
+    if more then
+      kids[#kids + 1] = text(id .. ".more", more, { h = 16 }, { color = "dim", size = 11 })
     end
     kids[#kids + 1] = { id = id .. ".add", type = "addslot" }
     return { id = id, type = "column", props = { gap = 4 }, meta = { grow = 1 }, children = kids }
@@ -162,14 +199,24 @@ local function handRow(id, r)
   return { id = id, type = "row", props = { gap = 6, align = "center" }, meta = { h = 24 }, children = kids }
 end
 
+-- HandoutHeight(rows) -> the hand-out panel's height with these rows
+function LootParts.HandoutHeight(rows)
+  rows = rows or {}
+  local rowsH = 0
+  for _, r in ipairs(rows) do
+    rowsH = rowsH + handHeight(r) + 6
+  end
+  -- pad, main, gap, the two, edges; each row and its gap; the rule and its gap
+  return 16 + 24 + 6 + 24 + 2 + rowsH + (#rows > 0 and 7 or 0)
+end
+
 Layout.Compose("handout", {
   props = { rows = "table?", main = "table", lesser = "table" },
   build = function(p, id)
     local rows = p.rows or {}
-    local kids, rowsH = {}, 0
+    local kids = {}
     for i, r in ipairs(rows) do
       kids[i] = handRow(id .. ".row" .. i, r)
-      rowsH = rowsH + handHeight(r) + 6
     end
     if #rows > 0 then
       kids[#kids + 1] =
@@ -185,8 +232,7 @@ Layout.Compose("handout", {
       id = id,
       type = "box",
       props = { fill = "panel", line = "line", layout = "column", gap = 6, padX = 8, padY = 8 },
-      -- pad, main, gap, the two, edges; each row and its gap; the rule and its gap
-      meta = { h = 16 + 24 + 6 + 24 + 2 + rowsH + (#rows > 0 and 7 or 0) },
+      meta = { h = LootParts.HandoutHeight(rows) },
       children = kids,
     }
   end,

@@ -24,7 +24,7 @@ function LootUI.RollsBody(r)
     rows[#rows + 1] = { countdown = { label = "Rolls close in", left = r.closes, share = r.closesShare } }
   end
   local left = {
-    { id = "r.items", type = "itemlist", props = r.left },
+    LootUI.ItemList("r.items", r.left, rows),
     {
       id = "r.hand",
       type = "handout",

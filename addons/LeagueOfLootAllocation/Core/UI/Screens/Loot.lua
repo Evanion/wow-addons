@@ -26,6 +26,22 @@ LootUI.TABS = {
 }
 LootUI.MODES = { { "council", "Loot council" }, { "rolls", "Rolls" } }
 
+-- The height of a tab's columns: the window less its edges, title, tabs, status bar and the body's padding
+function LootUI.ColumnHeight()
+  local title = ns.Kit.TitleHeight and ns.Kit.TitleHeight() or 36 -- a look can make the title bar taller
+  return LootUI.COUNCIL_H - 2 - title - 28 - 26 - 2 * 10
+end
+
+-- ItemList(props, handRows?) -> the item list's node, told the room the hand-out panel under it leaves
+function LootUI.ItemList(id, props, handRows)
+  local p = {}
+  for k, v in pairs(props) do
+    p[k] = v
+  end
+  p.room = LootUI.ColumnHeight() - (handRows and 6 + ns.LootParts.HandoutHeight(handRows) or 0)
+  return { id = id, type = "itemlist", props = p }
+end
+
 -- the tab's two columns: the items and their panel (250 px), and the picked item
 function LootUI.TwoColumns(id, left, right)
   return {
