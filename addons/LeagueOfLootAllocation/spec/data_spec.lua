@@ -128,4 +128,12 @@ describe("LeagueOfLootAllocation_Data", function()
     end
     assert.equals(22, fights) -- Onyxia, Hyjal Summit's 13, Barrow Deeps' 8 of 9 (Umbrinoth's type unknown)
   end)
+
+  it("gives no stats for a use that does not work in combat", function()
+    for _, id in ipairs({ 4696, 273137 }) do -- Lapidis Tankard of Tidesippe, Skum's Bucket: drinks
+      assert.are.equal(1, #D.items[id].fx)
+      assert.is_nil(D.items[id].fx[1].st)
+      assert.is_table(D.items[id].st) -- its own stats stay
+    end
+  end)
 end)

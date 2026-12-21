@@ -33,6 +33,28 @@
       "_name": "Onyxia Blood Talisman: Onyxia's head",
       "raid": true
     },
+    "4696": {
+      "_name": "Lapidis Tankard of Tidesippe: its Use is a drink (spell 1135), which cannot be used in combat: no stats, so it is not scored",
+      "fx": [
+        {
+          "on": "use",
+          "buff": 1135,
+          "dur": 30,
+          "cd": 600
+        }
+      ]
+    },
+    "273137": {
+      "_name": "Skum's Bucket: its Use restores mana but cannot be used in combat (spell 1291782): no stats, so it is not scored",
+      "fx": [
+        {
+          "on": "use",
+          "buff": 1291782,
+          "dur": 24,
+          "cd": 600
+        }
+      ]
+    },
     "_relics": "Idols, librams and totems change one spell, so their worth is an estimate from Forever's BiS lists (wowtbc.gg, Mobalytics, gamertagmythras relic list, 2026-12-17; read, not copied): a spec's pick is worth 40 of its main stat (healing, spell damage, attack power; stamina 30 for tanks), the others the lists name for it 25; Idol of the Dream 60 (best feral idol by a margin). Relics no list names stay unscored.",
     "272430": {
       "_name": "Swarming Idol: Balance pick (estimate, see _relics)",
