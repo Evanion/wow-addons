@@ -85,7 +85,29 @@ helps if not. What hit costs, with the avoidance scale above:
 
 LOLA ships hit at 2.5: the cap is reached, with more defense and fewer deaths than before.
 
+**No caster gear for warriors.** The tank then found a shield with intellect in his sets: 19 spell damage and 1% hit,
+scored 1% over a shield with defense. The pre-raid main hand had 68 spell damage, for the same reason. LOLA no longer
+recommends gear made for another role (`Usable.OtherRole`): to warriors and rogues none with spell damage or healing, nor
+with intellect or mana regeneration unless it has strength, agility or attack power too; to priests, mages and warlocks
+none with those three. Of all 30 scales, the Affliction warlock's pre-raid ring was the only other such pick. With hit still at 2.5, against the table above: pre-raid 6.9% hit,
+391 defense, 22% deaths; raid 7.7% hit, 413 defense, 20% deaths. Hit at 3 brings both to about 8%, with 24 and 28%.
+
 Paladins: avoidance over threat lowers deaths (30% to 17 to 19% in pre-raid and raid gear) but costs 4 to 12% effective
 health, so their scale waits for a paladin tank's view. More defense helps bears only a little.
+
+**The tank sets' fifth piece.** Guildies found it odd that the bear's raid set had two tier pieces. LOLA counted nothing for
+the fifth: Barkskin every 40 seconds instead of 60. The same gear with and without that bonus, at the same healing:
+
+| Bear, raid gear | Deaths | Damage taken |
+| --- | ---: | ---: |
+| LOLA's set before, 2 pieces | 15.6% | 330 |
+| 5 pieces | **12.8%** | 322 |
+| The same stats without the fifth bonus | 15.9% | 326 |
+| ... and 30 stamina more | 12.0% | 326 |
+
+So it counts as 25 stamina, and LOLA's raid set has five pieces. The simulated bear presses Barkskin below 60% health. A
+sixth piece adds nothing (14% deaths). The paladin's fifth (Forbearance 10 seconds shorter) does nothing in a fight
+without Divine Shield and stays at zero. The warrior's (Last Stand a minute sooner) stays at zero too: LOLA's raid set
+has five pieces already.
 
 **Not in the numbers:** magic damage, adds, and tanks who die to one mechanic. Not checked against tanks' logs.

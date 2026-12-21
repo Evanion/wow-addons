@@ -59,16 +59,16 @@ describe("Scales", function()
     local scale = ns.Scales.Default(4)
     assert.equals("Resto Druid Forever P1", scale.name)
     assert.equals(4, scale.specId)
-    assert.equals(1.4, scale.weights.spirit)
+    assert.equals(1.2, scale.weights.spirit)
     scale.weights.spirit = 2 -- a copy: editing it leaves the default alone
-    assert.equals(1.4, ns.Scales.Default(4).weights.spirit)
+    assert.equals(1.2, ns.Scales.Default(4).weights.spirit)
   end)
 
   it("scores an item's data stats", function()
     local scale = ns.Scales.Default(4)
     -- WoWSims numbers: 3 intellect, 4 healing, 13 spirit
     local stats = ns.Stats.FromData({ [3] = 10, [4] = 22, [13] = 8 })
-    assert.near(10 * 0.9 + 22 * 1 + 8 * 1.4, ns.Scales.Score(scale, stats), 1e-9)
+    assert.near(10 * 0.9 + 22 * 1 + 8 * 1.2, ns.Scales.Score(scale, stats), 1e-9)
   end)
 
   it("gives each Survival build its own scale, by talents and weapons", function()

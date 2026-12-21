@@ -95,6 +95,32 @@ function Usable.Misfit(item, weapons)
   return nil
 end
 
+local FIGHTS = { WARRIOR = true, ROGUE = true } -- casts nothing
+local CASTS = { PRIEST = true, MAGE = true, WARLOCK = true } -- fights with nothing but spells
+
+-- OtherRole(item, class) -> whether the item is made for a role the class does not have: the rest of its stats may
+-- score well (a shield with spell damage and hit), but no warrior should be told to take it. Intellect beside
+-- strength, agility or attack power is a fighter's item still (a hunter's belt serves a rogue).
+function Usable.OtherRole(item, class)
+  local s = item.stats or {}
+  if item.classes then
+    return false -- a class's own piece is its own, whatever is on it
+  end
+  local function has(...)
+    for _, stat in ipairs({ ... }) do
+      if (s[stat] or 0) > 0 then
+        return true
+      end
+    end
+    return false
+  end
+  local fighter = has("strength", "agility", "attackPower", "rangedAttackPower", "feralAttackPower")
+  if FIGHTS[class] then
+    return has("spellDamage", "healing") or not fighter and has("intellect", "mp5")
+  end
+  return CASTS[class] == true and fighter and not has("spellDamage", "healing")
+end
+
 -- the game's item subclasses -> WoWSims' weapon and ranged types
 local GAME_WEAPON = {
   [0] = AXE,

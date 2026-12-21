@@ -237,9 +237,9 @@ Scales.DEFAULTS = {
   -- (docs/research/healing.md)
   ["18:holy"] = '( Pawn: v1: "LOLA Holy Priest": Healing=1, Spirit=1.1, Intellect=0.9, Mp5=1.8, '
     .. "SpellCritRating=8.4, SpellHasteRating=5, Stamina=0.1 )",
-  -- the developer's Restoration druid scale for Forever phase 1; intellect, mana per 5, crit and haste moved halfway
-  -- to what a model of the spec measured (docs/research/healing.md)
-  [4] = '( Pawn: v1: "Resto Druid Forever P1": Healing=1, Spirit=1.4, SpellCritRating=11, SpellHasteRating=8, '
+  -- the developer's Restoration druid scale for Forever phase 1; spirit as a model of the spec measured it, and
+  -- intellect, mana per 5, crit and haste moved halfway there (docs/research/healing.md)
+  [4] = '( Pawn: v1: "Resto Druid Forever P1": Healing=1, Spirit=1.2, SpellCritRating=11, SpellHasteRating=8, '
     .. "HasteRating=8, Mp5=1.8, Intellect=0.9, Stamina=0.2 )",
 }
 
