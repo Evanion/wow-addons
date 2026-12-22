@@ -3,7 +3,7 @@
 ## Notes: Roll cards for group loot, gear scores and upgrade arrows, best-in-slot lists, and loot council or rolls for raids. /lola
 ## Author: Evanion
 # x-release-please-start-version
-## Version: 0.1.1
+## Version: 0.1.2
 # x-release-please-end
 ## IconTexture: Interface\AddOns\LeagueOfLootAllocation\media\Icon
 ## SavedVariables: LOLA_DB
