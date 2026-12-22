@@ -226,6 +226,7 @@ Guide.SECTIONS = {
       "Export loot report gives a CSV of the awards listed, laid out as RCLootCouncil's: paste it on oxm.gg, or "
         .. "in a spreadsheet. Each award keeps its id, so a site skips what it already has.",
       "Awards, trades and take-backs are said in raid chat for everyone to see. Turn that off in Settings, Raid loot.",
+      "- In a raid where you hand out loot, every trade you make with gold or a green or better item is said, awarded or not: what you gave, what you got and for how much.",
     },
   },
   {

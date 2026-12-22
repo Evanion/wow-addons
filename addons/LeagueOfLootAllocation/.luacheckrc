@@ -33,7 +33,7 @@ read_globals = {
   "RandomRoll", "C_ChatInfo", "C_GuildInfo", "GetNumGuildMembers", "GetGuildRosterInfo",
   "GuildControlGetNumRanks", "GuildControlGetRankName", "GetRaidRosterInfo", "UnitIsGroupLeader", "IsInGroup",
   "IsInGuild", "IsInInstance", "GetInstanceInfo", "GetNumLootItems", "GetLootSlotInfo", "ClickTradeButton",
-  "SendChatMessage", "GetRealZoneText", "GetGuildInfo", "ClearCursor", "C_PartyInfo", "UnitIsGroupAssistant", "GetDodgeChance", "GetParryChance", "GetBlockChance", "UnitDefense", "InitiateTrade", "CheckInteractDistance", "UnitFullName", "GetPlayerInfoByGUID", "GetUnitName", "GetRealmName", "GetNormalizedRealmName", "NUM_REAGENTBAG_SLOTS",
+  "SendChatMessage", "GetRealZoneText", "GetGuildInfo", "ClearCursor", "C_PartyInfo", "UnitIsGroupAssistant", "GetDodgeChance", "GetParryChance", "GetBlockChance", "UnitDefense", "InitiateTrade", "GetTradePlayerItemInfo", "GetTradePlayerItemLink", "GetTradeTargetItemInfo", "GetTradeTargetItemLink", "GetPlayerTradeMoney", "GetTargetTradeMoney", "CheckInteractDistance", "UnitFullName", "GetPlayerInfoByGUID", "GetUnitName", "GetRealmName", "GetNormalizedRealmName", "NUM_REAGENTBAG_SLOTS",
   -- the roll cards (GroupLoot/)
   "C_Loot", "C_LootHistory", "C_EditMode", "GetBuildInfo", "IsEncounterInProgress", "RollOnLoot",
   "ConfirmLootRoll", "GetLootRollItemInfo", "GetLootRollItemLink", "GetLootRollTimeLeft", "GetActiveLootRollIDs",

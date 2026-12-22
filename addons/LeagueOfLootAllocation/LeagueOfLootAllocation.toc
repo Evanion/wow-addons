@@ -64,6 +64,7 @@ Core\Loot\Codec.lua
 Core\Loot\Ledger.lua
 Core\Loot\Prices.lua
 Core\Loot\Chat.lua
+Core\Loot\Trades.lua
 Core\Loot\SoftRes.lua
 Core\Loot\Rolls.lua
 Core\Loot\Gargul.lua
@@ -107,6 +108,7 @@ Game\Comm.lua
 Game\Countdown.lua
 Game\Loot.lua
 Game\Rolls.lua
+Game\Trades.lua
 Game\Gargul.lua
 Game\LootWindow.lua
 Game\Theme.lua
