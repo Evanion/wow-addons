@@ -172,8 +172,7 @@ LootWindow.councilHandlers = council
 -- ------------------------------------------------------------------------------------------------- loot by rolls
 
 LootWindow.srOffset, LootWindow.awardOffset, LootWindow.range = 0, 0, "tonight"
-LootWindow.srRaidOffset = 0
-local MAX_AWARDS = 9
+LootWindow.srRaidOffset, LootWindow.plusOffset = 0, 0
 local MAX_SR, MAX_SR_PASTE = 14, 9 -- the lists' rows; fewer under the paste box
 local RANGE_DAYS = { tonight = 0.5, week = 7 }
 
@@ -562,11 +561,11 @@ local function srMax()
   return LootWindow.srPaste and MAX_SR_PASTE or MAX_SR
 end
 
--- the rows of a list that show: from an offset, kept inside the list
-local function inView(list, offset)
-  offset = math.max(0, math.min(offset, #list - srMax()))
+-- the rows of a list that show, at most max: from an offset, kept inside the list
+local function inView(list, offset, max)
+  offset = math.max(0, math.min(offset, #list - max))
   local out = {}
-  for i = offset + 1, math.min(#list, offset + srMax()) do
+  for i = offset + 1, math.min(#list, offset + max) do
     out[#out + 1] = list[i]
   end
   return out, offset
@@ -594,7 +593,7 @@ local function srRaid(s, db)
     end
   end
   s.total = #raid
-  s.raid, LootWindow.srRaidOffset = inView(all, LootWindow.srRaidOffset)
+  s.raid, LootWindow.srRaidOffset = inView(all, LootWindow.srRaidOffset, srMax())
 end
 
 local function srState(db)
@@ -634,7 +633,7 @@ local function srState(db)
   s.empty = who and (who .. " has not reserved anything.") or "No soft reserves yet."
   s.rows = {}
   local page
-  page, LootWindow.srOffset = inView(ids, LootWindow.srOffset)
+  page, LootWindow.srOffset = inView(ids, LootWindow.srOffset, srMax())
   for i, id in ipairs(page) do
     local names = {}
     for _, p in ipairs(ns.SoftRes.Who(sr, id)) do
@@ -659,9 +658,10 @@ local function awardsState(db)
     index[aw] = i
   end
   local list = ns.LootRolls.Awards(days)
-  local first = LootWindow.awardOffset + 1
-  for i = first, math.min(#list, first + MAX_AWARDS - 1) do
-    local aw = list[i]
+  local max = LootUI.AwardRows(LootWindow.report)
+  local shown
+  shown, LootWindow.awardOffset = inView(list, LootWindow.awardOffset, max)
+  for _, aw in ipairs(shown) do
     a.rows[#a.rows + 1] = {
       n = index[aw],
       when = date(days == 0.5 and "%H:%M" or "%a %H:%M", aw.t),
@@ -671,7 +671,6 @@ local function awardsState(db)
       undone = aw.undone,
     }
   end
-  LootWindow.awardCount = #list
   local listed = {}
   for who, n in pairs(db.plus) do
     if n > 0 then
@@ -690,7 +689,9 @@ local function awardsState(db)
     end
     return x.name < y.name
   end)
-  a.plusOff = #a.plus == 0
+  a.plusOff, a.plusTotal = #a.plus == 0, #a.plus
+  a.plus, LootWindow.plusOffset = inView(a.plus, LootWindow.plusOffset, max)
+  a.plusFrom = LootWindow.plusOffset + 1
   if LootWindow.report then
     a.export = ns.LootRolls.Report(days)
   end
@@ -874,8 +875,12 @@ function council.srRaidScroll(p)
 end
 
 function council.awardScroll(p)
-  LootWindow.awardOffset =
-    math.max(0, math.min(math.max(0, (LootWindow.awardCount or 0) - MAX_AWARDS), LootWindow.awardOffset - p.delta * 3))
+  LootWindow.awardOffset = LootWindow.awardOffset - p.delta * 3
+  LootWindow.Refresh()
+end
+
+function council.plusScroll(p)
+  LootWindow.plusOffset = LootWindow.plusOffset - p.delta * 3
   LootWindow.Refresh()
 end
 

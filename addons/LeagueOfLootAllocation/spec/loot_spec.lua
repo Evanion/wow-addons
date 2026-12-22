@@ -290,6 +290,29 @@ describe("LootUI", function()
     assert.equals("Nothing yet.", Layout.Find(t, "t.none").props.text)
   end)
 
+  it("keeps the Awards tab's lists inside the window, and says which +1s show", function()
+    for _, export in ipairs({ false, "player,date" }) do
+      local a = { range = "tonight", rows = {}, plus = {}, plusFrom = 3, plusTotal = 40, export = export or nil }
+      local fit = LootUI.AwardRows(export)
+      for i = 1, fit do
+        a.plus[i] = { who = "Velise", name = "Velise", n = 0 }
+      end
+      local body = LootUI.AwardsBody(a)
+      local used = 0
+      for _, kid in ipairs(body) do
+        used = used + (kid.meta.h or 0) + (kid.id == "aw.cols" and 0 or 10)
+      end
+      local plus = Layout.Expand(Layout.Find({ id = "root", type = "column", children = body }, "aw.plus"))
+      for _, kid in ipairs(plus.children) do
+        used = used + kid.meta.h
+      end
+      assert.is_true(used <= LootUI.ColumnHeight())
+      assert.is_true(used + 28 + 2 > LootUI.ColumnHeight()) -- no row to spare
+      assert.equals("plusScroll", plus.props.wheel)
+      assert.equals(("+1s \194\183 3-%d of 40"):format(fit + 2), plus.children[1].children[1].props.text)
+    end
+  end)
+
   it("lists only the items that fit above the rolls' panel, and counts the rest", function()
     local function group(boss, n)
       local items = {}

@@ -1,10 +1,17 @@
 -- The Awards tab (board "Awards"): what went to whom, and how; the +1s; the loot report.
---   a = { range, export?, rows = { { n, when, id, who, how, undone } }, plus = { { who, name, n } }, plusOff }
+--   a = { range, export?, rows = { { n, when, id, who, how, undone } }, plus = { { who, name, n } },
+--     plusOff, plusFrom?, plusTotal? (the +1s shown start there, of so many) }
 local _, ns = ...
 
 local LootUI, Kit = ns.LootUI, ns.Kit
 
 LootUI.RANGES = { { "tonight", "Tonight" }, { "week", "7 days" }, { "all", "All" } }
+
+-- AwardRows(report) -> how many rows the tab's lists have room for, under the buttons and the open report
+function LootUI.AwardRows(report)
+  local room = LootUI.ColumnHeight() - 24 - 10 - (report and 52 + 10 + 14 + 10 or 0)
+  return math.floor((room - 24 - 2) / 28)
+end
 
 function LootUI.AwardsBody(a)
   local rows = {}
@@ -30,6 +37,10 @@ function LootUI.AwardsBody(a)
         { button = { label = "+", action = "plusUp", payload = p.name, h = 20 } },
       },
     }
+  end
+  local heading = "+1s"
+  if #a.plus > 0 and #a.plus < (a.plusTotal or 0) then
+    heading = ("+1s \194\183 %d-%d of %d"):format(a.plusFrom, a.plusFrom + #a.plus - 1, a.plusTotal)
   end
   local body = {
     {
@@ -83,14 +94,21 @@ function LootUI.AwardsBody(a)
         },
       },
       {
-        id = "aw.plus",
-        type = "datatable",
-        props = {
-          cols = { { "+1s", 0 }, { "", 30, "RIGHT" }, { "", 22 }, { "", 22 } },
-          rows = plus,
-          empty = "No +1s.",
+        id = "aw.side", -- a column of its own: a table takes all the width it can
+        type = "column",
+        meta = { w = 290 },
+        children = {
+          {
+            id = "aw.plus",
+            type = "datatable",
+            props = {
+              cols = { { heading, 0 }, { "", 30, "RIGHT" }, { "", 22 }, { "", 22 } },
+              rows = plus,
+              empty = "No +1s.",
+              wheel = "plusScroll",
+            },
+          },
         },
-        meta = { w = 200 },
       },
     },
   }
