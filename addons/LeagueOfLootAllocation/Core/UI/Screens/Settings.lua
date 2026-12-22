@@ -65,7 +65,11 @@ SettingsTab.GROUPS = {
           "Alt-click an item in your bags to add it to the loot",
           "Leader, assistant, loot master or the council.",
         },
-        { "lootChat", "Awards, trades and take-backs in raid chat", "Rolls and offers are always said." },
+        {
+          "lootChat",
+          "Awards, trades and take-backs in raid chat",
+          "Trades: gold and green or better items, when you hand out loot.",
+        },
         {
           "lootPost",
           "Post the loot in raid chat when you loot a boss",

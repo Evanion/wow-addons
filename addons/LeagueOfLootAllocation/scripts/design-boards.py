@@ -1913,7 +1913,8 @@ SETTINGS_BODY = (
         [
             setting("Alt-click an item in your bags to add it to the loot", True,
                     "Leader, assistant, loot master or the council."),
-            setting("Awards, trades and take-backs in raid chat", True, "Rolls and offers are always said."),
+            setting("Awards, trades and take-backs in raid chat", True,
+                    "Trades: gold and green or better items, when you hand out loot."),
             setting("Post the loot in raid chat when you loot a boss", True,
                     "In rolls mode: each item, and who reserved it."),
             setting("Roll together with Gargul", True,
@@ -2737,14 +2738,21 @@ AWARDS_BODY = (
         ],
     )
     + "</div>"
-    '<div style="width: 200px; flex: none; display: flex; flex-direction: column; gap: 6px">'
+    '<div style="width: 290px; flex: none; display: flex; flex-direction: column; gap: 6px">'
     + table(
-        cell(0, "+1s", grow=True) + cell(30, "", align="right") + cell(48, ""),
+        cell(0, "+1s · 1-11 of 18", grow=True) + cell(30, "", align="right") + cell(48, ""),
         [
             plus_row("Velise", "SHAMAN", 2),
             plus_row("Dornhelm", "WARRIOR", 1),
             plus_row("Orwyn", "PALADIN", 1),
             plus_row("Kaelith", "MAGE", 0),
+            plus_row("Aldous", "PRIEST", 0),
+            plus_row("Brannoc", "PRIEST", 0),
+            plus_row("Bryn", "MAGE", 0),
+            plus_row("Corwin", "WARRIOR", 0),
+            plus_row("Halric", "PALADIN", 0),
+            plus_row("Maerin", "SHAMAN", 0),
+            plus_row("Oswin", "WARRIOR", 0),
         ],
     )
     + "</div></div>"
@@ -2809,7 +2817,8 @@ BOARDS["RaidChat.dc.html"] = (
     + chat_line("To", "Velise", "LOLA: you have +2 tonight.")
     + chat_line("Raid", "Thistlewren", f"{chat_link('Seed of Eternity')} goes to Brannoc: soft reserve, MS 64.")
     + chat_line("Raid", "Thistlewren", f"{chat_link('Moonwoven Leggings')} goes to Velise: MS 97, now +2.")
-    + chat_line("Raid", "Thistlewren", f"Traded {chat_link('Moonwoven Leggings')} to Velise.")
+    + chat_line("Raid", "Thistlewren", f"I gave {chat_link('Moonwoven Leggings')} to Velise.")
+    + chat_line("Raid", "Thistlewren", f"Orwyn traded me {chat_link('Band of Sulfuras')} for 50g.")
     + chat_line("Raid", "Thistlewren", f"Taken back: {chat_link('Moonwoven Leggings')} from Velise.")
     + chat_line("Raid", "Thistlewren", f"{chat_link('Band of Sulfuras')} goes to Kaelith: disenchant.")
     + "</div></div>",

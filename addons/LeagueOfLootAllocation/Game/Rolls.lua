@@ -687,7 +687,7 @@ function LootRolls.TakeBack(a)
   changed()
 end
 
--- Traded(it): an awarded item that went in a trade (Game/Loot.lua): said in raid chat
+-- Traded(it): an awarded item that went in a trade (Game/Loot.lua): said in chat, when Game/Trades.lua did not
 function LootRolls.Traded(it)
   Loot.Tell(("Traded %s to %s."):format(link(it.id), it.award.p))
 end

@@ -1107,7 +1107,9 @@ local function afterTrade()
     for _, w in ipairs(watch) do
       if C_Item.GetItemCount(w.it.id) < w.count and not w.it.award.traded then
         w.it.award.traded = true
-        ns.LootRolls.Traded(w.it)
+        if not ns.TradeLog.Told(w.it.id, w.it.award.p) then
+          ns.LootRolls.Traded(w.it)
+        end
       end
     end
     changed()
@@ -1220,6 +1222,7 @@ function Loot.Install()
   Loot.DB()
   ns.LootRolls.Install()
   ns.GargulBridge.Install()
+  ns.TradeLog.Install()
   for _, e in ipairs({
     "GUILD_ROSTER_UPDATE",
     "ENCOUNTER_END",
