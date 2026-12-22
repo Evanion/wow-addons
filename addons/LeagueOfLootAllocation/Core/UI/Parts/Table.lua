@@ -5,7 +5,7 @@
 --
 --   datatable { cols, rows, empty?, wheel?, rowH?, headH?, line?, bare?, foot? }
 --     cols = { { label, w, justify? } }          justify "RIGHT" also right-aligns the column's cells
---     rows = { row }   row = { cells = { cell, ... }, action?, payload?, picked?, color? } or { section = text }
+--     rows = { row }   row = { cells = { cell, ... }, action?, menu?, payload?, picked?, color? } or { section = text }
 --     cell = "text" | { text, color?, justify?, size? } | { item = id, text?, color? } | { button = props }
 --          | { field = props } | { dropdown = props } | { parts = { cell, ... } } (side by side, in one column)
 --     empty: the text in place of no rows; wheel: the action the mouse wheel sends; line "bottom" (default) or "top";
@@ -143,6 +143,7 @@ Layout.Compose("datatable", {
             gap = 10,
             padX = 8,
             action = r.action,
+            menu = r.menu, -- a right-click's action
             payload = r.payload,
             picked = r.picked,
             stripe = stripe,

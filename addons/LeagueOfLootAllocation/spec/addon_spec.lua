@@ -252,6 +252,59 @@ describe("LOLA", function()
     assert.is_true(shown.startOff and shown.deOff)
   end)
 
+  it("corrects an award from its right-click menu", function()
+    local LR, items = ns.LootRolls, {}
+    _G.GetServerTime = function()
+      return 1000
+    end
+    _G.C_Item = { GetItemInfo = function() end }
+    _G.LOLA_DB = {}
+    ns.Loot.Raid = function()
+      return { "Kaelith", "Dornhelm" }
+    end
+    ns.Loot.ClassOf = function() end
+    local menu = _G.MenuUtil
+    local function node(path)
+      local function add(_, text, a, b)
+        items[path .. text] = b or a or true
+        return node(path .. text .. " > ")
+      end
+      return {
+        CreateTitle = add,
+        CreateButton = add,
+        CreateRadio = add,
+        CreateCheckbox = add,
+        CreateDivider = function() end,
+      }
+    end
+    _G.MenuUtil = {
+      CreateContextMenu = function(_, build)
+        build(nil, node(""))
+      end,
+    }
+    local db = LR.DB()
+    db.mode = "rolls"
+    LR.Record({ p = "Kaelith", id = 7, how = "de" })
+    LR.Record({ p = "Kaelith", id = 8, how = "council", entry = "e" })
+    ns.LootWindow.councilHandlers.awardMenu(1)
+    for text, fn in pairs(items) do
+      if text:find("^Change recipient > .*Dornhelm") then
+        fn()
+      end
+    end
+    assert.same({ "Dornhelm", "de" }, { db.awards[1].p, db.awards[1].how })
+    items["Won as > Main spec, with its +1"]()
+    assert.same({ Dornhelm = 1 }, db.plus)
+    items["Counts as a +1"]()
+    assert.same({}, db.plus)
+    assert.is_function(items["Take back"])
+    items = {}
+    ns.LootWindow.councilHandlers.awardMenu(2) -- the council's
+    assert.is_nil(items["Won as"])
+    assert.is_function(items["Take back"])
+    _G.MenuUtil = menu
+  end)
+
   it("lists the raid on the Soft reserves tab: those without one first, a player's own items, the paste box", function()
     local W, LR, shown = ns.LootWindow, ns.LootRolls, nil
     local said = {}

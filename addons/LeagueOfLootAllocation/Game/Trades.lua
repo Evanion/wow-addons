@@ -37,13 +37,15 @@ local function complete()
     return
   end
   trade.done = true
-  if not (IsInRaid() and ns.LootRolls.CanAdd() and ns.Trades.Worth(trade.mine, trade.theirs)) then
-    return
+  if IsInRaid() and ns.LootRolls.CanAdd() and ns.Trades.Worth(trade.mine, trade.theirs) then
+    for _, line in ipairs(ns.Trades.Lines(trade.partner, trade.mine, trade.theirs)) do
+      ns.Loot.Tell(line)
+    end
+    trade.told = true
   end
-  for _, line in ipairs(ns.Trades.Lines(trade.partner, trade.mine, trade.theirs)) do
-    ns.Loot.Tell(line)
+  for _, it in ipairs(trade.theirs.items) do
+    ns.LootRolls.Returned(trade.partner, it.id, trade.told) -- a won item, given back
   end
-  trade.told = true
 end
 
 -- Told(id, player) -> whether the last trade's lines named this item, given to them

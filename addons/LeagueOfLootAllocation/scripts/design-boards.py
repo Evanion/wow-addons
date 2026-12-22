@@ -2758,12 +2758,45 @@ AWARDS_BODY = (
     + "</div></div>"
 )
 
+# a right-click on an award: the game's own menu, with its Change recipient open
+AWARD_MENU = (
+    '<div style="flex: 1; display: flex; align-items: flex-start; gap: 4px; padding: 16px">'
+    f'<div style="width: 220px; flex: none; box-sizing: border-box; padding: 8px 0; background: {TIP_BG}; '
+    f'border: 1px solid {HEADING}; border-radius: 6px">'
+    + menu_head("Moonwoven Leggings")
+    + menu_row("Change recipient", "›", True)
+    + menu_row("Won as", "›")
+    + menu_radio("Counts as a +1", True)
+    + f'<div style="height: 1px; margin: 6px 10px; background: {CONTROL_LINE}"></div>'
+    + menu_action("See the rolls")
+    + menu_action("Take back, and pick the next")
+    + "</div>"
+    f'<div style="width: 220px; flex: none; box-sizing: border-box; margin-top: 22px; padding: 8px 0; '
+    f'background: {TIP_BG}; border: 1px solid {HEADING}; border-radius: 6px">'
+    + menu_radio("Velise · MS 97", True)
+    + menu_radio("Dornhelm · MS 71")
+    + menu_radio("Kaelith · OS 88")
+    + menu_radio("Aldous")
+    + menu_radio("Brannoc")
+    + menu_radio("Bryn")
+    + "</div>"
+    f'<div style="flex: 1; display: flex; flex-direction: column; gap: 8px; padding-left: 12px; line-height: 16px; '
+    f'color: {SOFT}; font-size: 12px">'
+    f'<div style="font-weight: 600; color: {HEADING}">Correct an award</div>'
+    "<div>Those who rolled come first, in order, with their rolls; then the raid.</div>"
+    "<div>Won as: Main spec, with its +1 · Off spec · Soft reserve · Given by hand · To disenchant.</div>"
+    "<div>The +1s and the loot report follow. Raid chat says who has it now.</div>"
+    "<div>An item its winner trades back opens on its rolls; nobody gets it until you pick them and Award.</div>"
+    "</div></div>"
+)
+BOARDS["AwardMenu.dc.html"] = ("Loot: right-click an award to correct it", 760, 260, AWARD_MENU)
+
 BOARDS["Awards.dc.html"] = (
     "Loot: every award, by rolls or the council; the loot report to export; +1s",
     W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Awards", AWARDS_BODY,
-                "An MS win adds a +1; a soft reserve or OS does not. +1s stay until you clear them.",
+                "Right-click an award to correct it. An MS win adds a +1; a soft reserve or OS does not.",
                 "5 awards tonight", W + 300, LOOT_H, "Rolls"),
 )
 
@@ -2870,7 +2903,7 @@ ROWS = [
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
-    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResPaste.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "RaidChat.dc.html"],
+    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResPaste.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "AwardMenu.dc.html", "RaidChat.dc.html"],
     ["CardRoll.dc.html", "CardMissing.dc.html", "CardHeld.dc.html", "CardAfter.dc.html", "CardNames.dc.html",
      "CardSource.dc.html", "CardDisenchant.dc.html", "CardPicker.dc.html", "CardEditMode.dc.html", "CardChat.dc.html"],
 ]

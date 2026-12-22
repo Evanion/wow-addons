@@ -223,6 +223,9 @@ Guide.SECTIONS = {
     {
       "The Awards tab lists every award, by rolls or the council: tonight, the last 7 days, or all of them.",
       "Take back undoes an award: the council's through the log, a roll's with its +1. Raid chat says so.",
+      "Right-click an award made by rolls to correct it: Change recipient (those who rolled come first), Won as (main spec, off spec, soft reserve, given, to disenchant), and whether it counts as a +1. The +1s and the loot report follow, and raid chat says who has it now.",
+      "- See the rolls opens the item on the Rolls tab.",
+      "- A winner trades the item back to you: LOLA takes it off them and opens its rolls. Click the player who gets it next, then Award.",
       "Export loot report gives a CSV of the awards listed, laid out as RCLootCouncil's: paste it on oxm.gg, or "
         .. "in a spreadsheet. Each award keeps its id, so a site skips what it already has.",
       "Awards, trades and take-backs are said in raid chat for everyone to see. Turn that off in Settings, Raid loot.",
