@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.1.2](https://github.com/Evanion/wow-addons/compare/lola-v0.1.1...lola-v0.1.2) (2026-12-22)
+
+
+### New
+
+* **lola:** a caps line's tooltip says what the number is made of ([cc508d1](https://github.com/Evanion/wow-addons/commit/cc508d14dbd886b0cac4a31d7b5db5716e66d2d4))
+* **lola:** an enchanted item counts 5% more in GearScore ([f7cf140](https://github.com/Evanion/wow-addons/commit/f7cf14057d0833c14680cdd7ddb430eb3f7515c7))
+* **lola:** choose a Fantasy look, and the gear slots line up ([9799a50](https://github.com/Evanion/wow-addons/commit/9799a5047d697abda31b3c2d1513e7dc1934666d))
+* **lola:** the soft reserves tab lists the raid, those without one first ([26e2bcf](https://github.com/Evanion/wow-addons/commit/26e2bcf7c412052d4cb85880074788af83405e4b))
+
+
+### Fixes
+
+* **lola-data:** a bear's fifth tier piece counts its shorter Barkskin cooldown ([10ac097](https://github.com/Evanion/wow-addons/commit/10ac097806afa42cf1ed6e9f0fdd602d94ba0f7e))
+* **lola-data:** enchants given in percent count in the score ([26a2a67](https://github.com/Evanion/wow-addons/commit/26a2a67a1161f5d358acb0e025302ab4011a0460))
+* **lola-data:** only enchants players can get, and every slot's own ([bba3ccd](https://github.com/Evanion/wow-addons/commit/bba3ccde3d9655b8bee48ddfbce7dd15d8ddbab9))
+* **lola:** a drink that cannot be used in combat no longer counts as mana regeneration ([bec8577](https://github.com/Evanion/wow-addons/commit/bec85777839ae0357f6b3571f2feecbee7f210fa))
+* **lola:** a fighter's item with some intellect stays in the loadouts ([a90f0bf](https://github.com/Evanion/wow-addons/commit/a90f0bf5ebe6d72046f5c238cc9817743a253fa5))
+* **lola:** a Protection warrior's scale puts staying alive before threat ([516bcc3](https://github.com/Evanion/wow-addons/commit/516bcc375cb33f81c9132f6c48c96de79fc5d0b6))
+* **lola:** block value counts twice as much for Protection paladins ([d368420](https://github.com/Evanion/wow-addons/commit/d368420951e008e879092ef73c1dd67b93c3392c))
+* **lola:** defense counts twice as much for Protection warriors ([d5a0d95](https://github.com/Evanion/wow-addons/commit/d5a0d9513a7c7d4f1e38b0382ffa5648c62a8a8a))
+* **lola:** hit counts less for Protection warriors ([0bec3e6](https://github.com/Evanion/wow-addons/commit/0bec3e6d3734abae7737e33c7c083aedfad4d4ed))
+* **lola:** hit past 8% counts half for anyone with two weapons ([9184c1c](https://github.com/Evanion/wow-addons/commit/9184c1c96767697a4d4dcd03d261fd5041b6c15f))
+* **lola:** no hit past the cap on weapons, rings and trinkets ([f3f4060](https://github.com/Evanion/wow-addons/commit/f3f40609bfce62f5366fd66790ee8a11e889f349))
+* **lola:** opening LOLA in a fight gives no errors ([4f77c05](https://github.com/Evanion/wow-addons/commit/4f77c0510c29ffff3051f788913f64a74b1d90e5))
+* **lola:** spirit counts a little less for Restoration druids ([8195e9e](https://github.com/Evanion/wow-addons/commit/8195e9e86f0fcfb82abe47f19fc9b884c67019ad))
+* **lola:** the caps count the enchants on your gear and on a loadout ([54a2eae](https://github.com/Evanion/wow-addons/commit/54a2eaea9d06a7e7b72183b3fd8a5d903f9c1023))
+* **lola:** the loot list shows the items that fit above the hand-out panel ([9ba64b0](https://github.com/Evanion/wow-addons/commit/9ba64b0a05ee254155df34fd6149602e27284b37))
+* **lola:** the soft reserve reminder is easy to read in raid chat ([f86c171](https://github.com/Evanion/wow-addons/commit/f86c1711a86021a744d79ffa05d946b76a861e26))
+* **lola:** upgrade arrows in the auction house instead of errors ([636c2b6](https://github.com/Evanion/wow-addons/commit/636c2b6ac5cbada5c0f3cbbd40ac72284f8eacb8))
+* **lola:** warrior tanks reach the hit cap, so taunts land ([fbb99f6](https://github.com/Evanion/wow-addons/commit/fbb99f60bc1ad657d35d288c9a1ed58fc50c140c))
+* **lola:** warriors and rogues are no longer recommended gear made for casters ([59a1913](https://github.com/Evanion/wow-addons/commit/59a191396378f0467315674ad0a42ae451b6f5e8))
+
 ## [0.1.1](https://github.com/Evanion/wow-addons/compare/lola-v0.1.0...lola-v0.1.1) (2026-12-20)
 
 
