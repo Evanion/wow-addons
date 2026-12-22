@@ -63,13 +63,14 @@ describe("Trades in the game", function()
       "GetPlayerTradeMoney",
       "GetTargetTradeMoney",
     }
-  local ns, fire, said, mine, gold, leads, raid
+  local ns, fire, said, mine, gold, leads, raid, theirs, back
 
   before_each(function()
     for _, n in ipairs(NAMES) do
       saved[n] = _G[n]
     end
     said, mine, gold, leads, raid = {}, { LEGS }, 5000000, true, true
+    theirs, back = {}, {}
     _G.CreateFrame = function()
       return {
         RegisterEvent = function() end,
@@ -92,8 +93,14 @@ describe("Trades in the game", function()
     _G.GetTradePlayerItemLink = function(i)
       return mine[i]
     end
-    _G.GetTradeTargetItemInfo = function() end
-    _G.GetTradeTargetItemLink = function() end
+    _G.GetTradeTargetItemInfo = function(i)
+      if theirs[i] then
+        return "Moonwoven Leggings", 1, 1, 4
+      end
+    end
+    _G.GetTradeTargetItemLink = function(i)
+      return theirs[i]
+    end
     _G.GetPlayerTradeMoney = function()
       return 0
     end
@@ -109,6 +116,9 @@ describe("Trades in the game", function()
     ns.LootRolls = {
       CanAdd = function()
         return leads
+      end,
+      Returned = function(...)
+        back[#back + 1] = { ... }
       end,
     }
     ns.Loot = {
@@ -140,6 +150,15 @@ describe("Trades in the game", function()
     assert.is_true(ns.TradeLog.Told(22721, "Velise"))
     assert.is_false(ns.TradeLog.Told(22721, "Orwyn"))
     assert.is_false(ns.TradeLog.Told(22722, "Velise"))
+  end)
+
+  it("passes on an item given back", function()
+    mine, gold, theirs = {}, 0, { LEGS }
+    fire("TRADE_SHOW")
+    fire("TRADE_ACCEPT_UPDATE", 0, 1)
+    fire("UI_INFO_MESSAGE", 1, "Trade complete.")
+    assert.same({ "Velise gave me " .. LEGS .. "." }, said)
+    assert.same({ { "Velise", 22721, true } }, back)
   end)
 
   it("says nothing of a cancelled trade, or the next one's leftovers", function()

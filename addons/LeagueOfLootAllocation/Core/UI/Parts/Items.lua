@@ -166,6 +166,21 @@ local function iconBox(parent, size)
   return f
 end
 
+-- a right-click on the item is one on its row, when the row has a menu
+local function rowMenu(b)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:HookScript("OnClick", function(self, button)
+    local row = button == "RightButton" and self:GetParent() or nil
+    while row do
+      if row.props and row.props.menu then
+        row:Click("RightButton")
+        return
+      end
+      row = row:GetParent()
+    end
+  end)
+end
+
 Layout.Register("itemlink", {
   props = { id = "number", size = "number?" },
   create = function(parent)
@@ -175,6 +190,8 @@ Layout.Register("itemlink", {
     f.name = nameButton(f)
     f.name:SetPoint("LEFT", f.icon, "RIGHT", 6, 0)
     f.name:SetPoint("RIGHT")
+    rowMenu(f.icon)
+    rowMenu(f.name)
     return f
   end,
   update = function(f, p)

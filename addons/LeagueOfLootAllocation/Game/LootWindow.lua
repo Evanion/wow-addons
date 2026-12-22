@@ -366,7 +366,7 @@ local function rollsState(db)
   end
   local list = {}
   for _, ro in ipairs(db.rolls) do
-    if now() - ro.t < 12 * 3600 then
+    if now() - ro.t < 12 * 3600 or ro.key == LootWindow.picked then -- an older one: opened from the Awards tab
       list[#list + 1] = ro
     end
   end
@@ -723,7 +723,7 @@ end
 local function awardsTab(c, db)
   local active
   c.awards, active = awardsState(db)
-  c.statusLeft = "An MS win adds a +1; a soft reserve or OS does not. +1s stay until you clear them."
+  c.statusLeft = "Right-click an award to correct it. An MS win adds a +1; a soft reserve or OS does not."
   c.statusRight = ("%d awards"):format(active)
 end
 
@@ -857,6 +857,70 @@ end
 
 function council.clearPlus()
   ns.LootRolls.ClearPlus()
+end
+
+-- the right-click menu of an award (board "AwardMenu"): the game's own menu, nothing chosen until a click
+local HOWS = {
+  { "ms", "Main spec, with its +1" },
+  { "os", "Off spec" },
+  { "sr", "Soft reserve" },
+  { "free", "Given by hand" },
+  { "de", "To disenchant" },
+}
+
+function council.awardMenu(n)
+  local LR = ns.LootRolls
+  local a = Loot.DB().awards[n]
+  if not a or a.undone or not (MenuUtil and MenuUtil.CreateContextMenu) then
+    return
+  end
+  local roll = a.key and LR.Roll(a.key)
+  MenuUtil.CreateContextMenu(LootWindow.councilFrame, function(_, root)
+    root:CreateTitle(ns.ItemInfo.Text(a.id))
+    if LR.Editable(a) then
+      local who = root:CreateButton("Change recipient")
+      if who.SetScrollMode then
+        who:SetScrollMode(400)
+      end
+      for _, c in ipairs(LR.Recipients(a)) do
+        local label = Kit.Color(nameColor(c.p), c.p) .. (c.roll and ("  " .. Kit.Color("dim", c.roll)) or "")
+        who:CreateRadio(label, function()
+          return a.p == c.p
+        end, function()
+          LR.SetRecipient(a, c.p)
+        end)
+      end
+      local how = root:CreateButton("Won as")
+      for _, h in ipairs(HOWS) do
+        how:CreateRadio(h[2], function()
+          return a.how == h[1]
+        end, function()
+          LR.SetHow(a, h[1])
+        end)
+      end
+      root:CreateCheckbox("Counts as a +1", function()
+        return a.plus ~= nil
+      end, function()
+        LR.TogglePlus(a)
+      end)
+      root:CreateDivider()
+    else
+      root:CreateTitle(Kit.Color("dim", "The council's: take it back, then award it again."))
+    end
+    if roll and LR.Mode() == "rolls" then
+      root:CreateButton("See the rolls", function()
+        LootWindow.Added(a.key)
+      end)
+      root:CreateButton("Take back, and pick the next", function()
+        LR.TakeBack(a)
+        LootWindow.Added(a.key)
+      end)
+    else
+      root:CreateButton("Take back", function()
+        council.takeBack(n)
+      end)
+    end
+  end)
 end
 
 function council.takeBack(n)

@@ -18,6 +18,8 @@ function LootUI.AwardsBody(a)
   for i, r in ipairs(a.rows) do
     local tone = r.undone and "dim" or "soft"
     rows[i] = {
+      menu = not r.undone and "awardMenu" or nil,
+      payload = r.n,
       cells = {
         { text = r.when, color = "dim" },
         { item = r.id },

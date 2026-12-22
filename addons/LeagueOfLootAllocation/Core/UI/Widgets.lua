@@ -538,7 +538,14 @@ Layout.Register("box", {
 
 Layout.Register("listrow", {
   container = true,
-  props = with({ line = "string?", action = "string?", payload = "any?", picked = "boolean?", stripe = "boolean?" }),
+  props = with({
+    line = "string?",
+    action = "string?",
+    payload = "any?",
+    picked = "boolean?",
+    stripe = "boolean?",
+    menu = "string?",
+  }),
   create = function(parent, ctx)
     local f = CreateFrame("Button", nil, parent)
     f.bg = f:CreateTexture(nil, "BACKGROUND")
@@ -546,8 +553,13 @@ Layout.Register("listrow", {
     f.mark = Kit.Line(f, "LEFT", Kit.Accent(), 2)
     f.top = Kit.Line(f, "TOP", "lineSoft")
     f.bottom = Kit.Line(f, "BOTTOM", "line")
-    f:SetScript("OnClick", function(self)
-      dispatch(ctx, self.props.action, self.props.payload)
+    f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    f:SetScript("OnClick", function(self, button)
+      if button ~= "RightButton" then
+        dispatch(ctx, self.props.action, self.props.payload)
+      else
+        dispatch(ctx, self.props.menu, self.props.payload)
+      end
     end)
     return f
   end,
@@ -558,7 +570,7 @@ Layout.Register("listrow", {
     Kit.Fill(f.bg, p.picked and "picked" or "stripe")
     f.bg:SetShown(p.picked or p.stripe or false)
     f.mark:SetShown(p.picked and true or false)
-    f:EnableMouse(p.action ~= nil)
+    f:EnableMouse(p.action ~= nil or p.menu ~= nil)
   end,
   arrange = Layout.ARRANGE.row,
 })

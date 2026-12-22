@@ -118,7 +118,9 @@ function LootRolls.Report(days)
 end
 
 function LootRolls.ClearPlus()
-  wipe(LootRolls.DB().plus)
+  local db = LootRolls.DB()
+  wipe(db.plus)
+  db.plusCleared = now() -- the wins before it no longer count (countPlus)
   changed()
 end
 
@@ -658,8 +660,146 @@ function LootRolls.Award(key, player, kind)
   changed()
 end
 
--- TakeBack(award): an award from the Awards tab; a roll's item can be rolled for or given again
-function LootRolls.TakeBack(a)
+-- countPlus(a, player, delta): a +1 an award gave or gives, on the player's total; none for an award from before the
+-- +1s were cleared
+local function countPlus(a, player, delta)
+  local db = LootRolls.DB()
+  if a.t > (db.plusCleared or 0) then
+    local n = math.max(0, (db.plus[player] or 0) + delta)
+    db.plus[player] = n > 0 and n or nil
+  end
+end
+
+-- Editable(award) -> whether an award can be corrected here: one from the rolls. The council's stands in its log
+function LootRolls.Editable(a)
+  return a ~= nil and not a.undone and not a.entry and not a.sid
+end
+
+-- the roll whose item the award gave, while it is still theirs
+local function rollOf(a)
+  local r = a.key and LootRolls.Roll(a.key)
+  return r and r.award and r.award.p == a.p and r or nil
+end
+
+-- edit(a, p, how, v, plus): the award as it should have been, in the report, the +1s and its roll
+local function edit(a, p, how, v, plus)
+  local r = rollOf(a)
+  if a.plus then
+    countPlus(a, a.p, -1)
+  end
+  if plus then
+    countPlus(a, p, 1)
+  end
+  local moved = p ~= a.p
+  local traded = r and r.award.traded and not moved or nil
+  if moved then
+    for _, g in ipairs(LootRolls.DB().give or {}) do -- still on the boss, for the wrong player
+      if g.id == a.id and g.p == a.p then
+        g.p = p
+        break
+      end
+    end
+  end
+  a.p, a.how, a.v, a.plus = p, how, v, plus
+  if r then
+    r.award = { p = p, how = how, v = v, plus = plus, traded = traded }
+  end
+end
+
+local function corrected(a)
+  Loot.Tell(("Corrected: %s goes to %s: %s%s."):format(link(a.id), a.p, Rolls.How(a), a.plus and ", +1" or ""))
+  changed()
+end
+
+-- SetRecipient(award, player): the item went to someone else. To disenchant stays that; else their roll decides how
+function LootRolls.SetRecipient(a, player)
+  if not LootRolls.Editable(a) or not player or player == a.p then
+    return
+  end
+  local new = { how = a.how == "de" and "de" or "free" }
+  local r = a.key and LootRolls.Roll(a.key)
+  if r and new.how ~= "de" then
+    for _, row in ipairs(Rolls.Order(r, LootRolls.DB().plus)) do
+      if row.player == player then
+        new = Rolls.AwardFor(row, Rolls.Reserved(r))
+      end
+    end
+  end
+  edit(a, player, new.how, new.v, new.plus)
+  corrected(a)
+end
+
+-- SetHow(award, how): "ms" (with its +1) | "os" | "sr" | "free" | "de"
+function LootRolls.SetHow(a, how)
+  if LootRolls.Editable(a) and a.how ~= how then
+    edit(a, a.p, how, a.v, how == "ms" and 1 or nil)
+    corrected(a)
+  end
+end
+
+-- TogglePlus(award): whether this award counts as a +1
+function LootRolls.TogglePlus(a)
+  if LootRolls.Editable(a) then
+    edit(a, a.p, a.how, a.v, not a.plus and 1 or nil)
+    changed()
+  end
+end
+
+-- Recipients(award) -> { { p, roll? } } who could have it: those who rolled, in order, then the raid and the
+-- players of the awards and +1s around it (the raid may be over)
+function LootRolls.Recipients(a)
+  local db, out, seen = LootRolls.DB(), {}, {}
+  local r = a.key and LootRolls.Roll(a.key)
+  for _, row in ipairs(r and Rolls.Order(r, db.plus) or {}) do
+    seen[row.player] = true
+    out[#out + 1] = {
+      p = row.player,
+      roll = row.kind == "pass" and "passed" or ((row.kind == "ms" and "MS " or "OS ") .. row.v),
+    }
+  end
+  local rest = {}
+  local function add(p)
+    if p and not seen[p] then
+      seen[p] = true
+      rest[#rest + 1] = p
+    end
+  end
+  for _, p in ipairs((Loot.Raid())) do
+    add(p)
+  end
+  for _, other in ipairs(db.awards) do
+    if math.abs(other.t - a.t) < 12 * 3600 then
+      add(other.p)
+    end
+  end
+  for p in pairs(db.plus) do
+    add(p)
+  end
+  table.sort(rest)
+  for _, p in ipairs(rest) do
+    out[#out + 1] = { p = p }
+  end
+  return out
+end
+
+-- Returned(player, id, said): a player traded a won item back: it is no longer theirs, and the loot window opens on
+-- its rolls, for the loot master to pick who gets it. said: the trade itself was said in chat. -> whether it was one
+function LootRolls.Returned(player, id, said)
+  for _, a in ipairs(LootRolls.Awards(1)) do
+    if a.p == player and a.id == id and LootRolls.Editable(a) and rollOf(a) then
+      LootRolls.TakeBack(a, said)
+      print(("|cff4fb477LOLA|r %s is back from %s: pick who gets it on the Rolls tab."):format(link(id), player))
+      if LootRolls.Mode() == "rolls" and not InCombatLockdown() then
+        ns.LootWindow.Added(a.key)
+      end
+      return true
+    end
+  end
+  return false
+end
+
+-- TakeBack(award, quiet?): an award from the Awards tab; a roll's item can be rolled for or given again
+function LootRolls.TakeBack(a, quiet)
   if not a or a.undone then
     return
   end
@@ -671,19 +811,20 @@ function LootRolls.TakeBack(a)
     Loot.TakeBackDE(a) -- the council's, to disenchant: offered again
     return
   end
-  local db = LootRolls.DB()
   a.undone = true
-  if a.plus and (db.plus[a.p] or 0) > 0 then
-    db.plus[a.p] = db.plus[a.p] - 1
+  if a.plus then
+    countPlus(a, a.p, -1)
   end
-  local r = a.key and LootRolls.Roll(a.key)
-  if r and r.award and r.award.p == a.p then
+  local r = rollOf(a)
+  if r then
     -- the rolls stay: the one taken back drops to the bottom, so the next in line can be given it
     r.award = nil
     r.back = r.back or {}
     r.back[a.p] = true
   end
-  Loot.Tell(("Taken back: %s from %s."):format(link(a.id), a.p))
+  if not quiet then
+    Loot.Tell(("Taken back: %s from %s."):format(link(a.id), a.p))
+  end
   changed()
 end
 
