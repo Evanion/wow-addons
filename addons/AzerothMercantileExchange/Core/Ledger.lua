@@ -155,6 +155,44 @@ function Ledger:SettleLate(now)
   return n
 end
 
+-- Invoices read while their mail was being taken came with no item name, and were recorded a second time beside
+-- the named one (same kind, amount, quantity and character, seconds apart). Those copies are dropped; a nameless
+-- entry with no named twin stays. -> the entries dropped
+function Ledger:DropNameless()
+  local list, drop, out = self.db.entries, {}, {}
+  for _, e in ipairs(list) do
+    if (e.kind == "sale" or e.kind == "buy") and (e.name == nil or e.name == "") then
+      for _, x in ipairs(list) do
+        if
+          x ~= e
+          and not drop[x]
+          and x.kind == e.kind
+          and x.name
+          and x.name ~= ""
+          and x.amount == e.amount
+          and x.qty == e.qty
+          and x.char == e.char
+          and math.abs(x.t - e.t) <= Ledger.SAME_MAIL
+        then
+          drop[e] = true
+          out[#out + 1] = e
+          break
+        end
+      end
+    end
+  end
+  if #out > 0 then
+    local keep = {}
+    for _, e in ipairs(list) do
+      if not drop[e] then
+        keep[#keep + 1] = e
+      end
+    end
+    self.db.entries = keep
+  end
+  return out
+end
+
 function Ledger:Pending()
   local out = {}
   for _, e in ipairs(self.db.entries) do

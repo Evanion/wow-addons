@@ -116,6 +116,22 @@ describe("Ledger", function()
     assert.equals(0, l:SettleLate(41 * 86400 + 10))
   end)
 
+  it("drops the nameless copies of an invoice read while its mail was taken", function()
+    l.db.entries = {
+      { t = 1000, kind = "sale", name = "Silk", qty = 3, amount = 900, cut = 45, char = "Tyken" },
+      { t = 1005, kind = "sale", name = "", qty = 3, amount = 900, cut = 45, char = "Tyken" }, -- its copy
+      { t = 1005, kind = "sale", name = "", qty = 2, amount = 400, cut = 20, char = "Tyken" }, -- no twin: kept
+      { t = 1006, kind = "sale", name = "", qty = 3, amount = 900, cut = 45, char = "Klydig" }, -- another character
+      { t = 9000, kind = "sale", name = "", qty = 3, amount = 900, cut = 45, char = "Tyken" }, -- hours later
+    }
+    local dropped = l:DropNameless()
+    assert.equals(1, #dropped)
+    assert.equals(1005, dropped[1].t)
+    assert.equals(4, #l.db.entries)
+    assert.equals(900 - 45 + 400 - 20 + 900 - 45 + 900 - 45, l:Summary(0).income)
+    assert.equals(0, #l:DropNameless())
+  end)
+
   it("keeps a pending sale until its mail arrives, without counting it as income", function()
     l:Add({ t = 1000, kind = "pending", name = "Silk", amount = 120, char = "Tyken" })
     assert.are.equal(0, l:Summary(0).income)

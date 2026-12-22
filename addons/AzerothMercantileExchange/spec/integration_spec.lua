@@ -2662,6 +2662,10 @@ describe("addon in a stubbed client", function()
         m.days = m.days - 600 / 86400
       end
       env:fire("MAIL_INBOX_UPDATE")
+      -- the sale's mail is taken: read once more while it goes, it has no item name - not another sale
+      mails[2][2] = ""
+      env:fire("MAIL_INBOX_UPDATE")
+      mails[2][2] = "Item 2589"
       env:fire("BAG_UPDATE_DELAYED")
       -- the soulbound copy isn't stock, but it is yours (a tool counts it): kept apart
       local held = ns.Trading.BoundHeld(2589)

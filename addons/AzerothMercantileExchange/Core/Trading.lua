@@ -25,6 +25,9 @@ function Trading:Init()
   self.ledger = ns.Ledger.New(AME_DB.ledger)
   ns.AME.ledger = self.ledger
   self.ledger:Prune(GetServerTime())
+  for _, e in ipairs(self.ledger:DropNameless()) do
+    ns.Accounts.Apply(e, -1) -- a guild's copy no longer counts for it
+  end
   self.ledger:SettleLate(GetServerTime())
   ns.Accounts.Prune(GetServerTime())
 end
@@ -874,7 +877,9 @@ function Trading:ScanMail()
   local resolve = Trading.NameResolver()
   for i = 1, GetInboxNumItems() or 0 do
     local invoiceType, itemName, playerName, bid, _, deposit, consignment, _, _, _, count = GetInboxInvoiceInfo(i)
-    if (invoiceType == "seller" or invoiceType == "buyer") and itemName and bid then
+    -- a mail being taken can still answer, with no item name: the same invoice, already read with it
+    local named = type(itemName) == "string" and itemName ~= ""
+    if (invoiceType == "seller" or invoiceType == "buyer") and named and bid then
       local daysLeft = select(7, GetInboxHeaderInfo(i)) or Trading.MAIL_DAYS
       local t = now - math.floor((Trading.MAIL_DAYS - daysLeft) * 86400)
       local entry = {
