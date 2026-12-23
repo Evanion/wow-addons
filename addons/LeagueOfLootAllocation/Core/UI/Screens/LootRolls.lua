@@ -1,8 +1,9 @@
 -- The Rolls tab (board "Rolls"): the items to hand out on the left with the roll's panel under them; on the right,
 -- the picked item's rolls in order, a tie's bar or the award bar.
 --   r = { left, time, de, closes?, closesShare?, again, startOff, startTip, closeOff, sel? = { id, info },
---         rows = { { player, color, sr, roll, plus, spec, role?, fits? ("yes", "maybe", "no": the item is for it),
---         upgrade, upgradeColor, damage?, replaces?, report?, checked, checkedColor, note, dim, picked } }, tie?,
+--         rows = { { player, color, sr, roll, plus, spec, role?, fits? ("yes": the item is for it),
+--         wrong? (the roll in red), upgrade, upgradeColor, damage?, replaces?, report?,
+--         checked, checkedColor, note, dim, picked } }, tie?,
 --         confirm? = { id, text }, empty?, role? (who the picked item is for),
 --         give = { options }, openOff, openTip, deOff, deTip }
 local _, ns = ...
@@ -67,8 +68,7 @@ function LootUI.RollsBody(r)
         cells = {
           Kit.Color(row.dim and "dim" or row.color, row.player),
           { text = row.sr and "SR" or "\226\128\148", color = row.sr and "text" or "dim" },
-          -- red: the item is for another role than theirs
-          { text = row.roll, color = row.fits == "no" and "down" or row.dim and "dim" or "text" },
+          { text = row.roll, color = row.wrong and "down" or row.dim and "dim" or "text" },
           { text = tostring(row.plus), color = row.plus > 0 and "text" or "dim" },
           { text = row.spec, color = row.dim and "dim" or "text" },
           { text = row.role or "\226\128\148", color = row.fits == "yes" and "up" or "dim" },

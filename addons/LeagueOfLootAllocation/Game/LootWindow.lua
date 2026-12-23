@@ -553,7 +553,10 @@ local function rollsState(db)
       local role, fits = raiderRole(row.player, id, report, picks[row.player])
       r.rows[i] = {
         role = role,
-        fits = row.kind ~= "pass" and fits or fits == "yes" and "yes" or nil,
+        fits = fits,
+        -- the roll in red: main spec, by the raid spec; off spec, only when no spec of the class is for the item
+        wrong = fits == "no"
+          and (row.kind == "ms" or row.kind == "os" and not ns.Roles.CanBe(itemFor, Loot.ClassOf(row.player))),
         spec = cells.spec,
         upgrade = cells.upgrade,
         upgradeColor = cells.upgradeColor,
