@@ -1,8 +1,11 @@
--- Rolls shared with players who run Gargul: the two of its addon messages that matter here, a roll started and a
--- roll stopped, in the form it sends them. A message is a table, serialized (LibSerialize), compressed (LibDeflate)
--- and sent as AceComm cuts long messages. LOLA writes and reads that form; none of Gargul's code is used. Pure.
+-- Rolls shared with players who run Gargul: the three of its addon messages that matter here, a roll started, a roll
+-- stopped and awards, in the form it sends them. A message is a table, serialized (LibSerialize), compressed
+-- (LibDeflate) and sent as AceComm cuts long messages. LOLA writes and reads that form; none of Gargul's code is used.
+-- Pure.
 --   Gargul.Start(r, to?) -> message       r = { id, secs, note? }; to: the only player it is for
 --   Gargul.Stop(to?) -> message
+--   Gargul.Award(op, award, o?) -> message    op "award" | "edit" | "delete"; award = { gargul = its key there, p, id,
+--       how, t }; o = { roll?, plus? = { [player] = +1s before the award }, class(player) -> "PRIEST" }
 --   Gargul.Pack(message, libs) -> text    libs = { serialize = LibSerialize, deflate = LibDeflate }
 --   Gargul.Unpack(text, libs) -> message or nil
 --   Gargul.Split(text) -> { chunk, ... }  each at most 255 bytes
@@ -16,7 +19,11 @@ local _, ns = ...
 local Gargul = { PREFIX = "GargulComm2" }
 ns.Gargul = Gargul
 
-local START, STOP = 10, 11
+local START, STOP, AWARDS = 10, 11, 35
+local OPS = { award = 1, edit = 2, delete = 3 }
+local DISENCHANTED = "||de||" -- in place of a winner
+local CLASS_ID =
+  { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
 local MAX = 8 * 1024 -- a roll is far smaller: longer messages are Gargul's other data, not read
 local CHUNK = 255
 local FIRST, NEXT, LAST, ESCAPE = "\1", "\2", "\3", "\4"
@@ -37,6 +44,66 @@ end
 
 function Gargul.Stop(to)
   return { a = STOP, b = { lola = true }, r = to }
+end
+
+-- who rolled what: { player, class, roll, "MS" | "OS", lowest, highest, seconds after the award, +1s }; a tie's first
+-- rolls before its roll-off. A pass is no roll
+local function rollLog(award, o)
+  local out = {}
+  local function add(rolls)
+    local rows = {}
+    for player, r in pairs(rolls or {}) do
+      if r.v and not r.pass then
+        local plus = o.plus and o.plus[player] or 0
+        rows[#rows + 1] = {
+          player,
+          o.class and o.class(player) or nil,
+          r.v,
+          r.max == ns.Rolls.MS and "MS" or "OS",
+          1,
+          r.max,
+          r.t and r.t - award.t or nil,
+          plus > 0 and plus or nil,
+        }
+      end
+    end
+    table.sort(rows, function(a, b)
+      local s, t = a[7] or 0, b[7] or 0
+      if s ~= t then
+        return s < t
+      end
+      return a[1] < b[1]
+    end)
+    for _, row in ipairs(rows) do
+      out[#out + 1] = row
+    end
+  end
+  if o.roll then
+    add(o.roll.first)
+    add(o.roll.rolls)
+  end
+  return out
+end
+
+function Gargul.Award(op, award, o)
+  local m = { op = OPS[op] }
+  if op == "delete" then
+    m.checksum = award.gargul
+  else
+    o = o or {}
+    local gone = award.how == "de"
+    m.Award = {
+      checksum = award.gargul,
+      itemLink = "item:" .. award.id,
+      awardedTo = gone and DISENCHANTED or award.p,
+      timestamp = award.t,
+      winnerClass = not gone and o.class and CLASS_ID[o.class(award.p) or ""] or nil,
+      OS = award.how == "os",
+      SR = award.how == "sr",
+      Rolls = rollLog(award, o),
+    }
+  end
+  return { a = AWARDS, b = { m } }
 end
 
 function Gargul.Pack(message, libs)

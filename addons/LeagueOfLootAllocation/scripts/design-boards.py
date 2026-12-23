@@ -1918,7 +1918,7 @@ SETTINGS_BODY = (
             setting("Post the loot in raid chat when you loot a boss", True,
                     "In rolls mode: each item, and who reserved it."),
             setting("Roll together with Gargul", True,
-                    "Your rolls open its window, and its rolls open LOLA's."),
+                    "Rolls open in both addons, and your awards go in Gargul's history."),
         ],
     )
     + settings_group(

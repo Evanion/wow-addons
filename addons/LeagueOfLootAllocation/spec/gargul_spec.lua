@@ -180,6 +180,9 @@ describe("The Gargul bridge", function()
       DB = function()
         return db
       end,
+      ClassOf = function(p)
+        return ({ ["Selka Dunn"] = "ROGUE", ["Ravi Moss"] = "MAGE" })[p]
+      end,
     }
     ns.Settings = {
       Get = function()
@@ -244,6 +247,77 @@ describe("The Gargul bridge", function()
     local m = messages()
     assert.are.same({ "Selka Dunn", "Ravi Moss" }, { m[1].r, m[2].r })
     assert.are.equal(2, #m)
+  end)
+
+  local function rolled()
+    local r = ns.Rolls.New("k", 7, 900, 920, {}, "B")
+    ns.Rolls.Add(r, "Selka Dunn", 97, 1, 100, 910)
+    ns.Rolls.Add(r, "Ravi Moss", 88, 1, 99, 905)
+    ns.Rolls.Pass(r, "Wren Alder")
+    return r
+  end
+
+  it("writes an award in Gargul's history, with who rolled what, then its correction and its end", function()
+    local r, a = rolled(), { t = 1000, p = "Selka Dunn", id = 7, how = "ms", v = 97, plus = 1 }
+    Bridge.Award(a, r, { ["Selka Dunn"] = 2 })
+    a.how, a.p = "os", "Ravi Moss"
+    Bridge.Edited(a, r)
+    a.how = "de"
+    Bridge.Edited(a, r)
+    Bridge.Undone(a)
+    local m = messages()
+    assert.are.equal(4, #m)
+    assert.are.equal(35, m[1].a)
+    assert.are.equal(20, #a.gargul)
+    assert.are.same({
+      op = 1,
+      Award = {
+        checksum = a.gargul,
+        itemLink = "item:7",
+        awardedTo = "Selka Dunn",
+        timestamp = 1000,
+        winnerClass = 4,
+        OS = false,
+        SR = false,
+        Rolls = {
+          { "Ravi Moss", "MAGE", 88, "OS", 1, 99, -95 },
+          { "Selka Dunn", "ROGUE", 97, "MS", 1, 100, -90, 2 },
+        },
+      },
+    }, m[1].b[1])
+    local edit = m[2].b[1]
+    assert.are.same({ 2, a.gargul, "Ravi Moss", 8, true }, {
+      edit.op,
+      edit.Award.checksum,
+      edit.Award.awardedTo,
+      edit.Award.winnerClass,
+      edit.Award.OS,
+    })
+    assert.are.equal(2, edit.Award.Rolls[2][8]) -- the +1s they rolled with, still
+    assert.are.equal("||de||", m[3].b[1].Award.awardedTo)
+    assert.are.same({ op = 3, checksum = a.gargul }, m[4].b[1])
+    assert.is_nil(ns.Gargul.Read(m[1], "Wren Alder", "x", {})) -- no roll, for another LOLA
+  end)
+
+  it("writes a tie's first rolls before its roll-off", function()
+    local r = rolled()
+    ns.Rolls.RollOff(r, { "Selka Dunn" }, "ms", 930, 950)
+    ns.Rolls.Add(r, "Selka Dunn", 12, 1, 100, 940)
+    Bridge.Award({ t = 1000, p = "Selka Dunn", id = 7, how = "ms" }, r, {})
+    local rows = messages()[1].b[1].Award.Rolls
+    assert.are.same({ 88, 97, 12 }, { rows[1][3], rows[2][3], rows[3][3] })
+  end)
+
+  it("sends awards with Gargul on here too, but none when turned off", function()
+    loaded = true
+    local a = { t = 1000, p = "Selka Dunn", id = 7, how = "free" }
+    Bridge.Award(a, rolled(), {})
+    assert.are.equal(1, #messages())
+    setting = false
+    a = { t = 1000, p = "Selka Dunn", id = 7, how = "free" }
+    Bridge.Award(a, rolled(), {})
+    Bridge.Undone(a)
+    assert.are.equal(1, #messages())
   end)
 
   it("sends nothing with Gargul on here, and says so once, or when turned off", function()

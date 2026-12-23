@@ -588,7 +588,7 @@ local function onSystem(text)
         break
       end
     end
-    Rolls.Add(r, player, v, lo, hi)
+    Rolls.Add(r, player, v, lo, hi, now())
     changed()
   end
 end
@@ -635,6 +635,8 @@ function LootRolls.Award(key, player, kind)
       award = Rolls.AwardFor(row, Rolls.Reserved(r))
     end
   end
+  local record = { t = now(), p = player, id = r.id, how = award.how, v = award.v, plus = award.plus, key = key }
+  ns.GargulBridge.Award(record, r, db.plus) -- with the +1s they rolled with
   if award.plus then
     db.plus[player] = (db.plus[player] or 0) + 1
   end
@@ -645,7 +647,7 @@ function LootRolls.Award(key, player, kind)
   ns.LootWindow.RollForEnded(key)
   r.award = award
   r.closes = math.min(r.closes, now())
-  LootRolls.Record({ p = player, id = r.id, how = award.how, v = award.v, plus = award.plus, key = key })
+  LootRolls.Record(record)
   local how = Rolls.How(award)
   Loot.Tell(
     ("%s goes to %s: %s%s."):format(link(r.id), player, how, award.plus and (", now +" .. db.plus[player]) or "")
@@ -691,6 +693,7 @@ local function edit(a, p, how, v, plus)
     countPlus(a, p, 1)
   end
   local moved = p ~= a.p
+  local told = moved or how ~= a.how -- the +1 alone is not in Gargul's history
   local traded = r and r.award.traded and not moved or nil
   if moved then
     for _, g in ipairs(LootRolls.DB().give or {}) do -- still on the boss, for the wrong player
@@ -703,6 +706,9 @@ local function edit(a, p, how, v, plus)
   a.p, a.how, a.v, a.plus = p, how, v, plus
   if r then
     r.award = { p = p, how = how, v = v, plus = plus, traded = traded }
+  end
+  if told then
+    ns.GargulBridge.Edited(a, r)
   end
 end
 
@@ -812,6 +818,7 @@ function LootRolls.TakeBack(a, quiet)
     return
   end
   a.undone = true
+  ns.GargulBridge.Undone(a)
   if a.plus then
     countPlus(a, a.p, -1)
   end

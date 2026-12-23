@@ -55,6 +55,7 @@ describe("The loot master's own roll", function()
     }
     ns.Countdown = { Start = function() end, Stop = function() end }
     ns.GargulBridge = {
+      Award = function() end,
       Ready = function()
         return not gargul
       end,

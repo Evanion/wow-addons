@@ -82,7 +82,7 @@ describe("The countdown of a roll", function()
       Tell = nothing,
       HandOver = nothing,
     }
-    ns.GargulBridge = { Ready = nothing, Loaded = nothing, Stop = nothing }
+    ns.GargulBridge = { Ready = nothing, Loaded = nothing, Stop = nothing, Award = nothing }
     ns.LootWindow = { Refresh = nothing, RollFor = nothing, RollForEnded = nothing }
     assert(loadfile("Game/Rolls.lua"))("LOLA", ns)
     ns.LootRolls.DB().rollTime = 20
