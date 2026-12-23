@@ -56,6 +56,15 @@ local function mine()
   return h
 end
 
+-- a number the game hands over, or nil where it is secret
+local function num(v)
+  local secret = _G.issecretvalue
+  if type(v) ~= "number" or (secret and secret(v)) then
+    return nil
+  end
+  return v
+end
+
 -- soulbound: can't be sold, so it isn't stock. The slot info usually says; otherwise ask the item API.
 local function isBound(bag, slot, flag)
   if flag ~= nil then
@@ -171,11 +180,9 @@ function Trading:ScanMoney()
       self.goldMove = nil
       ns.Accounts.BankMove(g.kind, nil, nil, g.amount, now)
     end
-    -- an auction posted for a guild a moment ago: the gold that left is its listing deposit
-    local p = self.posting
-    if p and before and now - p.t <= Trading.GOLD_MOVE and h.money < before then
-      self.posting = nil
-      ns.Accounts.Fee(p.account, p.itemID, before - h.money, now)
+    -- auctions posted a moment ago: the gold that left is their listing deposit
+    if before and h.money < before then
+      self:DepositsPaid(before - h.money, now)
     end
     Trading.NoteGold(h, ns.Today(now), h.money, math.floor(now / Trading.HOUR))
   end
@@ -192,18 +199,55 @@ end
 
 Trading.GOLD_MOVE = 10 -- seconds from asking the guild bank for gold (or giving it) to the gold moving
 
--- the game was asked to post an auction (itemLocation: what is posted): for a guild's, the deposit is its cost
-function Trading:Posted(itemLocation)
+-- The game was asked to post an auction (itemLocation: what is posted; commodity: a stack sold by the unit): its
+-- deposit is recorded once the gold leaves (Core/Deposits.lua). ask: what the game says it costs, nil when it can't.
+function Trading:Posted(itemLocation, duration, qty, commodity)
   if not ns.Accounts.On() then
     return
   end
-  local itemID
-  if itemLocation and C_Item and C_Item.GetItemID then
-    local ok, id = pcall(C_Item.GetItemID, itemLocation)
-    itemID = ok and id or nil
+  local key = itemLocation and ns.ItemCache.KeyAt(itemLocation) or nil
+  qty = qty or 1
+  local ah, ask = C_AuctionHouse, nil
+  local calc = ah and (commodity and ah.CalculateCommodityDeposit or not commodity and ah.CalculateItemDeposit)
+  if calc and key then
+    local ok, d = pcall(calc, commodity and ns.BaseID(key) or itemLocation, duration, qty)
+    ask = ok and num(d) or nil
   end
-  local account = ns.Accounts.ForAuction(itemID)
-  self.posting = account and { account = account, itemID = itemID, t = GetServerTime() } or nil
+  if ask == 0 then
+    return -- nothing to pay: no gold will move for it
+  end
+  self.posting = self.posting or {}
+  self.posting[#self.posting + 1] = {
+    account = ns.Accounts.ForAuction(key),
+    itemID = key,
+    name = key and ns.ItemCache.Name(key),
+    qty = qty,
+    hours = ns.Posting and ns.Posting.DurationHours(duration),
+    ask = ask,
+    t = GetServerTime(),
+  }
+end
+
+-- Gold left just after posting: the deposits of the auctions waiting for theirs. Several can leave at once. Gold
+-- that left for something else is not a deposit: one the game named costs what it said, never more.
+function Trading:DepositsPaid(copper, now)
+  local wait = self.posting or {}
+  while wait[1] and now - wait[1].t > Trading.GOLD_MOVE do
+    table.remove(wait, 1)
+  end
+  for i, p in ipairs(wait) do
+    if p.ask == copper then
+      table.remove(wait, i)
+      ns.Deposits.Paid(p, copper, p.t)
+      return
+    end
+  end
+  while wait[1] and copper >= (wait[1].ask or 1) do
+    local p = table.remove(wait, 1)
+    local paid = p.ask or copper
+    copper = copper - paid
+    ns.Deposits.Paid(p, paid, p.t)
+  end
 end
 
 -- the game was asked to put gold into ("in") or take it out of ("out") the guild bank
@@ -394,15 +438,6 @@ function Trading:OnWon(name, n)
 end
 
 -- what the inbox holds, attachment by attachment (when it's open and read)
--- a number the game hands over, or nil where it is secret
-local function num(v)
-  local secret = _G.issecretvalue
-  if type(v) ~= "number" or (secret and secret(v)) then
-    return nil
-  end
-  return v
-end
-
 -- What waits in this character's mailbox (Home's "Waiting in your mail"): mail.items by item, and inbox = { at,
 -- money, sales, items, firstOut } — the gold in it, how many AH sale mails, how many items, and when the first mail
 -- holding gold or items runs out (server time). Taking things out updates it, as the mailbox is read again.
@@ -851,18 +886,35 @@ function Trading:ExpiredMail(i, now, claimed)
   local t = now - math.floor((Trading.MAIL_DAYS - (daysLeft or Trading.MAIL_DAYS)) * 86400)
   AME_DB.expiredMail = AME_DB.expiredMail or {}
   local seen = AME_DB.expiredMail
+  local taken -- the same mail while its items are being taken: fewer of them each time it is read
   for k = #seen, 1, -1 do
     local m = seen[k]
     if now - m.t > (Trading.MAIL_DAYS + 1) * 86400 then
       table.remove(seen, k)
-    elseif not claimed[m] and m.name == name and m.units == units and math.abs(m.t - t) <= Trading.SAME_MAIL then
-      claimed[m] = true -- (two alike mails in one inbox are two listings: each claims one record)
-      return -- counted when the mailbox was opened before
+    elseif not claimed[m] and m.name == name and math.abs(m.t - t) <= Trading.SAME_MAIL then
+      if m.units == units then
+        claimed[m] = true -- (two alike mails in one inbox are two listings: each claims one record)
+        return -- counted when the mailbox was opened before
+      elseif m.units > units then
+        taken = m
+      end
     end
   end
-  seen[#seen + 1] = { name = name, t = t, units = units }
-  claimed[seen[#seen]] = true
-  ns.Posting:OnOutcome(name, false, t, units > 0 and units or nil)
+  if taken then
+    claimed[taken] = true
+    return
+  end
+  local record = { name = name, t = t, units = units }
+  seen[#seen + 1], claimed[record] = record, true
+  local item = ns.Deposits.ItemName(name)
+  local l = ns.Posting:OnOutcome(item, false, t, units > 0 and units or nil)
+  if ns.Accounts.On() and units > 0 then
+    record.counted = true -- its deposit is lost (Deposits.CatchUp counts the ones read while the setting was off)
+    ns.Deposits.Lost(l and l.itemID or Trading.NameResolver()(item), item, units, t, {
+      hours = l and l.hours,
+      house = l and l.shard and ns.Quote.ShardHouse(l.shard) or nil,
+    })
+  end
 end
 
 -- Record AH invoices in the inbox (sold: "seller", bought: "buyer"); each mail once, however often the mailbox is

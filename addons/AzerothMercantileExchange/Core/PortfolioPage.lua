@@ -200,23 +200,26 @@ P.MOVE_KIND = {
   out = L["from bank"],
   fee = L["deposit"],
   refund = L["refund"],
+  lost = L["lost"],
   assign = L["assigned"],
   unassign = L["returned"],
 }
 
--- a guild's move as a ledger row: items or gold into or out of its bank, a listing deposit paid or back
+-- a move as a ledger row: items or gold into or out of a guild's bank, a listing deposit paid, back or lost (~: worked
+-- out from the vendor price, for an auction AME did not see posted)
 local function moveRow(m, i)
   return {
     key = "m" .. i,
     t = m.t,
     item = m.itemID,
-    name = not m.itemID and (m.kind == "fee" or m.kind == "refund") and L["Listing deposit"]
+    name = m.name
+      or not m.itemID and (m.kind == "fee" or m.kind == "refund" or m.kind == "lost") and L["Listing deposit"]
       or not m.itemID and L["Gold"]
       or nil,
     when = when(m.t),
-    kind = { text = P.MOVE_KIND[m.kind] or "", color = "dim" },
+    kind = { text = P.MOVE_KIND[m.kind] or "", color = m.kind == "lost" and "bad" or "dim" },
     qty = m.qty and ns.Widgets.Count(m.qty) or "",
-    price = m.amount and ns.Widgets.Money(m.amount, true) or "",
+    price = m.amount and (m.est and "~" or "") .. ns.Widgets.Money(m.amount, true) or "",
     account = ns.Accounts.Name(m.account),
     char = m.char or "",
   }
@@ -243,7 +246,7 @@ function P.LedgerRows(f)
       faded = e.kind == "pending" or nil,
     }
   end
-  -- a guild picked: what went into and out of its bank, among the trades by time
+  -- lost deposits and, a guild picked, its deposits and what went into and out of its bank, among the trades by time
   if #(f.moves or {}) > 0 then
     for i, m in ipairs(f.moves) do
       out[#out + 1] = moveRow(m, i)
@@ -429,7 +432,7 @@ end
 -- ------------------------------------------------------------------------------------------------ status
 
 function P.Status(view, f, rows)
-  local n = #(rows or {})
+  local n = view == "ledger" and #(f.ledger or {}) or #(rows or {}) -- (its bank moves and deposits are not trades)
   if f.indexMissing and view == "positions" then
     return L["No market data for your faction's auction house yet: scan there to value your holdings."]
   end
@@ -553,6 +556,10 @@ function P.Gather(scope, range, account)
     f.profits = ledger:Profits()
     f.customers = ledger:Counterparties("sale", since, char, acct)
     f.suppliers = ledger:Counterparties("buy", since, char, acct)
+    if ns.Accounts and ns.Accounts.On() then
+      ns.Deposits.CatchUp()
+      f.moves = ns.Deposits.Moves(acct, since, char)
+    end
     if acct and acct ~= ns.Accounts.ME then
       f.moves = ns.Accounts.Moves(acct, since)
       local bank = AME_DB and AME_DB.guildBanks and AME_DB.guildBanks[acct]

@@ -6,13 +6,39 @@ describe("Accounts", function()
   local G = { "AME_DB", "GetServerTime", "UnitName", "GetGuildInfo" }
   local saved
   local GUILD = "Realm:Mercantile"
+  local vendor
 
   before_each(function()
     saved = {}
     for _, k in ipairs(G) do
       saved[k] = _G[k]
     end
-    ns = addon.load({ "Core/Init.lua", "Core/Ledger.lua", "Core/Accounts.lua", "Core/Trading.lua" })
+    ns = addon.load({
+      "Core/Init.lua",
+      "Core/Ledger.lua",
+      "Core/Arbitrage.lua",
+      "Core/Accounts.lua",
+      "Core/Deposits.lua",
+      "Core/Trading.lua",
+    })
+    -- one item: 100, a Potion a vendor pays 1s for; the location is its key
+    ns.ItemCache = {
+      KeyAt = function(location)
+        return location
+      end,
+      Name = function(id)
+        return id == 100 and "Potion" or nil
+      end,
+      Get = function()
+        return { sellPrice = vendor }
+      end,
+    }
+    vendor = 100
+    ns.Quote = {
+      HouseFor = function()
+        return "Horde"
+      end,
+    }
     A = ns.Accounts
     ns.AME = ns.AME or {}
     ns.AME.MarketRealmName = function()
@@ -20,7 +46,7 @@ describe("Accounts", function()
     end
     ns.Settings = {
       Get = function(_, key)
-        return key == "guildAccounts"
+        return key == "guildAccounts" or (key == "listingHours" and 24)
       end,
     }
     _G.AME_DB = { holdings = {} }
@@ -93,20 +119,20 @@ describe("Accounts", function()
   end)
 
   it("a sale follows its auction: the pending sale's account", function()
-    local e = { kind = "sale", name = "Potion", itemID = 100, qty = 5, amount = 1000, cut = 50, char = "Tyken" }
+    local e = { t = 5, kind = "sale", name = "Potion", itemID = 100, qty = 5, amount = 1000, cut = 50, char = "Tyken" }
     A.BankMove("out", 100, 5)
     A.OnInvoice(e, { listed = "sold:1", account = GUILD })
     assert.equals(GUILD, e.account)
     assert.equals(0, A.Carried(GUILD, "Realm:Tyken", 100))
     assert.equals(950, A.Held(GUILD).gold)
-    local own = { kind = "sale", name = "Potion", itemID = 100, qty = 1, amount = 100, cut = 5, char = "Tyken" }
+    local own = { t = 5, kind = "sale", name = "Potion", itemID = 100, qty = 1, amount = 100, cut = 5, char = "Tyken" }
     A.SetActive(GUILD)
     A.OnInvoice(own, { listed = "sold:2" }) -- an auction AME saw listed as your own
     assert.is_nil(own.account)
   end)
 
   it("moving a trade takes it off one account and puts it on the other", function()
-    local e = { kind = "sale", name = "Potion", itemID = 100, qty = 5, amount = 1000, cut = 50, char = "Tyken" }
+    local e = { t = 5, kind = "sale", name = "Potion", itemID = 100, qty = 5, amount = 1000, cut = 50, char = "Tyken" }
     assert.is_true(A.Move(e, GUILD))
     assert.equals(950, A.Held(GUILD).gold)
     assert.is_false(A.Move(e, GUILD))
@@ -146,29 +172,159 @@ describe("Accounts", function()
     _G.GetMoney = nil
   end)
 
-  it("a guild auction's listing deposit: paid at posting, back with the sale, lost otherwise", function()
-    local T = ns.Trading
-    local money = 10000
-    _G.GetMoney = function()
-      return money
+  describe("listing deposits", function()
+    local T, D, money
+
+    before_each(function()
+      T, D, money = ns.Trading, ns.Deposits, 10000
+      _G.GetMoney = function()
+        return money
+      end
+      T.NameResolver = function()
+        return function(name)
+          return name == "Potion" and 100 or nil
+        end
+      end
+      T:ScanMoney()
+    end)
+
+    after_each(function()
+      _G.GetMoney, _G.C_AuctionHouse = nil, nil
+    end)
+
+    local function post(qty, copper)
+      T:Posted(100, 3, qty, true)
+      money = money - copper
+      T:ScanMoney()
     end
-    T:ScanMoney()
-    A.SetActive(GUILD)
-    T:Posted(nil)
-    money = 9700 -- the deposit
-    T:ScanMoney()
-    assert.equals(-300, A.Held(GUILD).gold)
-    -- sold: the mail pays the price less the cut, and gives the deposit back
-    local e = { t = 5, kind = "sale", name = "Potion", qty = 1, amount = 1000, cut = 50, deposit = 300, char = "Tyken" }
-    A.OnInvoice(e, { listed = "sold:1", account = GUILD })
-    assert.equals(950, A.Held(GUILD).gold)
-    -- a second sale's deposit was never the guild's: nothing more comes back
-    local e2 =
-      { t = 6, kind = "sale", name = "Potion", qty = 1, amount = 1000, cut = 50, deposit = 300, char = "Tyken" }
-    A.OnInvoice(e2, { listed = "sold:2", account = GUILD })
-    assert.equals(1900, A.Held(GUILD).gold)
-    assert.same({ paid = 300, back = 300 }, A.Totals(GUILD, 0, ledger).fees)
-    _G.GetMoney = nil
+
+    local function sold(qty, amount, deposit, t)
+      local e = { t = t or 1000100, kind = "sale", name = "Potion", itemID = 100, char = "Tyken" }
+      e.qty, e.amount, e.cut, e.deposit = qty, amount, amount * 0.05, deposit
+      A.OnInvoice(e, { listed = "sold:1", account = A.Active() })
+      return e
+    end
+
+    it("yours when posting, back in the sale's mail: the guild is owed the price after the cut", function()
+      A.SetActive(GUILD)
+      post(1, 300)
+      assert.equals(-300, A.Held(GUILD).gold)
+      sold(1, 1000, 300)
+      assert.equals(950, A.Held(GUILD).gold)
+      -- one AME did not see posted: its deposit was not counted when paid, and is not when it comes back
+      sold(1, 1000, 300)
+      assert.equals(1900, A.Held(GUILD).gold)
+      assert.same({ paid = 300, back = 300, lost = 0 }, A.Totals(GUILD, 0, ledger).fees)
+    end)
+
+    it("part sold, the rest expired: the guild owes the share that was lost", function()
+      A.SetActive(GUILD)
+      post(10, 1000)
+      sold(4, 4000, 400)
+      D.Lost(100, "Potion", 6, 1000200)
+      assert.equals(3800 - 600, A.Held(GUILD).gold)
+      assert.same({ paid = 1000, back = 400, lost = 600 }, A.Totals(GUILD, 0, ledger).fees)
+    end)
+
+    it("several posted before the gold leaves, and gold that left for something else", function()
+      _G.C_AuctionHouse = {
+        CalculateCommodityDeposit = function(_, _, qty)
+          return qty * 10
+        end,
+      }
+      A.SetActive(GUILD)
+      T:Posted(100, 3, 5, true)
+      T:Posted(100, 3, 7, true)
+      money = money - 120 -- both at once
+      T:ScanMoney()
+      assert.equals(-120, A.Held(GUILD).gold)
+      T:Posted(100, 3, 5, true)
+      money = money - 20 -- less than the deposit: not it
+      T:ScanMoney()
+      assert.equals(-120, A.Held(GUILD).gold)
+      money = money - 5000 -- never more than the game asked
+      T:ScanMoney()
+      assert.equals(-170, A.Held(GUILD).gold)
+    end)
+
+    it("an item marked as the guild's while it is listed: its deposit is the guild's too", function()
+      local char = "Realm:Tyken"
+      post(3, 180)
+      assert.equals(0, A.Held(GUILD).gold)
+      _G.AME_DB.holdings[char] = { auctions = { [100] = 3 } }
+      A.Assign(GUILD, { [char] = 5 }, 100, 2) -- the two in the bags
+      assert.equals(0, A.Held(GUILD).gold)
+      A.Assign(GUILD, { [char] = 5 }, 100, 3)
+      assert.equals(-180, A.Held(GUILD).gold)
+      A.Unassign(GUILD, 100)
+      assert.equals(0, A.Held(GUILD).gold)
+    end)
+
+    it("auctions that failed before: worked out once from the vendor price, for the guild or to move there", function()
+      _G.AME_DB.expiredMail = {
+        { t = 900000, name = "Potion (24)", units = 24 },
+        { t = 900002, name = "Potion (24)", units = 4 }, -- the same mail, while its items were taken
+        { t = 900004, name = "Potion (24)", units = 0 },
+      }
+      vendor = nil -- the game does not know the item yet
+      D.CatchUp()
+      assert.equals(0, #D.Moves(nil, 0))
+      vendor = 100
+      D.CatchUp()
+      D.CatchUp()
+      local lost = D.Moves(nil, 0)
+      assert.equals(1, #lost)
+      assert.same({ "lost", 24, 1440, true }, { lost[1].kind, lost[1].qty, lost[1].amount, lost[1].est }) -- 60%
+      assert.is_nil(lost[1].account) -- nothing says it was the guild's
+      assert.is_true(D.Move(lost[1].deposit, GUILD))
+      assert.equals(-1440, A.Held(GUILD).gold)
+      assert.equals(0, #D.Moves("me", 0))
+      assert.same({ paid = 1440, back = 0, lost = 1440 }, A.Totals(GUILD, 0, ledger).fees)
+      D.Move(lost[1].deposit, "me")
+      assert.equals(0, A.Held(GUILD).gold)
+    end)
+
+    it("a failed auction AME did not see posted is the guild's when only the guild trades the item", function()
+      T.ledger = ledger
+      ledger:Add({ t = 10, kind = "sale", name = "Potion", qty = 1, amount = 5, account = GUILD })
+      assert.equals(GUILD, D.Whose(100, "Potion"))
+      ledger:Add({ t = 11, kind = "sale", name = "Potion", qty = 1, amount = 5 })
+      assert.is_nil(D.Whose(100, "Potion"))
+      A.BankMove("out", 100, 1)
+      assert.equals(GUILD, D.Whose(100, "Potion"))
+    end)
+
+    it("the mailbox: an expired auction's mail counts once, also while its items are taken", function()
+      local left = 24
+      _G.GetInboxHeaderInfo = function()
+        return nil, nil, "Auction House", "Auction expired: Potion (24)", 0, 0, 30
+      end
+      _G.GetInboxItem = function(_, slot)
+        if slot == 1 then
+          return nil, nil, nil, left
+        end
+      end
+      local heard = {}
+      ns.Posting = {
+        DurationHours = function()
+          return 24
+        end,
+        OnOutcome = function(_, name, _, _, units)
+          heard[#heard + 1] = name .. units
+        end,
+      }
+      A.SetActive(GUILD)
+      post(24, 1440)
+      T:ExpiredMail(1, 1000000, {})
+      left = 4
+      T:ExpiredMail(1, 1000002, {})
+      left = 0
+      T:ExpiredMail(1, 1000004, {})
+      _G.GetInboxHeaderInfo, _G.GetInboxItem = nil, nil
+      assert.same({ "Potion24" }, heard)
+      assert.equals(-1440, A.Held(GUILD).gold)
+      assert.same({ paid = 1440, back = 0, lost = 1440 }, A.Totals(GUILD, 0, ledger).fees)
+    end)
   end)
 
   it("items you already hold can be marked as the guild's, and taken back", function()
@@ -240,6 +396,7 @@ describe("Portfolio with accounts", function()
       "Core/ItemCache.lua",
       "Core/Ledger.lua",
       "Core/Accounts.lua",
+      "Core/Deposits.lua",
       "Core/Trading.lua",
       "Core/Portfolio.lua",
       "Core/UI/Tokens.lua",
@@ -295,6 +452,17 @@ describe("Portfolio with accounts", function()
     assert.equals("to bank", rows[1].kind.text)
     assert.equals("from bank", rows[3].kind.text)
     assert.equals("Mercantile", rows[2].account)
+  end)
+
+  it("a lost deposit is a ledger row; a ~ before an amount worked out", function()
+    ns.Deposits.Paid({ itemID = 100, name = "Potion", qty = 2 }, 500, 1000)
+    ns.Deposits.Lost(100, "Potion", 2, 2000)
+    local moves = ns.Deposits.Moves("me", 0)
+    local row = P.LedgerRows({ moves = moves })[1]
+    assert.same({ "m1", "lost", "Potion", "Me" }, { row.key, row.kind.text, row.name, row.account })
+    assert.is_nil(row.price:find("~", 1, true))
+    moves[1].est = true
+    assert.equals("~", P.LedgerRows({ moves = moves })[1].price:sub(1, 1))
   end)
 
   it("a guild picked: the third card is its gold with you", function()

@@ -262,7 +262,7 @@ local function body(app, p)
     note = ASSIGN_NOTE
   elseif accounts and p.view == "ledger" then
     note =
-      L["Sales and purchases, from auction mail; the guild bank's from what you moved. Right-click a sale or purchase to move it to another account."]
+      L["Sales and purchases, from auction mail; the guild bank's from what you moved. Right-click a sale, purchase or lost deposit to move it to another account."]
   end
   return {
     id = "portfolio",
@@ -332,7 +332,7 @@ App.Screen("portfolio", {
       W.ExportBox(L["Report: %s"]:format(A.Name(p.account)), text)
     end,
     openRow = function(app, pl)
-      -- right-click a sale or purchase: move it to another account
+      -- right-click a sale, purchase or deposit: move it to another account
       if pl.button == "RightButton" then
         local _, p = app:Current()
         local accounts
@@ -341,8 +341,15 @@ App.Screen("portfolio", {
           P.AssignMenu(app, accounts, pl.item)
           return
         end
-        local i = p.view == "ledger" and accounts and tonumber(tostring(pl.key):match("^l(%d+)$"))
-        local e = i and P.Facts(p.scope, p.range, nil, p.account).ledger[i]
+        local what, i = tostring(pl.key):match("^([lm])(%d+)$")
+        local f = p.view == "ledger" and accounts and what and P.Facts(p.scope, p.range, nil, p.account)
+        local e, move
+        if f and what == "l" then
+          e, move = f.ledger[tonumber(i)], ns.Accounts.Move
+        elseif f then
+          local m = (f.moves or {})[tonumber(i)]
+          e, move = m and m.deposit, ns.Deposits.Move
+        end
         if e and e.kind ~= "pending" then
           local entries = {}
           for k = 2, #accounts do
@@ -351,7 +358,7 @@ App.Screen("portfolio", {
               entries[#entries + 1] = {
                 text = L["Move to %s"]:format(accounts[k][2]),
                 func = function()
-                  ns.Accounts.Move(e, key)
+                  move(e, key)
                   P.cached = nil
                   app:Render()
                 end,

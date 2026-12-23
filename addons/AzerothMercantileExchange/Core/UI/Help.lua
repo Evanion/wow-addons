@@ -1902,16 +1902,19 @@ function Help.Articles()
               L["on Portfolio: Everything, Me, or the guild. The guild's view counts its bank and what you carry for it."],
             }, {
               L["Guild's gold with you"],
-              L["how much of its gold you hold. A minus means you laid out your own."],
+              L["how much of its gold you hold, less the listing deposits you paid for it that aren't back. That's what to put in its bank. A minus means the guild owes you."],
             }, {
               L["Listing deposits"],
-              L["a guild auction's deposit is paid from the guild's gold when you post, and comes back with the sale's mail. One that expires or is cancelled is the guild's loss."],
+              L["you pay a guild auction's deposit with your own gold. When it sells, the mail gives it back to you. When it expires or is cancelled, the guild owes you what was lost."],
+            }, {
+              L["Lost deposits"],
+              L["listed in the Ledger, and taken off Guild's gold with you. A ~ means AME didn't see the auction posted and worked it out from the vendor price."],
             }, {
               L["Report"],
               L["the guild's figures as text to copy."],
             }, {
               L["Move"],
-              L["right-click a sale or purchase in the Ledger to put it on the other account."],
+              L["right-click a sale, purchase or lost deposit in the Ledger to put it on the other account."],
             }, {
               L["Assign"],
               L["right-click an item in Positions to mark what you already hold as the guild's: all of it, or a number you type. Selling it then counts for the guild."],

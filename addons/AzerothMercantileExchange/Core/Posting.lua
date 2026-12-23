@@ -432,6 +432,13 @@ end
 
 -- You cancelled an auction: its units count as not sold (as TradeSkillMaster counts them).
 function Posting:OnCancel(key, qty)
+  local listed
+  for _, l in ipairs(AME_DB.listings) do
+    listed = listed or l.itemID == key and { hours = l.hours, house = ns.Quote.ShardHouse(l.shard) } or nil
+  end
+  if ns.Accounts.On() then
+    ns.Deposits.Lost(key, itemName(key), qty or 1, now(), listed) -- a cancelled auction's deposit is lost
+  end
   for i, l in ipairs(AME_DB.listings) do
     if l.itemID == key then
       self:Settle(i, l, "cancelled", qty)

@@ -593,11 +593,11 @@ end
 
 function handlers.PLAYER_LOGIN()
   ns.Packed.Start()
-  -- an auction posted, by AME or any other window: a guild's pays its listing deposit (Core/Accounts.lua)
+  -- an auction posted, by AME or any other window: its listing deposit (Core/Deposits.lua)
   for _, name in ipairs({ "PostItem", "PostCommodity" }) do
     if C_AuctionHouse and C_AuctionHouse[name] then
-      hooksecurefunc(C_AuctionHouse, name, function(itemLocation)
-        ns.Trading:Posted(itemLocation)
+      hooksecurefunc(C_AuctionHouse, name, function(itemLocation, duration, quantity)
+        ns.Trading:Posted(itemLocation, duration, quantity, name == "PostCommodity")
       end)
     end
   end
