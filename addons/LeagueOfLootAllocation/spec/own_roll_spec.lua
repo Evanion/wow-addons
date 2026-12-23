@@ -3,7 +3,7 @@
 local ME, WREN = "Me Myself", "Wren Alder"
 
 describe("The loot master's own roll", function()
-  local ns, handlers, popup, sent, at, usable, saved, gargul, passes
+  local ns, handlers, popup, sent, at, usable, saved, gargul, passes, report, later
 
   local function set(name, value)
     saved[name] = saved[name] or { _G[name] }
@@ -12,11 +12,16 @@ describe("The loot master's own roll", function()
 
   before_each(function()
     saved, handlers, popup, sent, at, usable, gargul, passes = {}, {}, nil, {}, 1000, true, false, 0
+    report, later = nil, {}
     local db = {}
     set("GetServerTime", function()
       return at
     end)
-    set("C_Timer", { After = function() end })
+    set("C_Timer", {
+      After = function(_, fn)
+        later[#later + 1] = fn
+      end,
+    })
     set("C_Item", { GetItemInfo = function() end })
     set("CreateFrame", function()
       return { SetScript = function() end, RegisterEvent = function() end }
@@ -42,6 +47,9 @@ describe("The loot master's own roll", function()
       end,
       Usable = function()
         return usable
+      end,
+      Report = function()
+        return report
       end,
       Held = function()
         return { { key = "a", id = 11, boss = "Anara" }, { key = "b", id = 12 } }
@@ -170,6 +178,59 @@ describe("The loot master's own roll", function()
     ns.LootRolls.Start("a")
     ns.LootRolls.Award("a", WREN)
     assert.is_nil(popup)
+  end)
+
+  describe("the upgrade beside a roll", function()
+    local UP = { d = 62, dp = 5, r = 9, s = "frost", tr = 3, k = 4, of = 5, lv = 3, kg = true }
+
+    it("goes to the loot master from a raider's LOLA, and yours is kept at once", function()
+      report = UP
+      handlers.R({ k = "x", id = 5, s = 20 }, WREN)
+      assert.same({ { "U", { k = "x", r = UP }, "WHISPER", WREN } }, sent)
+      local r = ns.LootRolls.Start("a")
+      assert.equal(62, r.reports[ME].d)
+    end)
+
+    it("goes also when Gargul's window is the one that opens", function()
+      report, gargul = UP, true
+      handlers.R({ k = "x", id = 5, s = 20, g = true }, WREN)
+      assert.is_nil(popup)
+      assert.equal("U", sent[1][1])
+    end)
+
+    it("waits for the game to load the item, and is not sent for one you cannot use", function()
+      handlers.R({ k = "x", id = 5, s = 20 }, WREN)
+      assert.same({}, sent)
+      report = UP
+      later[1]()
+      assert.equal(1, #sent)
+      sent, usable, later = {}, false, {}
+      handlers.R({ k = "x", id = 5, s = 20 }, WREN)
+      while #later > 0 do -- it gives up
+        table.remove(later, 1)()
+      end
+      assert.same({}, sent)
+    end)
+
+    it("is kept for the raid's players only, and without what LOLA does not know", function()
+      local r = ns.LootRolls.Start("a")
+      handlers.U({ k = "a", r = { d = 40, dp = "lots", tr = 2, kg = "yes", more = {} } }, WREN)
+      assert.same({ d = 40, tr = 2 }, r.reports[WREN])
+      handlers.U({ k = "a", r = { d = "40" } }, ME)
+      handlers.U({ k = "a", r = UP }, "Selka Dunn")
+      handlers.U({ k = "gone", r = UP }, WREN)
+      handlers.U("junk", WREN)
+      assert.is_nil(r.reports[ME])
+      assert.is_nil(r.reports["Selka Dunn"])
+    end)
+
+    it("does not change the order of the rolls", function()
+      local r = ns.LootRolls.Start("a")
+      ns.Rolls.Add(r, WREN, 10, 1, 100)
+      ns.Rolls.Add(r, ME, 90, 1, 100)
+      ns.Rolls.Report(r, WREN, UP)
+      assert.equal(ME, ns.Rolls.Order(r, {})[1].player)
+    end)
   end)
 
   it("is the one window with Gargul on here: LOLA does not open Gargul's then", function()

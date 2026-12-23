@@ -177,6 +177,34 @@ local MAX_AWARDS = 9
 local MAX_SR, MAX_SR_PASTE = 14, 9 -- the lists' rows; fewer under the paste box
 local RANGE_DAYS = { tonight = 0.5, week = 7 }
 
+-- damageText(dps) -> "~7 dps", or nil when the report has none: healers, tanks, no upgrade, an older LOLA
+local function damageText(dps)
+  if type(dps) ~= "number" or dps <= 0 then
+    return nil
+  end
+  return dps < 1 and "<1 dps" or ("~%d dps"):format(math.floor(dps + 0.5))
+end
+
+-- upgradeText(report) -> "+62", "-12" or a dash, and its colour
+local function upgradeText(r)
+  return r and (r.d > 0 and ("+" .. r.d) or tostring(r.d)) or "\226\128\148", r and r.d > 0 and "up" or "dim"
+end
+
+-- reportCells(player, report, picks) -> a raider's upgrade report as the council's and the rolls' tables show it:
+-- { spec, upgrade, upgradeColor, damage?, replaces? }; picks: the officers' raid spec picks
+local function reportCells(player, r, picks)
+  local class = Loot.ClassOf(player)
+  local spec = "\226\128\148"
+  if picks[player] and picks[player].tree then
+    spec = ns.Specs.TreeName(class, picks[player].tree) .. Kit.Color("dim", " \194\183 officers")
+  elseif r and r.tr then
+    spec = ns.Specs.TreeName(class, r.tr)
+      .. (r.k and Kit.Color("dim", (" %d of %d"):format(r.k, r.of or r.k)) or Kit.Color("dim", " talents now"))
+  end
+  local upgrade, color = upgradeText(r)
+  return { spec = spec, upgrade = upgrade, upgradeColor = color, damage = r and damageText(r.dp), replaces = r and r.r }
+end
+
 -- ----------------------------------------------------------------------------------------------------- RollFor
 
 -- the raiders' roll popup (board "RollFor"): the loot master started a roll; the buttons roll for them. The loot
@@ -198,6 +226,20 @@ local function rollForState(r)
     off = left < -1,
     rolled = r.rolled,
   }
+  -- your own upgrade, looked up once the game has loaded the item (three seconds at most)
+  if not r.report and (r.tries or 0) < 12 then
+    r.tries = (r.tries or 0) + 1
+    r.report = Loot.Usable(r.id) and Loot.Report(r.id) or nil
+  end
+  if r.report then
+    local up, color = upgradeText(r.report)
+    local dps = damageText(r.report.dp)
+    f.upgrade = ("Your upgrade: %s%s as %s"):format(
+      Kit.Color(color, up),
+      dps and (" \194\183 " .. Kit.Color("text", dps)) or "",
+      ns.Specs.TreeName(Loot.ClassOf(Loot.Me()), r.report.tr)
+    )
+  end
   if r.tie then
     f.note, f.noteColor = "You tied: only you roll again.", "accent"
   elseif r.reserved then
@@ -221,7 +263,9 @@ function LootWindow.RenderRollFor()
     LootWindow.rollForFrame:Hide()
     return
   end
-  LootWindow.rollForRenderer:Render(LootUI.RollFor(rollForState(r)))
+  local f = rollForState(r)
+  LootWindow.rollForFrame:SetHeight(LootUI.RollForHeight(r.buttons, f.upgrade ~= nil))
+  LootWindow.rollForRenderer:Render(LootUI.RollFor(f))
 end
 
 -- RollFor(r): a roll started (Game/Rolls.lua): r = { key, id, closes, boss, reserved, others, tie, from, own };
@@ -243,7 +287,6 @@ function LootWindow.RollFor(r)
   end
   r.secs = math.max(1, r.closes - now())
   LootWindow.rollFor = r
-  LootWindow.rollForFrame:SetHeight(LootUI.RollForHeight(r.buttons))
   LootWindow.rollForFrame:Show()
   LootWindow.RenderRollFor()
 end
@@ -461,22 +504,30 @@ local function rollsState(db)
     end
     parts[#parts + 1] = ("%d rolled"):format(#order)
     local NOTE = {
-      ["taken back"] = "taken back: the next in line gets it",
-      ["not reserved"] = "not reserved: the reserves roll first",
+      ["taken back"] = "taken back",
+      ["not reserved"] = "not reserved",
       ["not in the tie"] = "not in the tie",
       passed = "",
     }
+    local picks = ns.Ledger.SpecPicks(db.log.entries)
     for i, row in ipairs(order) do
+      local report = picked.reports and picked.reports[row.player]
+      local cells = reportCells(row.player, report, picks)
       r.rows[i] = {
+        spec = cells.spec,
+        upgrade = cells.upgrade,
+        upgradeColor = cells.upgradeColor,
+        damage = cells.damage,
+        replaces = cells.replaces,
+        report = report,
+        checked = report and (report.kg and "kill gear" or "their LOLA") or "no report",
+        checkedColor = report and report.kg and "text" or "dim",
         player = row.player,
         color = nameColor(row.player),
         sr = row.sr,
         roll = row.kind == "pass" and "Passed" or ((row.kind == "ms" and "MS " or "OS ") .. row.v),
         plus = row.plus,
-        note = row.out and NOTE[row.out]
-          or (row.again and "rolled twice: the first roll counts")
-          or (isTied[row.player] and "tie")
-          or nil,
+        note = row.out and NOTE[row.out] or (row.again and "rolled twice") or (isTied[row.player] and "tie") or nil,
         dim = row.out ~= nil,
         picked = LootWindow.roller == row.player,
       }
@@ -889,38 +940,23 @@ local function pickedItem()
   return s, s and s.items[tonumber(n)], tonumber(n)
 end
 
--- damageText(dps) -> "~7 dps", or nil when the report has none: healers, tanks, no upgrade, an older LOLA
-local function damageText(dps)
-  if type(dps) ~= "number" or dps <= 0 then
-    return nil
-  end
-  return dps < 1 and "<1 dps" or ("~%d dps"):format(math.floor(dps + 0.5))
-end
-
 local function wantersRows(it)
   local db = Loot.DB()
   local standings = Loot.Standings()
   local picks = ns.Ledger.SpecPicks(db.log.entries)
   local rows = {}
   for i, w in ipairs(ns.Session.Wanters(it, standings, db.prices.base)) do
-    local class = Loot.ClassOf(w.player)
     local r = w.report
-    local spec = "\226\128\148"
-    if picks[w.player] and picks[w.player].tree then
-      spec = ns.Specs.TreeName(class, picks[w.player].tree) .. Kit.Color("dim", " \194\183 officers")
-    elseif r and r.tr then
-      spec = ns.Specs.TreeName(class, r.tr)
-        .. (r.k and Kit.Color("dim", (" %d of %d"):format(r.k, r.of or r.k)) or Kit.Color("dim", " talents now"))
-    end
+    local cells = reportCells(w.player, r, picks)
     rows[i] = {
       player = w.player,
-      color = classColor(class),
-      spec = spec,
+      color = classColor(Loot.ClassOf(w.player)),
+      spec = cells.spec,
       priority = Kit.Color("text", ("%.2f"):format(w.pr)) .. ("  %d / %d"):format(w.ep, w.gp),
-      upgrade = r and (r.d > 0 and ("+" .. r.d) or tostring(r.d)) or "\226\128\148",
-      upgradeColor = r and r.d > 0 and "up" or "dim",
-      damage = r and damageText(r.dp),
-      replaces = r and r.r,
+      upgrade = cells.upgrade,
+      upgradeColor = cells.upgradeColor,
+      damage = cells.damage,
+      replaces = cells.replaces,
       report = r,
       -- typed in chat: LOLA knows nothing of their gear; their LOLA without a report: it cannot score the item
       -- kill gear: measured against what they wore at a boss kill this week, better than what they wear now

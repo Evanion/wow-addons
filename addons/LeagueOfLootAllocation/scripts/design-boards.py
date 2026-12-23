@@ -2420,26 +2420,35 @@ def roll_item(name, quality, note, on=False, done=None):
     )
 
 
-def roller(name, cls, sr, roll, plus, note="", picked=False, dim=False):
+def roller(name, cls, sr, roll, plus, spec, share, delta, replaces, rq, src, note="", picked=False, dim=False):
+    """A roller's row: the roll, then the council's columns for the upgrade, sent by the raider's own LOLA"""
+    dps = round(delta * DPS_OF_1000[spec] / 1000) if delta and spec in DPS_OF_1000 else None
     return (
         f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}; opacity: {0.5 if dim else 1}; '
         f'background: {CONTROL if picked else "transparent"}; box-shadow: inset 2px 0 0 {ACCENT_HEX if picked else "transparent"}">'
-        + cell(130, f'<span style="color: {CLASS[cls]}">{name}</span>')
-        + cell(70, "SR" if sr else "—", TEXT if sr else DIM)
-        + cell(90, roll, TEXT)
-        + cell(40, str(plus), TEXT if plus else DIM, "right")
-        + cell(0, note, DIM, grow=True)
+        + cell(100, f'<span style="color: {CLASS[cls]}">{name}</span>')
+        + cell(46, "SR" if sr else "—", TEXT if sr else DIM)
+        + cell(48, roll, TEXT)
+        + cell(20, str(plus), TEXT if plus else DIM, "right")
+        + cell(124, f'{spec} <span style="color: {DIM}">&nbsp;{share}</span>' if spec else "—", TEXT if spec else DIM)
+        + cell(50, f"+{delta}" if delta else ("—" if delta is None else str(delta)), UP if delta else DIM, "right")
+        + cell(50, f"~{dps} dps" if dps is not None else "—", TEXT if dps is not None else DIM, "right")
+        + cell(0, item(replaces, rq, 14, 4) if replaces else "—", DIM, grow=True)
+        + cell(60, src, TEXT if src == "kill gear" else DIM)
+        + cell(80, note, DIM)
         + "</div>"
     )
 
 
 TIE_ROLLS = [
-    ("Brannoc", "PRIEST", True, "MS 64", 0, "tie"),
-    ("Orwyn", "PALADIN", True, "MS 64", 0, "tie"),
-    ("Velise", "SHAMAN", False, "MS 97", 2, "not reserved: the reserves roll first", False, True),
-    ("Kaelith", "MAGE", False, "OS 88", 0, "not reserved", False, True),
-    ("Thistlewren", "DRUID", False, "MS 12", 0, "rolled twice: the first roll counts", False, True),
-    ("Selka", "ROGUE", False, "Passed", 0, "", False, True),
+    ("Brannoc", "PRIEST", True, "MS 64", 0, "Holy", "7 of 10", 41, "Briarwood Reed", "rare", "kill gear", "tie"),
+    ("Orwyn", "PALADIN", True, "MS 64", 0, "Holy", "9 of 9", 58, "Mindtap Talisman", "rare", "their LOLA", "tie"),
+    ("Velise", "SHAMAN", False, "MS 97", 2, "Restoration", "8 of 8", 63, "Second Wind", "rare", "their LOLA",
+     "not reserved", False, True),
+    ("Kaelith", "MAGE", False, "OS 88", 0, "Frost", "11 of 11", 74, "Briarwood Reed", "rare", "their LOLA",
+     "not reserved", False, True),
+    ("Thistlewren", "DRUID", False, "MS 12", 0, None, None, None, None, None, "no report", "not reserved", False, True),
+    ("Selka", "ROGUE", False, "Passed", 0, "Combat", "6 of 6", 0, None, None, "their LOLA", "", False, True),
 ]
 
 
@@ -2491,13 +2500,22 @@ def rolls_body(state):
         f'<span style="flex: 1; color: {DIM}">Trinket · {reserved}{len(rolls)} rolled</span>'
         + button("Open to all", off=state == "none") + dropdown("Give to", 90) + "</div>"
         + table(
-            cell(130, "Player") + cell(70, "Reserve") + cell(90, "Roll") + cell(40, "+1", align="right")
-            + cell(0, "", grow=True),
+            cell(100, "Player") + cell(46, "Reserve") + cell(48, "Roll") + cell(20, "+1", align="right")
+            + cell(124, "Raid spec") + cell(50, "Upgrade", align="right") + cell(50, "Damage", align="right")
+            + cell(0, "Replaces", grow=True) + cell(60, "Checked") + cell(80, ""),
             [roller(*row) for row in rolls]
             or [f'<div style="padding: 8px; color: {DIM}">Nobody has rolled.</div>'],
         )
         + (tie if state == "closed" else "")
         + "</div></div>"
+    )
+
+
+def rollfor_upgrade(points, dps, spec):
+    """The popup's upgrade line: the raider's own numbers, as the loot master sees them"""
+    return (
+        f'<div style="height: 16px; flex: none; color: {DIM}">Your upgrade: <span style="color: {UP}">+{points}</span>'
+        f' · <span style="color: {TEXT}">~{dps} dps</span> as {spec}</div>'
     )
 
 
@@ -2511,7 +2529,8 @@ ROLLFOR_BODY = (
     f'<div style="height: 4px; flex: none; background: {CONTROL}"><div style="width: 70%; height: 4px; '
     f'background: {ACCENT_HEX}"></div></div>'
     f'<div style="height: 16px; flex: none; color: {ACCENT_HEX}">You reserved it: the reserves roll first.</div>'
-    '<div style="height: 24px; flex: none; display: flex; gap: 6px">'
+    + rollfor_upgrade(74, 7, "Frost")
+    +    '<div style="height: 24px; flex: none; display: flex; gap: 6px">'
     + button("Main spec", "primary", 104) + button("Off spec", "normal", 104) + button("Pass", "normal", 104)
     + "</div>"
 )
@@ -2538,10 +2557,10 @@ BOARDS["SoftResAsk.dc.html"] = (
 )
 
 BOARDS["RollFor.dc.html"] = (
-    "Loot by rolls: what a raider with LOLA sees when a roll starts; the buttons roll for them",
+    "Loot by rolls: what a raider with LOLA sees when a roll starts; their own upgrade, and buttons that roll for them",
     360,
-    190,
-    loot_window("LOLA · Roll", (), None, ROLLFOR_BODY, "Main spec: /roll · Off spec: /roll 99", "", 360, 190),
+    216,
+    loot_window("LOLA · Roll", (), None, ROLLFOR_BODY, "Main spec: /roll · Off spec: /roll 99", "", 360, 216),
 )
 
 # the loot master runs Gargul: its own buttons, three to a row, Pass last
@@ -2555,7 +2574,8 @@ ROLLFOR_GARGUL_BODY = (
     f'<div style="height: 4px; flex: none; background: {CONTROL}"><div style="width: 70%; height: 4px; '
     f'background: {ACCENT_HEX}"></div></div>'
     f'<div style="height: 16px; flex: none; color: {DIM}">Melee first, please</div>'
-    '<div style="height: 24px; flex: none; display: flex; gap: 6px">'
+    + rollfor_upgrade(52, 5, "Fury")
+    +    '<div style="height: 24px; flex: none; display: flex; gap: 6px">'
     + button("SR", "primary", 104) + button("MS", "normal", 104) + button("OS", "normal", 104)
     + "</div>"
     '<div style="height: 24px; flex: none; display: flex; gap: 6px">'
@@ -2566,12 +2586,12 @@ ROLLFOR_GARGUL_BODY = (
 BOARDS["RollForGargul.dc.html"] = (
     "Loot by rolls: the same window when the loot master runs Gargul, with Gargul's buttons",
     360,
-    232,
-    loot_window("LOLA · Roll", (), None, ROLLFOR_GARGUL_BODY, "The buttons roll for you", "", 360, 232),
+    258,
+    loot_window("LOLA · Roll", (), None, ROLLFOR_GARGUL_BODY, "The buttons roll for you", "", 360, 258),
 )
 
 for _name, _state, _title in (
-    ("Rolls", "rolling", "Loot by rolls: soft reserves first, then MS, then OS; fewer +1s first, then the roll"),
+    ("Rolls", "rolling", "Loot by rolls: soft reserves first, then MS, then OS; fewer +1s first, then the roll; each roller's upgrade as the council sees it"),
     ("RollsClosed", "closed", "Loot by rolls: the time is up: the clock goes, and award, roll again or disenchant; here a tie"),
     ("RollsNone", "none", "Loot by rolls: the time is up and nobody rolled: Disenchant, beside the disenchanter"),
 ):
@@ -2581,7 +2601,7 @@ for _name, _state, _title in (
         LOOT_H,
         loot_window("LOLA · Loot", ROLL_TABS, "Rolls", rolls_body(_state),
                     "Order: soft reserves, MS (/roll), OS (/roll 99); fewer +1s first, then the higher roll",
-                    "Soft reserves: 34 by 18 players · +1s: 6 players", W + 300, LOOT_H, "Rolls"),
+                    "Soft reserves: 38 by 21 players · +1s: 6 players", W + 300, LOOT_H, "Rolls"),
     )
 
 # the loot master's own roll, when they can use the item: where raiders get theirs, 160 above the middle of the screen,

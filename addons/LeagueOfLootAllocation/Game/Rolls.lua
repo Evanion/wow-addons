@@ -371,6 +371,19 @@ local function ownRoll(v)
   end
 end
 
+-- withReport(id, fn): the player's upgrade on an item they can use, once the game has loaded the item: fn(report), or
+-- never when LOLA cannot score it
+local function withReport(id, fn, tries)
+  local report = id and Loot.Usable(id) and Loot.Report(id)
+  if report then
+    fn(report)
+  elseif id and (tries or 0) < 3 then
+    C_Timer.After(1, function()
+      withReport(id, fn, (tries or 0) + 1)
+    end)
+  end
+end
+
 local function wire(r)
   local reserved = not r.open and r.reserved or nil -- open to everyone: the reserves no longer come first
   return { k = r.key, id = r.id, s = r.closes - now(), b = r.boss, r = reserved, o = r.only }
@@ -383,6 +396,10 @@ local function shareRoll(r)
   local v = wire(r)
   v.g = g
   Comm.Send("R", v, "RAID")
+  withReport(r.id, function(report)
+    Rolls.Report(r, Loot.Me(), report)
+    changed()
+  end)
   ownRoll(v) -- also with Gargul on here: LOLA does not open Gargul's window then, so there is only this one
   if g then
     ns.GargulBridge.Start(r)
@@ -416,10 +433,28 @@ Comm.On("R", function(v, sender)
   if sender == Loot.Me() or type(v) ~= "table" or not v.id then
     return
   end
+  -- the loot master sees each roller's upgrade, however they roll: the popup, Gargul's window or /roll
+  withReport(tonumber(v.id), function(report)
+    Comm.Send("U", { k = v.k, r = report }, "WHISPER", sender)
+  end)
   if v.g and ns.GargulBridge.Loaded() then
     return -- they run Gargul too, and its window is open: one is enough
   end
   showRoll(v, sender)
+end)
+
+Comm.On("U", function(v, sender)
+  local r = type(v) == "table" and LootRolls.Roll(v.k)
+  if not r then
+    return
+  end
+  for _, p in ipairs((Loot.Raid())) do
+    if p == sender then
+      Rolls.Report(r, sender, v.r)
+      changed()
+      return
+    end
+  end
 end)
 
 local function passed(key, player)

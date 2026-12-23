@@ -433,7 +433,10 @@ describe("LootUI", function()
     local f =
       { id = 278208, sub = "Trinket", left = "0:14", share = 0.7, note = "You reserved it.", noteColor = "accent" }
     assert.same({}, Layout.Validate(LootUI.RollFor(f)))
-    f.rolled = "You passed."
+    f.upgrade = "Your upgrade: +62 as Frost"
+    assert.same({}, Layout.Validate(LootUI.RollFor(f)))
+    assert.are.equal("rf.up", LootUI.RollFor(f).children[2].children[4].id)
+    f.upgrade, f.rolled = nil, "You passed."
     assert.same({}, Layout.Validate(LootUI.RollFor(f)))
     -- Gargul's buttons and Pass, three to a row
     f.rolled, f.buttons = nil, {}
@@ -446,7 +449,9 @@ describe("LootUI", function()
     assert.are.equal("Pass", body[5].children[2].props.label)
     assert.are.equal(LootUI.ROLLFOR_H, LootUI.RollForHeight())
     assert.are.equal(LootUI.ROLLFOR_H, LootUI.RollForHeight({ 1, 2 }))
-    assert.are.equal(232, LootUI.RollForHeight(f.buttons)) -- the board's
+    assert.are.equal(232, LootUI.RollForHeight(f.buttons))
+    assert.are.equal(216, LootUI.RollForHeight(nil, true)) -- the boards'
+    assert.are.equal(258, LootUI.RollForHeight(f.buttons, true))
     f.buttons =
       { { label = "MS", lo = 1, hi = 100 }, { label = "OS", lo = 1, hi = 99 }, { label = "SR", lo = 101, hi = 200 } }
     assert.are.equal(

@@ -156,6 +156,43 @@ describe("LOLA", function()
     assert.equal(placed, #points) -- one dragged elsewhere stays there
   end)
 
+  it("says your own upgrade in the roll window, once the game knows the item", function()
+    local W, report, drawn, height = ns.LootWindow, nil, nil, nil
+    _G.GetServerTime = function()
+      return 1000
+    end
+    ns.Loot.Usable = function()
+      return true
+    end
+    ns.Loot.Report = function()
+      return report
+    end
+    ns.Loot.ClassOf = function()
+      return "MAGE"
+    end
+    W.rollForFrame = {
+      Show = function() end,
+      Hide = function() end,
+      SetHeight = function(_, h)
+        height = h
+      end,
+    }
+    W.rollForRenderer = { Render = function() end }
+    local layout = ns.LootUI.RollFor
+    ns.LootUI.RollFor = function(f)
+      drawn = f
+      return layout(f)
+    end
+    W.RollFor({ key = "a", id = 1, closes = 1020, from = "Wren" })
+    assert.is_nil(drawn.upgrade)
+    assert.equal(ns.LootUI.RollForHeight(), height)
+    report = { d = 74, dp = 7.2, tr = 3 }
+    W.RenderRollFor()
+    assert.truthy(drawn.upgrade:find("+74", 1, true) and drawn.upgrade:find("~7 dps", 1, true))
+    assert.truthy(drawn.upgrade:find("as Frost", 1, true))
+    assert.equal(ns.LootUI.RollForHeight(nil, true), height)
+  end)
+
   it("draws the loot window once more when a roll's time is up, and then rests", function()
     local W, open, drawn, tick = ns.LootWindow, {}, 0, nil
     ns.LootRolls.Open = function()
@@ -237,6 +274,28 @@ describe("LOLA", function()
     assert.equal("0:20", shown.closes)
     assert.is_true(shown.startOff and not shown.closeOff)
     assert.truthy(shown.deOff)
+    -- each roller's upgrade beside the roll, as the council sees it
+    ns.Loot.ClassOf = function()
+      return "MAGE"
+    end
+    roll.rolls = { Kaelith = { v = 90, max = 100 }, Wren = { v = 12, max = 100 }, Orwyn = { v = 5, max = 99 } }
+    ns.Rolls.Report(roll, "Kaelith", { d = 74, dp = 7.2, r = 9, tr = 3, k = 4, of = 5, kg = true })
+    ns.Rolls.Report(roll, "Wren", { d = -12, tr = 3 })
+    W.Refresh()
+    local best, worse, none = shown.rows[1], shown.rows[2], shown.rows[3]
+    assert.same({ "+74", "up", "~7 dps", 9, "kill gear" }, {
+      best.upgrade,
+      best.upgradeColor,
+      best.damage,
+      best.replaces,
+      best.checked,
+    })
+    assert.truthy(best.spec:find("^Frost") and best.spec:find("4 of 5", 1, true))
+    assert.same({ "-12", "dim", "their LOLA" }, { worse.upgrade, worse.upgradeColor, worse.checked })
+    assert.is_nil(worse.damage)
+    assert.same({ "\226\128\148", "no report" }, { none.upgrade, none.checked })
+    roll.rolls = {}
+    ns.Loot.ClassOf = function() end
     now = 1021
     W.Refresh()
     assert.is_nil(shown.closes)
