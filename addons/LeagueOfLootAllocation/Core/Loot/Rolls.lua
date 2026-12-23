@@ -42,7 +42,7 @@ function Rolls.New(key, id, t, closes, reserved, boss)
   return { key = key, id = id, boss = boss, t = t, closes = closes, reserved = reserved or {}, rolls = {} }
 end
 
-function Rolls.Add(roll, player, v, lo, hi)
+function Rolls.Add(roll, player, v, lo, hi, t)
   if lo ~= 1 or (hi ~= Rolls.MS and hi ~= Rolls.OS) or not v then
     return nil
   end
@@ -54,7 +54,7 @@ function Rolls.Add(roll, player, v, lo, hi)
     old.again = (old.again or 0) + 1 -- the first roll counts
     return nil
   end
-  roll.rolls[player] = { v = v, max = hi }
+  roll.rolls[player] = { v = v, max = hi, t = t }
   return hi == Rolls.MS and "ms" or "os"
 end
 

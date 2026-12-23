@@ -2,6 +2,8 @@
 -- starts in LOLA opens Gargul's roll window for the raiders who run Gargul, and one started in Gargul opens LOLA's.
 -- Both read the rolls themselves from chat. Core/Loot/Gargul.lua has the messages.
 --   Bridge.Ready() -> whether rolls go out to Gargul     Bridge.Start(roll)   Bridge.Stop()
+--   Bridge.Award(award, roll?, plus?)   an award, with who rolled what, into the award history of the raid's Gargul
+--   Bridge.Edited(award, roll?)   Bridge.Undone(award)     that award corrected, or taken back
 --   Bridge.Loaded() -> whether the player runs Gargul too: its window is the one they get
 local _, ns = ...
 
@@ -85,6 +87,44 @@ function Bridge.Stop()
     if player ~= ns.Loot.Me() then
       send(Gargul.Stop(player or nil))
     end
+  end
+end
+
+-- the awards go out with Gargul on here too: it only passes over what its own player sent
+local function sendAward(op, award, roll)
+  if ns.Settings.Get("lootGargul") and IsInGroup() and libs() then
+    send(Gargul.Award(op, award, { roll = roll, plus = roll and roll.had, class = ns.Loot.ClassOf }))
+    return true
+  end
+end
+
+-- Gargul keeps an award under a key of 20 characters, which a correction and a take-back name
+local function key(award)
+  award.gargul = award.gargul or ("%010d%010d"):format(award.t % 1e10, math.random(0, 999999999))
+end
+
+-- plus: everyone's +1s before the award, kept with the roll for a later correction
+function Bridge.Award(award, roll, plus)
+  if roll then
+    roll.had = {}
+    for player in pairs(roll.rolls) do
+      roll.had[player] = plus and plus[player] or nil
+    end
+  end
+  key(award)
+  if not sendAward("award", award, roll) then
+    award.gargul = nil
+  end
+end
+
+function Bridge.Edited(award, roll)
+  key(award) -- never told of it: Gargul adds an award it does not know
+  sendAward("edit", award, roll)
+end
+
+function Bridge.Undone(award)
+  if award.gargul then
+    sendAward("delete", award)
   end
 end
 

@@ -1,7 +1,7 @@
 -- An award corrected on the Awards tab: who has it, how it was won, its +1; and an item its winner trades back.
 describe("Correcting an award", function()
   local NAMES = { "GetServerTime", "C_Item", "CreateFrame", "InCombatLockdown", "print", "wipe" }
-  local saved, ns, LR, db, now, said, opened, raid, a
+  local saved, ns, LR, db, now, said, opened, raid, a, told
 
   before_each(function()
     saved, now, said, opened, raid = {}, 100000, {}, nil, { "Finly", "Aldous", "Velise" }
@@ -28,7 +28,19 @@ describe("Correcting an award", function()
     ns = require("spec.helpers.load")({ "Core/Loot/SoftRes.lua", "Core/Loot/Rolls.lua" })
     ns.Comm = { On = nothing, Send = nothing }
     ns.Countdown = { Stop = nothing }
-    ns.GargulBridge = { Stop = nothing }
+    told = {}
+    ns.GargulBridge = {
+      Stop = nothing,
+      Award = function(award, roll, plus)
+        told[#told + 1] = { "award", award.p, award.how, roll.key, plus[award.p] or 0 }
+      end,
+      Edited = function(award, roll)
+        told[#told + 1] = { "edit", award.p, award.how, roll.key }
+      end,
+      Undone = function(award)
+        told[#told + 1] = { "delete", award.p }
+      end,
+    }
     ns.Loot = {
       DB = function()
         return store
@@ -108,6 +120,21 @@ describe("Correcting an award", function()
     LR.SetRecipient(a, "Dornhelm")
     LR.TakeBack(a)
     assert.same({ Velise = 1 }, db.plus)
+  end)
+
+  it("tells Gargul of the award, its corrections and its end", function()
+    assert.same({ { "award", "Velise", "ms", "k", 0 } }, told) -- the +1s from before it
+    LR.TogglePlus(a) -- not in Gargul's history
+    LR.SetHow(a, "os")
+    LR.SetRecipient(a, "Dornhelm")
+    LR.TakeBack(a)
+    LR.TakeBack(a)
+    assert.same({
+      { "edit", "Velise", "os", "k" },
+      { "edit", "Dornhelm", "ms", "k" },
+      { "delete", "Dornhelm" },
+    }, { told[2], told[3], told[4] })
+    assert.is_nil(told[5])
   end)
 
   it("lists those who rolled first, in order, then the raid", function()
