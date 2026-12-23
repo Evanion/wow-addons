@@ -163,3 +163,16 @@ function Roles.Of(roles, class, tree, spec)
   end
   return (known or #names < 3) and table.concat(names, "/") or "Other", roles and "no" or nil
 end
+
+-- CanBe(roles, class) -> whether any talent tree of the class is one of an item's roles
+function Roles.CanBe(roles, class)
+  for tree = 1, 3 do
+    local mine = ofRaider(class, tree)
+    for role in pairs(roles) do
+      if mine[role] then
+        return true
+      end
+    end
+  end
+  return false
+end

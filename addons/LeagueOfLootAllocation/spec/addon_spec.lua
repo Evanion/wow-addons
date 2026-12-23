@@ -379,7 +379,8 @@ describe("LOLA", function()
   it("says who a rolled item is for, and turns the roll of another role red", function()
     local W, LR = ns.LootWindow, ns.LootRolls
     local shown, drawn
-    local classes = { Kaelith = "MAGE", Velise = "PRIEST", Selka = "ROGUE", Wren = "DRUID" }
+    local classes =
+      { Kaelith = "MAGE", Velise = "PRIEST", Selka = "ROGUE", Wren = "DRUID", Orwyn = "PRIEST", Finly = "WARRIOR" }
     _G.GetServerTime = function()
       return 1100
     end
@@ -408,8 +409,15 @@ describe("LOLA", function()
         closes = 1020,
         boss = "B",
         reserved = {},
-        rolls = { Kaelith = roll(90), Velise = roll(80), Wren = roll(70), Selka = { pass = true } },
-        reports = { Velise = { d = 10, tr = 2, s = 18 } },
+        rolls = {
+          Kaelith = roll(90),
+          Velise = roll(80),
+          Wren = roll(70),
+          Selka = { pass = true },
+          Orwyn = { v = 60, max = 99 },
+          Finly = { v = 50, max = 99 },
+        },
+        reports = { Velise = { d = 10, tr = 2, s = 18 }, Orwyn = { d = 0, tr = 3, s = 10 } },
       },
     }
     W.councilFrame = {
@@ -430,7 +438,14 @@ describe("LOLA", function()
     for i, row in ipairs(shown.rows) do
       got[i] = ("%s %s %s"):format(row.player, row.role, tostring(row.fits))
     end
-    assert.same({ "Kaelith Caster no", "Velise Healer yes", "Wren Healer? maybe", "Selka Melee nil" }, got)
+    assert.same({
+      "Kaelith Caster no",
+      "Velise Healer yes",
+      "Wren Healer? maybe",
+      "Orwyn Caster no",
+      "Finly Tank/Melee no",
+      "Selka Melee no",
+    }, got)
     local colors = {}
     local function walk(node)
       if node.id == "r.table" then
@@ -443,7 +458,7 @@ describe("LOLA", function()
       end
     end
     walk(drawn)
-    assert.same({ "down", "text", "text", "dim" }, colors)
+    assert.same({ "down", "text", "text", "text", "down", "dim" }, colors) -- a shadow priest may roll off spec
   end)
 
   it("readies the Rolls tab for the next step when a roll's time is up", function()

@@ -189,7 +189,7 @@ Guide.SECTIONS = {
       "- A tie at the top says so: click one of them and Award (say, when the other withdraws), or Roll off the tie, and only the tied roll again.",
       "Beside each roll, the loot master sees the raider's upgrade, as the council does: raid spec, points, damage, what it replaces, and how it was checked. It doesn't change the order.",
       "The item says who it is for: tank, healer, caster, melee or ranged. Defense, block, dodge or parry make a tank's item, more healing than spell damage a healer's. A few items give no hint, and say nothing.",
-      "- Each roller's role stands beside their raid spec, green when the item is for it. When it isn't, their MS or OS is red. It doesn't change the order.",
+      "- Each roller's role stands beside their raid spec, green when the item is for it. When it isn't, an MS roll is red; an OS roll only when no spec of their class is for the item. It doesn't change the order.",
       "- Healer? with a question mark: their raid spec isn't known, but the class can be it.",
       "- The upgrade is for the raid spec, for an off-spec roll too.",
       "- No report: the raider has no LOLA, or an older one, or LOLA can't score the item.",
