@@ -10,7 +10,8 @@
 --   countdown  { label, left, share }                      the time left and its bar (share 0 to 1)
 --   handout    { rows?, main, lesser }                     the loot master's controls under the items, in one panel:
 --              rows, a rule, the main action across it, the two lesser ones side by side. row = { countdown = props }
---              | { label, field = { value, change, max, suffix? } } | { label, dropdown = props }; buttons =
+--              | { label, field = { value, change, max, suffix? }, check? = a check's props }
+--              | { label, dropdown = props }; buttons =
 --              { label, action, off?, tip? }
 --   itemhead   { id, info, tools? }                        the picked item, what it is, and its tools on the right:
 --              tools = { { button = props } | { dropdown = props, w } }
@@ -206,6 +207,9 @@ local function handRow(id, r)
     }
     if f.suffix then
       kids[3] = text(id .. ".s", f.suffix, nil, { color = "dim" })
+    end
+    if r.check then
+      kids[#kids + 1] = { id = id .. ".c", type = "check", props = r.check }
     end
   elseif r.dropdown then
     local props = { w = r.wide and HAND_W or 120 }

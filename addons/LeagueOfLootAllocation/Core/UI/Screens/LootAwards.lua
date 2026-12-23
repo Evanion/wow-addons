@@ -1,6 +1,6 @@
 -- The Awards tab (board "Awards"): what went to whom, and how; the +1s; the loot report.
 --   a = { range, export?, rows = { { n, when, id, who, how, undone } }, plus = { { who, name, n } },
---     plusOff, plusFrom?, plusTotal? (the +1s shown start there, of so many) }
+--     plusOff, plusUnused? (+1s are off), plusFrom?, plusTotal? (the +1s shown start there, of so many) }
 local _, ns = ...
 
 local LootUI, Kit = ns.LootUI, ns.Kit
@@ -43,6 +43,9 @@ function LootUI.AwardsBody(a)
   local heading = "+1s"
   if #a.plus > 0 and #a.plus < (a.plusTotal or 0) then
     heading = ("+1s \194\183 %d-%d of %d"):format(a.plusFrom, a.plusFrom + #a.plus - 1, a.plusTotal)
+  end
+  if a.plusUnused then
+    heading = heading:gsub("^%+1s", "+1s, off")
   end
   local body = {
     {

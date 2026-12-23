@@ -297,6 +297,69 @@ describe("LOLA", function()
     assert.is_true(shown.startOff and shown.deOff)
   end)
 
+  it("gives a second copy of an item from the same rolls: click the next player, Award", function()
+    local W, LR = ns.LootWindow, ns.LootRolls
+    local shown, bags = nil, 3
+    _G.GetServerTime = function()
+      return 1100
+    end
+    _G.C_Item = {
+      GetItemInfo = function() end,
+      GetItemInfoInstant = function() end,
+      GetItemCount = function()
+        return bags
+      end,
+    }
+    _G.LOLA_DB = {}
+    local db = LR.DB()
+    db.mode, db.disenchanter = "rolls", "Kaelith"
+    db.rolls = {
+      {
+        key = "a",
+        id = 1,
+        t = 1000,
+        closes = 1020,
+        rolls = { Kaelith = { v = 90, max = 100 }, Dornhelm = { v = 80, max = 100 } },
+        reserved = {},
+        boss = "B",
+      },
+    }
+    ns.Loot.Raid = function()
+      return { "Kaelith", "Dornhelm" }, {}
+    end
+    ns.Loot.HandOver = function() end
+    W.councilFrame = {
+      IsShown = function()
+        return true
+      end,
+    }
+    W.councilRenderer = { Render = function() end }
+    local layout = ns.LootUI.Council
+    ns.LootUI.Council = function(c)
+      shown = c.rolls
+      assert.same({}, ns.Layout.Validate(layout(c)))
+    end
+    W.tab, W.picked = "rolls", "a"
+    local h = W.councilHandlers
+    h.pickRoller("Kaelith")
+    assert.is_nil(shown.confirm.lead)
+    h.awardRoll()
+    assert.is_nil(shown.confirm) -- the award drew the window: not offered a second one at once
+    assert.truthy(shown.sel.info:find("2 more: click who gets it", 1, true))
+    assert.equal("got one", shown.rows[2].note)
+    assert.equal("Dornhelm", shown.rows[1].player)
+    h.pickRoller("Dornhelm")
+    assert.equal("Give another", shown.confirm.lead)
+    h.awardRoll()
+    assert.equal(2, #db.awards)
+    assert.falsy(shown.deOff) -- the last one, to disenchant
+    h.plusOn({ checked = false })
+    assert.is_false(shown.plusOn)
+    bags = 2
+    W.Refresh()
+    assert.is_nil(shown.sel.info:find("more: click", 1, true))
+  end)
+
   it("corrects an award from its right-click menu", function()
     local LR, items = ns.LootRolls, {}
     _G.GetServerTime = function()

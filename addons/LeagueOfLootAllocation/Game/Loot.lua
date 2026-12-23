@@ -486,18 +486,34 @@ local function holdItem(id, boss, corpse)
   return key
 end
 
--- LootSlot(id) -> the open loot window's slot holding the item, if any
-function Loot.LootSlot(id)
+-- LootSlot(id, used?) -> the open loot window's slot holding the item, if any, and how many slots hold it; used: slots
+-- given from already ({ [slot] = true })
+function Loot.LootSlot(id, used)
   local loot = _G.LootFrame
   if not (loot and loot:IsShown() and GetNumLootItems) then
     return nil
   end
+  local slot, n = nil, 0
   for i = 1, GetNumLootItems() do
     local link = GetLootSlotLink(i)
-    if link and tonumber(link:match("item:(%d+)")) == id then
-      return i
+    if link and tonumber(link:match("item:(%d+)")) == id and not (used and used[i]) then
+      slot, n = slot or i, n + 1
     end
   end
+  return slot, n
+end
+
+-- Copies(id) -> how many of an item are left to hand out: on the boss while its loot is open, and in your bags less
+-- those awarded and not traded yet
+function Loot.Copies(id)
+  local _, onBoss = Loot.LootSlot(id)
+  local owed = 0
+  for _, r in ipairs(ns.LootRolls.DB().rolls) do
+    if r.id == id and r.award and not r.award.traded and now() - r.t < 12 * 3600 then
+      owed = owed + 1
+    end
+  end
+  return (onBoss or 0) + math.max(0, C_Item.GetItemCount(id) - owed)
 end
 
 -- AddHeld(link): an item the loot master adds by hand (Shift-click, or its number typed); only one in the bags
@@ -668,14 +684,18 @@ function Loot.Vote(sid, n, player)
 end
 
 -- giveFromLoot(id, player) -> whether the item went to the player from the open loot window (master loot)
-local function giveFromLoot(id, player)
-  local slot = id and Loot.LootSlot(id)
+-- used: the slots given from in this go, so that two copies do not both come from one
+local function giveFromLoot(id, player, used)
+  local slot = id and Loot.LootSlot(id, used)
   if not (slot and GiveMasterLoot and GetMasterLootCandidate) then
     return false
   end
   for i = 1, 40 do
     local name = GetMasterLootCandidate(slot, i)
     if name and Comm.Name(name) == player then
+      if used then
+        used[slot] = true
+      end
       return pcall(GiveMasterLoot, slot, i) and true or false
     end
   end
@@ -1179,10 +1199,10 @@ end
 -- the items awarded while the boss's loot was closed
 local function givePending()
   local db = Loot.DB()
-  local left = {}
+  local left, used = {}, {}
   for _, g in ipairs(db.give or {}) do
     if now() - g.t < 2 * 3600 then
-      if giveFromLoot(g.id, g.p) then
+      if giveFromLoot(g.id, g.p, used) then
         markGiven(g.id)
       else
         left[#left + 1] = g
@@ -1236,6 +1256,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
     rememberClasses()
   elseif event == "LOOT_OPENED" then
     onLootOpened()
+  elseif event == "LOOT_SLOT_CLEARED" then
+    changed() -- one fewer to hand out
   elseif event == "TRADE_SHOW" then
     onTrade()
   elseif event == "TRADE_CLOSED" then
@@ -1260,6 +1282,7 @@ function Loot.Install()
     "ENCOUNTER_END",
     "GROUP_ROSTER_UPDATE",
     "LOOT_OPENED",
+    "LOOT_SLOT_CLEARED",
     "TRADE_SHOW",
     "TRADE_CLOSED",
   }) do

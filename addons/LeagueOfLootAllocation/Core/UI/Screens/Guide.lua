@@ -188,11 +188,13 @@ Guide.SECTIONS = {
       "- A soft reserved item goes to those who reserved it and are in the raid. If none of them rolls, it goes to MS and OS for everyone; Open to all does that at once.",
       "- A tie at the top says so: click one of them and Award (say, when the other withdraws), or Roll off the tie, and only the tied roll again.",
       "Give to hands an item to anyone in the raid, rolled for or not.",
+      "Several of the same item? Roll once. Award the first, then click the next player in the same rolls and Award again. Give to and Disenchant work for the rest too. Each copy gets its own line on the Awards tab.",
       "When the time runs out, raid chat names the highest. Click a player and Award: raid chat says who got it and how, and the trade works as the council's.",
       "Take back a roll's award on the Awards tab and its rolls stay: the player it was taken from drops to the "
         .. "bottom, so award it to the next in line.",
       "Nobody wants it? Pick the disenchanter for raid loot from the raid, under the items, then Disenchant beside it: they get "
         .. "it to disenchant, with no +1, and raid chat says so.",
+      "Use +1s, under the items on the Rolls tab, turns them on or off. Off, they neither order the rolls nor grow, and the totals are kept.",
       "A main spec win adds a +1; a soft reserve or an off-spec win doesn't. +1s stay until you clear them on the Awards tab, where - and + change a player's by hand.",
       "A raider who whispers you !+1 is told how many they have.",
     },

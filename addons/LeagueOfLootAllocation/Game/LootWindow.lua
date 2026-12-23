@@ -338,7 +338,7 @@ end
 local function rollsState(db)
   local LR, Rolls = ns.LootRolls, ns.Rolls
   local sr = db.sr
-  local r = { time = LootWindow.rollTimeText or tostring(db.rollTime), de = deState(db) }
+  local r = { time = LootWindow.rollTimeText or tostring(db.rollTime), de = deState(db), plusOn = LR.PlusOn() }
   local groups, byBoss = {}, {}
   local function group(boss)
     if not byBoss[boss] then
@@ -354,7 +354,10 @@ local function rollsState(db)
     end
   end
   table.sort(list, function(a, b)
-    return a.t < b.t
+    if a.t ~= b.t then
+      return a.t < b.t
+    end
+    return a.key < b.key -- copies of an item, rolled for once
   end)
   local count, picked = 0, nil
   for _, ro in ipairs(list) do
@@ -438,8 +441,8 @@ local function rollsState(db)
   end
   r.rows = {}
   if picked then
-    local order = Rolls.Order(picked, db.plus)
-    local reserved = Rolls.Reserved(picked)
+    local order = LR.Order(picked)
+    local got, given = LR.Got(picked)
     local tied = not picked.award and Rolls.Tie(order)
     local isTied = {}
     for _, p in ipairs(tied or {}) do
@@ -466,22 +469,38 @@ local function rollsState(db)
         dim = row.out ~= nil,
         picked = LootWindow.roller == row.player,
       }
-      if LootWindow.roller == row.player and not picked.award then
-        local award = Rolls.AwardFor(row, reserved)
+      if LootWindow.roller == row.player then
+        local award = LR.WinOf(picked, row)
         r.confirm = {
           id = id,
           text = (" to %s? %s"):format(
             Kit.Color(nameColor(row.player), row.player),
             Kit.Color(
               "dim",
-              Rolls.How(award) .. (award.plus and (" \194\183 +1 becomes " .. (row.plus + 1)) or " \194\183 adds no +1")
+              Rolls.How(award)
+                .. (
+                  award.plus and (" \194\183 +1 becomes " .. (row.plus + 1))
+                  or (LR.PlusOn() and " \194\183 adds no +1" or "")
+                )
             )
           ),
         }
       end
     end
+    for _, row in ipairs(r.rows) do
+      if got[row.player] then
+        row.note = "got one"
+      end
+    end
     if picked.award then
       parts = { slotName(id), ("given to %s: %s"):format(picked.award.p, Rolls.How(picked.award)) }
+      if given > 1 then
+        parts[#parts + 1] = ("%d given from these rolls"):format(given)
+      end
+      local left = Loot.Copies(id)
+      if left > 0 then
+        parts[#parts + 1] = Kit.Color("text", ("%d more: click who gets it"):format(left))
+      end
     end
     -- a tie, once the roll is over: pick one, or only the tied roll again
     if tied and not (open and open.key == picked.key) and not LootWindow.roller then
@@ -491,11 +510,11 @@ local function rollsState(db)
       end
       local top = order[1]
       r.tie = {
-        text = ("%s tie at %s %d, with %s."):format(
+        text = ("%s tie at %s %d%s."):format(
           #names == 2 and (names[1] .. " and " .. names[2]) or table.concat(names, ", "),
           top.kind == "ms" and "MS" or "OS",
           top.v,
-          top.plus == 0 and "no +1s" or ("+" .. top.plus)
+          LR.PlusOn() and (top.plus == 0 and ", with no +1s" or (", with +" .. top.plus)) or ""
         ),
       }
     end
@@ -508,7 +527,7 @@ local function rollsState(db)
   -- the disenchanter: for what nobody wants, once its roll is over
   local de = LR.Disenchanter()
   local rolling = open and open.key == LootWindow.picked
-  r.deOff = (picked and picked.award or rolling or not de) and true or false
+  r.deOff = (rolling or not de) and true or false
   r.deTip = rolling and "Wait for the roll to close."
     or (not de and (db.disenchanter == "" and "Pick the disenchanter for raid loot first." or ("%s is not in the raid."):format(
       db.disenchanter
@@ -521,7 +540,7 @@ local function rollsState(db)
   for _, p in ipairs(raid) do
     r.give.options[#r.give.options + 1] = { key = p, label = Kit.Color(nameColor(p), p) }
   end
-  r.giveOff = (picked and picked.award) or rolling or #raid == 0
+  r.giveOff = rolling or #raid == 0
   if LootWindow.giveTo and not r.giveOff then
     r.confirm = {
       id = id,
@@ -539,6 +558,9 @@ local function rollsState(db)
         Kit.Color("dim", "Disenchant \194\183 adds no +1")
       ),
     }
+  end
+  if r.confirm and picked and picked.award then
+    r.confirm.lead = "Give another"
   end
   r.sel = { id = id, info = table.concat(parts, " \194\183 ") }
   return r
@@ -678,7 +700,7 @@ local function awardsState(db)
   end)
   a.plusOff, a.plusTotal = #a.plus == 0, #a.plus
   a.plus, LootWindow.plusOffset = inView(a.plus, LootWindow.plusOffset, max)
-  a.plusFrom = LootWindow.plusOffset + 1
+  a.plusFrom, a.plusUnused = LootWindow.plusOffset + 1, not ns.LootRolls.PlusOn()
   if LootWindow.report then
     a.export = ns.LootRolls.Report(days)
   end
@@ -698,8 +720,10 @@ local function rollsTabs(c, db)
   local srText = db.sr and ("Soft reserves: %d by %d players"):format(db.sr.count, db.sr.players) or "No soft reserves"
   if c.tab == "rolls" then
     c.rolls = rollsState(db)
-    c.statusLeft = "Order: soft reserves, MS (/roll), OS (/roll 99); fewer +1s first, then the higher roll"
-    c.statusRight = srText .. (" \194\183 +1s: %d players"):format(plusCount)
+    local on = ns.LootRolls.PlusOn()
+    c.statusLeft = "Order: soft reserves, MS (/roll), OS (/roll 99); "
+      .. (on and "fewer +1s first, then the higher roll" or "then the higher roll")
+    c.statusRight = srText .. " \194\183 " .. (on and ("+1s: %d players"):format(plusCount) or "+1s off")
   elseif c.tab == "sr" then
     c.sr = srState(db)
     c.statusLeft = db.sr and (srText .. ", read " .. date("%H:%M", db.sr.at or now())) or srText
@@ -779,14 +803,20 @@ function council.plusDown(player)
 end
 
 function council.awardRoll()
-  if LootWindow.picked and LootWindow.disenchant then
-    ns.LootRolls.Award(LootWindow.picked, ns.LootRolls.Disenchanter(), "de")
-  elseif LootWindow.picked and LootWindow.giveTo then
-    ns.LootRolls.Award(LootWindow.picked, LootWindow.giveTo, "free")
-  elseif LootWindow.picked and LootWindow.roller then
-    ns.LootRolls.Award(LootWindow.picked, LootWindow.roller)
-  end
+  local key, roller, disenchant, giveTo = LootWindow.picked, LootWindow.roller, LootWindow.disenchant, LootWindow.giveTo
+  -- first: the award draws the window again, and the same player picked would be offered another copy
   LootWindow.roller, LootWindow.disenchant, LootWindow.giveTo = nil, nil, nil
+  if key and disenchant then
+    ns.LootRolls.Award(key, ns.LootRolls.Disenchanter(), "de")
+  elseif key and giveTo then
+    ns.LootRolls.Award(key, giveTo, "free")
+  elseif key and roller then
+    ns.LootRolls.Award(key, roller)
+  end
+end
+
+function council.plusOn(p)
+  ns.LootRolls.SetPlusOn(p.checked)
 end
 
 function council.srText(p)
