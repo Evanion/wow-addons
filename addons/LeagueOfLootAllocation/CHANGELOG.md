@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.3](https://github.com/Evanion/wow-addons/compare/lola-v0.1.2...lola-v0.1.3) (2026-12-23)
+
+
+### New
+
+* **lola:** an off-spec roll is red only when no spec of the class is for the item ([0f3805c](https://github.com/Evanion/wow-addons/commit/0f3805c82c5f9fda95fdba4b69df7bf566cc9019))
+* **lola:** awards from rolls go in the award history of the raid's Gargul ([0b320c1](https://github.com/Evanion/wow-addons/commit/0b320c1279ab731e3f8d84d8628b684982f9409d))
+* **lola:** each roller's upgrade beside their roll, and your own in the roll window ([07040de](https://github.com/Evanion/wow-addons/commit/07040de1122ae8965c8f492377a94cf8904e5a6a))
+* **lola:** every trade the loot master makes in a raid is said in raid chat ([94983ec](https://github.com/Evanion/wow-addons/commit/94983ecef02ed86aaa727b71a7f40432177bcb5d))
+* **lola:** right-click an award to correct it, and an item traded back opens its rolls ([7f86586](https://github.com/Evanion/wow-addons/commit/7f8658682a268df7055b2dfb3c9bb8cd9b7dcd6a))
+* **lola:** several of the same item from one roll, and +1s on or off ([2759f7a](https://github.com/Evanion/wow-addons/commit/2759f7a3af4034d6a015a21dc184f8bc5e2853ec))
+* **lola:** who a rolled item is for, and whether each roller is one of them ([00a4e31](https://github.com/Evanion/wow-addons/commit/00a4e311837f106d7eb7d8dee6f320e692c4266b))
+
+
+### Fixes
+
+* **lola:** no roll window for a token of other classes ([f6ddddd](https://github.com/Evanion/wow-addons/commit/f6ddddd0be4e6a597bb8e9f4dc569d3a5efb897f))
+* **lola:** players keep their class colour in the loot window after they leave the raid ([150de12](https://github.com/Evanion/wow-addons/commit/150de12b8fa39d3e875e854d7a7523f3c97eb135))
+* **lola:** the +1s list stays inside the loot window and scrolls ([fdcde0c](https://github.com/Evanion/wow-addons/commit/fdcde0c42b9a5542a55215967b323b4443168b9c))
+* **lola:** the items to hand out scroll with the mouse wheel ([fab7a30](https://github.com/Evanion/wow-addons/commit/fab7a30e82aad8a1b3bca453de680dea57c0f763))
+* **lola:** the loot master and the council's raiders are asked about bags too ([857137a](https://github.com/Evanion/wow-addons/commit/857137a1e687f499393dc674723cf08b79dc261a))
+* **lola:** you are asked about every item unless something rules you out ([ea4071a](https://github.com/Evanion/wow-addons/commit/ea4071a3b26a62e60c9c3b98fe51391e0e1f4a12))
+
 ## [0.1.2](https://github.com/Evanion/wow-addons/compare/lola-v0.1.1...lola-v0.1.2) (2026-12-22)
 
 
