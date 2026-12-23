@@ -160,7 +160,7 @@ Guide.SECTIONS = {
       "More items than fit? Turn the mouse wheel over the list.",
       "- An item still on the boss, such as a bind-on-pickup blue, goes to the winner straight from the boss's loot (master loot). If the loot is closed when you award it, it goes the next time you open it.",
       "In a raid, the loot master's LOLA lists the epics they loot from each boss. At the end, Offer all to the raid lists them in a window, and in raid chat for players without LOLA.",
-      "Raiders answer Want or Pass for the items they can use. Without LOLA: !w and the numbers (!w 1 3), or !p.",
+      "Raiders answer Want or Pass for the items they can use: all but those ruled out by armour or weapon type, class, level, faction or an untrained weapon skill. Without LOLA: !w and the numbers (!w 1 3), or !p.",
       "They have 90 seconds, with a countdown on everyone's screen for the last 10: officers set both on the Prices tab. The loot master can Close now when the raid is in a rush; a late answer still counts.",
       "The game shows the countdown only when the group's leader starts it. If it refuses yours, the last numbers are said in chat.",
       "Each Want carries the raider's upgrade: points under LOLA's loot scales, which are the same for everyone and can't be changed. Every spec's step from Pre-raid BiS to Raid BiS is 1000 points.",

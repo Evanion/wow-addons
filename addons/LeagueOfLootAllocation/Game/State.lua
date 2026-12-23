@@ -90,6 +90,8 @@ local WEAPON_SKILLS = { -- WoWSims' WeaponType -> the game's skill lines, one-ha
   [9] = { 43, 55 }, -- swords
 }
 
+local RANGED_SKILLS = { 45, 46, 226, 176, 228 } -- WoWSims' RangedWeaponType: bows, guns, crossbows, thrown, wands
+
 local PROFESSIONS = { -- the game's skill line -> WoWSims' Profession
   [171] = 1,
   [164] = 2,
@@ -211,7 +213,8 @@ function State.Tree(group)
   return best or C_SpecializationInfo.GetSpecialization()
 end
 
--- Character() -> { class, faction, level, tree, professions, knows(weaponType, twoHanded), canDualWield }
+-- Character() -> { class, faction, level, tree, professions, knows(weaponType, twoHanded),
+-- knowsRanged(rangedType?), canDualWield }
 function State.Character()
   if character then
     return character
@@ -236,6 +239,10 @@ function State.Character()
     knows = function(weaponType, twoHanded)
       local lines = WEAPON_SKILLS[weaponType]
       local line = lines and (twoHanded and lines[2] or lines[1])
+      return not line or C_SkillInfo.GetSkillLineInfoByID(line) ~= nil
+    end,
+    knowsRanged = function(rangedType)
+      local line = RANGED_SKILLS[rangedType or 0]
       return not line or C_SkillInfo.GetSkillLineInfoByID(line) ~= nil
     end,
   }

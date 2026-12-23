@@ -152,6 +152,7 @@ describe("LOLA", function()
       GetItemInfoInstant = function(id)
         return id, "Armor", "", "INVTYPE_CHEST", 1, 4, plate and 4 or 2
       end,
+      GetItemInfo = function() end,
     }
     ns.State.Character = function()
       return { class = "DRUID", level = 60 }
@@ -177,6 +178,53 @@ describe("LOLA", function()
     _G.LOLA_Data = nil
     equip = "INVTYPE_BAG"
     assert.is_true(ns.Loot.Usable(1))
+  end)
+
+  it("asks about an item unless its type, level or an untrained weapon skill rules it out", function()
+    local info, level, trained = nil, 60, {}
+    _G.LOLA_Data = { items = {} }
+    _G.C_Item = {
+      GetItemInfoInstant = function(id)
+        return id, "", "", info[1], 1, info[2], info[3]
+      end,
+      GetItemInfo = function()
+        return "Item", nil, 3, 60, level
+      end,
+    }
+    _G.C_SkillInfo = {
+      GetSkillLineInfoByID = function(line)
+        return trained[line] and {} or nil
+      end,
+    }
+    _G.UnitClass = function()
+      return "Warrior", "WARRIOR"
+    end
+    _G.UnitLevel = function()
+      return 60
+    end
+    _G.UnitFactionGroup = function()
+      return "Horde"
+    end
+    _G.GetProfessions = function() end
+    _G.C_SpecializationInfo = {}
+    ns.State.Clear()
+    ns.State.Tree = function() end
+    local function usable(equip, class, sub)
+      info = { equip, class, sub }
+      ns.State.ClearItems()
+      return ns.Loot.Usable(1)
+    end
+    assert.is_true(ns.State.Character().level == 60) -- else every answer is yes
+    assert.is_true(usable("INVTYPE_TRINKET", 4, 0)) -- no score, but nothing against it
+    assert.is_true(usable("INVTYPE_CHEST", 4, 1)) -- cloth on a warrior
+    assert.is_false(usable("INVTYPE_WEAPONMAINHAND", 2, 7)) -- a sword, not trained
+    assert.is_false(usable("INVTYPE_RANGED", 2, 2)) -- a bow, not trained
+    trained = { [43] = true, [45] = true }
+    assert.is_true(usable("INVTYPE_WEAPONMAINHAND", 2, 7))
+    assert.is_true(usable("INVTYPE_RANGED", 2, 2))
+    assert.is_false(usable("INVTYPE_RANGEDRIGHT", 2, 19)) -- a wand
+    level = 61
+    assert.is_false(usable("INVTYPE_TRINKET", 4, 0))
   end)
 
   it("opens every roll window in one place above the loot window, and takes your own away when you roll", function()
