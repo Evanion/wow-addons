@@ -227,6 +227,34 @@ describe("LOLA", function()
     assert.is_false(usable("INVTYPE_TRINKET", 4, 0))
   end)
 
+  it("does not ask about a token of other classes, or an item for another race or reputation", function()
+    local text, color
+    _G.C_Item = {
+      GetItemInfoInstant = function(id)
+        return id, "", "", "", 1, 15, 0
+      end,
+    }
+    _G.C_TooltipInfo = {
+      GetItemByID = function()
+        return { lines = { { leftText = "Gloves" }, { leftText = text, leftColor = color } } }
+      end,
+    }
+    _G.ITEM_CLASSES_ALLOWED, _G.ITEM_RACES_ALLOWED = "Classes: %s", "Races: %s"
+    _G.ITEM_REQ_REPUTATION = "Requires %1$s - %2$s"
+    local function usable(t, r, g, b)
+      text, color = t, { r = r, g = g, b = b }
+      return ns.Loot.Usable(1)
+    end
+    assert.is_false(usable("Classes: Paladin, Rogue, Priest", 1, 0.125, 0.125))
+    assert.is_true(usable("Classes: Druid, Mage", 1, 1, 1))
+    assert.is_false(usable("Races: Orc", 1, 0.125, 0.125))
+    assert.is_false(usable("Requires Hydraxian Waterlords - Revered", 1, 0.125, 0.125))
+    assert.is_true(usable("Requires Tailoring (300)", 1, 0.125, 0.125)) -- a recipe
+    _G.C_TooltipInfo.GetItemByID = function() end -- not loaded
+    assert.is_true(ns.Loot.Usable(1))
+    _G.C_TooltipInfo, _G.ITEM_CLASSES_ALLOWED, _G.ITEM_RACES_ALLOWED, _G.ITEM_REQ_REPUTATION = nil, nil, nil, nil
+  end)
+
   it("opens every roll window in one place above the loot window, and takes your own away when you roll", function()
     local W, shown, points, strata = ns.LootWindow, nil, {}, nil
     _G.RandomRoll = function() end
