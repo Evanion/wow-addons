@@ -151,10 +151,38 @@ function Loot.Raid(online)
   return names, classes
 end
 
--- ClassOf(name) -> the class file name ("PRIEST"), from the raid or the guild
+local KEEP_CLASS = 90 * 24 * 3600 -- as long as the awards are kept
+
+-- the group's classes, kept: their names stay in the rolls and awards after they leave
+local function rememberClasses()
+  local db = Loot.DB()
+  local _, classes = Loot.Raid()
+  db.classes = db.classes or {}
+  for name, class in pairs(classes) do
+    db.classes[name] = { c = class, t = now() }
+  end
+end
+
+local function forgetClasses()
+  local kept = Loot.DB().classes or {}
+  for name, k in pairs(kept) do
+    if now() - k.t > KEEP_CLASS then
+      kept[name] = nil
+    end
+  end
+end
+
+-- ClassOf(name) -> the class file name ("PRIEST"): from the raid, the guild, or a raid they were in; else the one
+-- they reserved with on softres.it
 function Loot.ClassOf(name)
   local _, classes = Loot.Raid()
-  return classes[name] or (guild[name] and guild[name].class)
+  local class = classes[name] or (guild[name] and guild[name].class)
+  if class then
+    return class
+  end
+  local kept = (Loot.DB().classes or {})[name]
+  local sr = ns.LootRolls and ns.LootRolls.DB().sr
+  return kept and kept.c or (sr and sr.class and sr.class[name]) or nil
 end
 
 -- PrintNames(): every way the game names the player and their group, in chat (/lola names)
@@ -1204,6 +1232,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
     readGuild()
   elseif event == "ENCOUNTER_END" then
     onEncounterEnd(...)
+  elseif event == "GROUP_ROSTER_UPDATE" then
+    rememberClasses()
   elseif event == "LOOT_OPENED" then
     onLootOpened()
   elseif event == "TRADE_SHOW" then
@@ -1223,9 +1253,12 @@ function Loot.Install()
   ns.LootRolls.Install()
   ns.GargulBridge.Install()
   ns.TradeLog.Install()
+  forgetClasses()
+  rememberClasses() -- a reload in a raid
   for _, e in ipairs({
     "GUILD_ROSTER_UPDATE",
     "ENCOUNTER_END",
+    "GROUP_ROSTER_UPDATE",
     "LOOT_OPENED",
     "TRADE_SHOW",
     "TRADE_CLOSED",
