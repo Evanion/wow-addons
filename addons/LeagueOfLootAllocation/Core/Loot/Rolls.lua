@@ -60,7 +60,7 @@ function Rolls.Add(roll, player, v, lo, hi)
   return hi == Rolls.MS and "ms" or "os"
 end
 
-local NUMBERS = { "d", "dp", "r", "tr", "k", "of", "lv" }
+local NUMBERS = { "d", "dp", "r", "s", "tr", "k", "of", "lv" }
 
 -- Report(roll, player, report): what a raider's LOLA says the item is worth to them, beside their roll. It comes from
 -- another client: only the fields LOLA knows, and only numbers where it counts with them

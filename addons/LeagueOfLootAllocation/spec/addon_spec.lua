@@ -24,6 +24,7 @@ describe("LOLA", function()
 
   before_each(function()
     wow.install()
+    _G.LOLA_Data = nil -- a test that needs it sets it
     names = {}
     local create = _G.CreateFrame
     _G.CreateFrame = function(kind, name, ...)
@@ -234,6 +235,76 @@ describe("LOLA", function()
     assert.equal(4, drawn)
     tick(W.councilFrame, 1.1)
     assert.equal(4, drawn)
+  end)
+
+  it("says who a rolled item is for, and turns the roll of another role red", function()
+    local W, LR = ns.LootWindow, ns.LootRolls
+    local shown, drawn
+    local classes = { Kaelith = "MAGE", Velise = "PRIEST", Selka = "ROGUE", Wren = "DRUID" }
+    _G.GetServerTime = function()
+      return 1100
+    end
+    _G.C_Item = { GetItemInfo = function() end }
+    _G.LOLA_Data, _G.LOLA_DB = {}, {}
+    ns.State.Item = function(id)
+      return { id = id, equipLoc = "INVTYPE_CHEST", stats = { healing = 33, spellDamage = 11 } }
+    end
+    ns.LootScales.For = function() end
+    ns.Loot.ClassOf = function(p)
+      return classes[p]
+    end
+    ns.Loot.Raid = function()
+      return {}, {}
+    end
+    local function roll(v)
+      return { v = v, max = 100 }
+    end
+    local db = LR.DB()
+    db.mode = "rolls"
+    db.rolls = {
+      {
+        key = "a",
+        id = 1,
+        t = 1000,
+        closes = 1020,
+        boss = "B",
+        reserved = {},
+        rolls = { Kaelith = roll(90), Velise = roll(80), Wren = roll(70), Selka = { pass = true } },
+        reports = { Velise = { d = 10, tr = 2, s = 18 } },
+      },
+    }
+    W.councilFrame = {
+      IsShown = function()
+        return true
+      end,
+    }
+    W.councilRenderer = { Render = function() end }
+    local layout = ns.LootUI.Council
+    ns.LootUI.Council = function(c)
+      shown, drawn = c.rolls, layout(c)
+      assert.same({}, ns.Layout.Validate(drawn))
+    end
+    W.tab, W.picked = "rolls", "a"
+    W.Refresh()
+    assert.equal("Healer", shown.role)
+    local got = {}
+    for i, row in ipairs(shown.rows) do
+      got[i] = ("%s %s %s"):format(row.player, row.role, tostring(row.fits))
+    end
+    assert.same({ "Kaelith Caster no", "Velise Healer yes", "Wren Healer? maybe", "Selka Melee nil" }, got)
+    local colors = {}
+    local function walk(node)
+      if node.id == "r.table" then
+        for i, row in ipairs(node.props.rows) do
+          colors[i] = row.cells[3].color
+        end
+      end
+      for _, kid in ipairs(node.children or {}) do
+        walk(kid)
+      end
+    end
+    walk(drawn)
+    assert.same({ "down", "text", "text", "dim" }, colors)
   end)
 
   it("readies the Rolls tab for the next step when a roll's time is up", function()

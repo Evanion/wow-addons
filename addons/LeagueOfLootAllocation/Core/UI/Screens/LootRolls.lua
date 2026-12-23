@@ -1,8 +1,9 @@
 -- The Rolls tab (board "Rolls"): the items to hand out on the left with the roll's panel under them; on the right,
 -- the picked item's rolls in order, a tie's bar or the award bar.
 --   r = { left, time, de, closes?, closesShare?, again, startOff, startTip, closeOff, sel? = { id, info },
---         rows = { { player, color, sr, roll, plus, spec, upgrade, upgradeColor, damage?, replaces?, report?,
---         checked, checkedColor, note, dim, picked } }, tie?, confirm? = { id, text }, empty?,
+--         rows = { { player, color, sr, roll, plus, spec, role?, fits? ("yes", "maybe", "no": the item is for it),
+--         upgrade, upgradeColor, damage?, replaces?, report?, checked, checkedColor, note, dim, picked } }, tie?,
+--         confirm? = { id, text }, empty?, role? (who the picked item is for),
 --         give = { options }, openOff, openTip, deOff, deTip }
 local _, ns = ...
 
@@ -11,10 +12,11 @@ local LootUI, Kit = ns.LootUI, ns.Kit
 -- the roll, then the upgrade as the council sees it, then why a roll does not count
 local COLS = {
   { "Player", 100 },
-  { "Reserve", 46 },
+  { "SR", 24 },
   { "Roll", 48 },
   { "+1", 20, "RIGHT" },
   { "Raid spec", 124 },
+  { "Role", 76 },
   { "Upgrade", 50, "RIGHT" },
   { "Damage", 50, "RIGHT" },
   { "Replaces", 0 },
@@ -65,9 +67,11 @@ function LootUI.RollsBody(r)
         cells = {
           Kit.Color(row.dim and "dim" or row.color, row.player),
           { text = row.sr and "SR" or "\226\128\148", color = row.sr and "text" or "dim" },
-          { text = row.roll, color = row.dim and "dim" or "text" },
+          -- red: the item is for another role than theirs
+          { text = row.roll, color = row.fits == "no" and "down" or row.dim and "dim" or "text" },
           { text = tostring(row.plus), color = row.plus > 0 and "text" or "dim" },
           { text = row.spec, color = row.dim and "dim" or "text" },
+          { text = row.role or "\226\128\148", color = row.fits == "yes" and "up" or "dim" },
           { text = row.upgrade, color = row.dim and "dim" or row.upgradeColor },
           { text = row.damage or "\226\128\148", color = row.damage and not row.dim and "text" or "dim" },
           row.replaces and { item = row.replaces } or (row.report and "nothing" or "\226\128\148"),
@@ -82,7 +86,7 @@ function LootUI.RollsBody(r)
         type = "itemhead",
         props = {
           id = r.sel.id,
-          info = r.sel.info,
+          info = (r.role and (Kit.Color("text", r.role) .. " \194\183 ") or "") .. r.sel.info,
           tools = {
             { button = { label = "Open to all", action = "openToAll", off = r.openOff ~= false, tip = r.openTip } },
             { dropdown = { label = "Give to", options = r.give.options, action = "giveTo" }, w = 90 },

@@ -2420,17 +2420,23 @@ def roll_item(name, quality, note, on=False, done=None):
     )
 
 
+ROLE = {"Holy": "Healer", "Restoration": "Healer", "Frost": "Caster", "Combat": "Melee"}
+
+
 def roller(name, cls, sr, roll, plus, spec, share, delta, replaces, rq, src, note="", picked=False, dim=False):
     """A roller's row: the roll, then the council's columns for the upgrade, sent by the raider's own LOLA"""
     dps = round(delta * DPS_OF_1000[spec] / 1000) if delta and spec in DPS_OF_1000 else None
+    role = ROLE.get(spec, "Healer?")  # no report: a druid can heal
+    other = role in ("Caster", "Melee") and roll != "Passed"  # the item is a healer's
     return (
         f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}; opacity: {0.5 if dim else 1}; '
         f'background: {CONTROL if picked else "transparent"}; box-shadow: inset 2px 0 0 {ACCENT_HEX if picked else "transparent"}">'
         + cell(100, f'<span style="color: {CLASS[cls]}">{name}</span>')
-        + cell(46, "SR" if sr else "—", TEXT if sr else DIM)
-        + cell(48, roll, TEXT)
+        + cell(24, "SR" if sr else "—", TEXT if sr else DIM)
+        + cell(48, roll, DOWN if other else TEXT)
         + cell(20, str(plus), TEXT if plus else DIM, "right")
         + cell(124, f'{spec} <span style="color: {DIM}">&nbsp;{share}</span>' if spec else "—", TEXT if spec else DIM)
+        + cell(76, role, UP if role == "Healer" else DIM)
         + cell(50, f"+{delta}" if delta else ("—" if delta is None else str(delta)), UP if delta else DIM, "right")
         + cell(50, f"~{dps} dps" if dps is not None else "—", TEXT if dps is not None else DIM, "right")
         + cell(0, item(replaces, rq, 14, 4) if replaces else "—", DIM, grow=True)
@@ -2500,9 +2506,9 @@ def rolls_body(state):
         f'<span style="flex: 1; color: {DIM}">Trinket · {reserved}{len(rolls)} rolled</span>'
         + button("Open to all", off=state == "none") + dropdown("Give to", 90) + "</div>"
         + table(
-            cell(100, "Player") + cell(46, "Reserve") + cell(48, "Roll") + cell(20, "+1", align="right")
-            + cell(124, "Raid spec") + cell(50, "Upgrade", align="right") + cell(50, "Damage", align="right")
-            + cell(0, "Replaces", grow=True) + cell(60, "Checked") + cell(80, ""),
+            cell(100, "Player") + cell(24, "SR") + cell(48, "Roll") + cell(20, "+1", align="right")
+            + cell(124, "Raid spec") + cell(76, "Role") + cell(50, "Upgrade", align="right")
+            + cell(50, "Damage", align="right") + cell(0, "Replaces", grow=True) + cell(60, "Checked") + cell(80, ""),
             [roller(*row) for row in rolls]
             or [f'<div style="padding: 8px; color: {DIM}">Nobody has rolled.</div>'],
         )
@@ -2524,7 +2530,7 @@ ROLLFOR_BODY = (
     + icon("epic", 32)
     + '<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">'
     f'<div style="display: flex">{item("Seed of Eternity", "epic", 0, 0).replace(icon("epic", 0), "")}</div>'
-    f'<div style="font-size: 11px; color: {DIM}">Trinket · Anara Chillwind</div></div>'
+    f'<div style="font-size: 11px; color: {DIM}"><span style="color: {DOWN}">Healer</span> · Trinket · Anara Chillwind</div></div>'
     f'<span style="color: {TEXT}">0:14</span></div>'
     f'<div style="height: 4px; flex: none; background: {CONTROL}"><div style="width: 70%; height: 4px; '
     f'background: {ACCENT_HEX}"></div></div>'
@@ -2569,7 +2575,7 @@ ROLLFOR_GARGUL_BODY = (
     + icon("epic", 32)
     + '<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">'
     f'<div style="display: flex">{item("Band of Sulfuras", "epic", 0, 0).replace(icon("epic", 0), "")}</div>'
-    f'<div style="font-size: 11px; color: {DIM}">Ring · from Dornhelm Ashby, with Gargul</div></div>'
+    f'<div style="font-size: 11px; color: {DIM}"><span style="color: {UP}">Melee DPS</span> · Ring · from Dornhelm Ashby, with Gargul</div></div>'
     f'<span style="color: {TEXT}">0:14</span></div>'
     f'<div style="height: 4px; flex: none; background: {CONTROL}"><div style="width: 70%; height: 4px; '
     f'background: {ACCENT_HEX}"></div></div>'
@@ -2599,7 +2605,9 @@ for _name, _state, _title in (
         _title,
         W + 300,
         LOOT_H,
-        loot_window("LOLA · Loot", ROLL_TABS, "Rolls", rolls_body(_state),
+        loot_window("LOLA · Loot", ROLL_TABS, "Rolls",
+                    # who the item is for comes first
+                    rolls_body(_state).replace("Trinket · ", f'<span style="color: {TEXT}">Healer</span> · Trinket · '),
                     "Order: soft reserves, MS (/roll), OS (/roll 99); fewer +1s first, then the higher roll",
                     "Soft reserves: 38 by 21 players · +1s: 6 players", W + 300, LOOT_H, "Rolls"),
     )

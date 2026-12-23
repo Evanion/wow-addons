@@ -212,6 +212,35 @@ end
 local rollFor = {}
 LootWindow.rollForHandlers = rollFor
 
+-- itemRoles(id) -> who the item is for (Core/Roles.lua), or nil: not loaded yet, or nothing on it says
+local roles, roleScales = {}, nil
+local function itemRoles(id)
+  if roles[id] == nil and LOLA_Data then
+    local _, link = C_Item.GetItemInfo(id)
+    local item = ns.State.Item(id) or (link and ns.State.Item(id, link))
+    if not item then
+      return nil
+    end
+    if not roleScales then
+      roleScales = {}
+      for spec in pairs(ns.Roles.SPECS) do
+        roleScales[spec] = ns.LootScales.For(spec, nil, LOLA_Data)
+      end
+    end
+    roles[id] = ns.Roles.OfItem(item, roleScales) or false
+  end
+  return roles[id] or nil
+end
+
+-- raiderRole(player, id, report?, pick?) -> their role by raid spec, else by class, and whether the item is for it
+local function raiderRole(player, id, report, pick)
+  local tree = pick and pick.tree or report and report.tr
+  local spec = pick and pick.spec or (not (pick and pick.tree) and report and report.s) or nil
+  return ns.Roles.Of(itemRoles(id), Loot.ClassOf(player), tree, spec)
+end
+
+local FITS_COLOR = { yes = "up", no = "down" }
+
 local function rollForState(r)
   local left = r.closes - now()
   local f = {
@@ -226,6 +255,12 @@ local function rollForState(r)
     off = left < -1,
     rolled = r.rolled,
   }
+  local item = itemRoles(r.id)
+  if item then
+    local rs = Loot.SpecNow()
+    local _, fits = raiderRole(Loot.Me(), r.id, { s = rs.spec, tr = rs.tree })
+    f.sub = Kit.Color(FITS_COLOR[fits] or "text", ns.Roles.Text(item)) .. " \194\183 " .. f.sub
+  end
   -- your own upgrade, looked up once the game has loaded the item (three seconds at most)
   if not r.report and (r.tries or 0) < 12 then
     r.tries = (r.tries or 0) + 1
@@ -483,6 +518,8 @@ local function rollsState(db)
       or "No loot yet. LOLA lists the epics you loot from bosses in a raid; Alt-click any item in your bags to add it."
     return r
   end
+  local itemFor = itemRoles(id)
+  r.role = itemFor and ns.Roles.Text(itemFor)
   local hard = sr and sr.hard[id]
   local reservers = picked and picked.reserved or (sr and ns.SoftRes.Who(sr, id)) or {}
   local parts = { slotName(id) }
@@ -513,7 +550,10 @@ local function rollsState(db)
     for i, row in ipairs(order) do
       local report = picked.reports and picked.reports[row.player]
       local cells = reportCells(row.player, report, picks)
+      local role, fits = raiderRole(row.player, id, report, picks[row.player])
       r.rows[i] = {
+        role = role,
+        fits = row.kind ~= "pass" and fits or fits == "yes" and "yes" or nil,
         spec = cells.spec,
         upgrade = cells.upgrade,
         upgradeColor = cells.upgradeColor,
