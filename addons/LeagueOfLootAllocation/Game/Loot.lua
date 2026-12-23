@@ -409,7 +409,7 @@ function Loot.Usable(id)
     return true
   end
   local _, _, _, equip, _, classID, subclassID = C_Item.GetItemInfoInstant(id)
-  if not equip or equip == "" or equip == "INVTYPE_NON_EQUIP_IGNORE" then
+  if not ns.Gear.SLOTS[equip or ""] then -- a bag, quiver or tabard has an equip location too, but is not gear
     return true -- a pattern, a bag, a token: everyone may want it, LOLA has no score for it
   end
   if not LOLA_Data then -- nothing is scored, but the game knows what a class can wear

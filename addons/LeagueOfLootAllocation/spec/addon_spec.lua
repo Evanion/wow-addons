@@ -161,6 +161,24 @@ describe("LOLA", function()
     assert.is_false(ns.Loot.Usable(1))
   end)
 
+  it("offers bags, tabards and other items that are not gear to everyone", function()
+    local equip
+    _G.LOLA_Data = { items = {} }
+    _G.C_Item = {
+      GetItemInfoInstant = function(id)
+        return id, "", "", equip, 1, 1, 0
+      end,
+      GetItemInfo = function() end,
+    }
+    for _, loc in ipairs({ "INVTYPE_BAG", "INVTYPE_QUIVER", "INVTYPE_TABARD", "INVTYPE_BODY", "" }) do
+      equip = loc
+      assert.is_true(ns.Loot.Usable(1), loc)
+    end
+    _G.LOLA_Data = nil
+    equip = "INVTYPE_BAG"
+    assert.is_true(ns.Loot.Usable(1))
+  end)
+
   it("opens every roll window in one place above the loot window, and takes your own away when you roll", function()
     local W, shown, points, strata = ns.LootWindow, nil, {}, nil
     _G.RandomRoll = function() end
