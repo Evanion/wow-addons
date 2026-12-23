@@ -1,7 +1,7 @@
 -- An award corrected on the Awards tab: who has it, how it was won, its +1; and an item its winner trades back.
 describe("Correcting an award", function()
   local NAMES = { "GetServerTime", "C_Item", "CreateFrame", "InCombatLockdown", "print", "wipe" }
-  local saved, ns, LR, db, now, said, opened, raid, a, told
+  local saved, ns, LR, db, now, said, opened, raid, a, told, held
 
   before_each(function()
     saved, now, said, opened, raid = {}, 100000, {}, nil, { "Finly", "Aldous", "Velise" }
@@ -28,7 +28,7 @@ describe("Correcting an award", function()
     ns = require("spec.helpers.load")({ "Core/Loot/SoftRes.lua", "Core/Loot/Rolls.lua" })
     ns.Comm = { On = nothing, Send = nothing }
     ns.Countdown = { Stop = nothing }
-    told = {}
+    told, held = {}, {}
     ns.GargulBridge = {
       Stop = nothing,
       Award = function(award, roll, plus)
@@ -55,6 +55,9 @@ describe("Correcting an award", function()
         said[#said + 1] = text
       end,
       HandOver = nothing,
+      Held = function()
+        return held
+      end,
     }
     ns.LootWindow = {
       Refresh = nothing,
@@ -122,6 +125,67 @@ describe("Correcting an award", function()
     assert.same({ Velise = 1 }, db.plus)
   end)
 
+  it("gives more copies of an item from one roll, each with its own award", function()
+    held = { { key = "other", id = 8 }, { key = "second", id = 7 } }
+    local r = db.rolls[1]
+    assert.equals("ms", LR.Order(r)[1].kind)
+    LR.Award("k", "Dornhelm")
+    held = {}
+    LR.Award("k", "Finly", "free")
+    LR.Award("k", "Kaelith", "de")
+    local keys, who = {}, {}
+    for i, roll in ipairs(db.rolls) do
+      keys[i], who[i] = roll.key, roll.award.p .. " " .. roll.award.how
+    end
+    assert.same({ "k", "second", "k+2", "k+3" }, keys) -- the listed copy first
+    assert.same({ "Velise ms", "Dornhelm ms", "Finly free", "Kaelith de" }, who)
+    assert.equals(4, #db.awards)
+    assert.same({ Velise = 1, Dornhelm = 1 }, db.plus)
+    assert.same({ "award", "Dornhelm", "ms", "second", 0 }, told[2]) -- a roll log each
+    local got, n = LR.Got(db.rolls[2])
+    assert.equals(4, n)
+    assert.is_true(got.Velise and got.Dornhelm and got.Finly)
+    LR.TakeBack(db.awards[2]) -- the second alone
+    assert.equals("Velise", db.rolls[1].award.p)
+    assert.is_nil(db.rolls[2].award)
+    assert.is_nil(r.back)
+    assert.same({ Velise = 1 }, db.plus)
+    for _, row in ipairs(LR.Order(db.rolls[2])) do
+      assert.is_not_nil(row.out) -- each rolled has a copy, or it was taken back
+    end
+  end)
+
+  it("gives a second reserver theirs as a reserve, then the rest by MS and OS", function()
+    local r = ns.Rolls.New("s", 9, now - 60, now - 30, { "Velise", "Kaelith" }, "B")
+    r.rolls = {
+      Velise = { v = 50, max = 100 },
+      Kaelith = { v = 40, max = 100 },
+      Dornhelm = { v = 99, max = 100 },
+    }
+    db.rolls, db.plus = { r }, {}
+    LR.Award("s", "Velise")
+    LR.Award("s", "Kaelith")
+    assert.equals("sr", db.rolls[2].award.how)
+    assert.is_false(ns.Rolls.Reserved(r, (LR.Got(r))))
+    LR.Award("s", "Dornhelm")
+    assert.equals("ms", db.rolls[3].award.how)
+    assert.same({ Dornhelm = 1 }, db.plus)
+  end)
+
+  it("leaves +1s out while they are off, and keeps the totals", function()
+    LR.SetPlusOn(false)
+    local r = ns.Rolls.New("p", 9, now - 60, now - 30, {}, "B")
+    r.rolls = { Velise = { v = 50, max = 100 }, Dornhelm = { v = 40, max = 100 } }
+    db.rolls[2] = r
+    assert.equals("Velise", LR.Order(r)[1].player)
+    LR.Award("p", "Velise")
+    assert.is_nil(db.awards[2].plus)
+    assert.same({ Velise = 1 }, db.plus)
+    LR.SetPlusOn(true)
+    r.award = nil
+    assert.equals("Dornhelm", LR.Order(r)[1].player)
+  end)
+
   it("tells Gargul of the award, its corrections and its end", function()
     assert.same({ { "award", "Velise", "ms", "k", 0 } }, told) -- the +1s from before it
     LR.TogglePlus(a) -- not in Gargul's history
@@ -142,8 +206,8 @@ describe("Correcting an award", function()
     for i, c in ipairs(LR.Recipients(a)) do
       names[i] = c.p .. (c.roll and (" " .. c.roll) or "")
     end
-    -- Velise has the +1 now, so Dornhelm comes before them
-    assert.same({ "Dornhelm MS 71", "Velise MS 97", "Kaelith OS 88", "Aldous", "Finly" }, names)
+    -- Velise has it, so the others come first
+    assert.same({ "Dornhelm MS 71", "Kaelith OS 88", "Velise MS 97", "Aldous", "Finly" }, names)
   end)
 
   it("opens the rolls of an item traded back, and gives it to nobody", function()

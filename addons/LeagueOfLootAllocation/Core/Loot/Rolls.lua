@@ -76,23 +76,25 @@ end
 
 -- Reserved(roll) -> whether only the reservers win: the item is soft reserved, not opened to all, and a
 -- reserver in the raid has rolled (none rolled, or all passed: MS and OS for everyone)
-function Rolls.Reserved(roll)
+-- got: { [player] = true } who has a copy of the item already: they are not waited for
+function Rolls.Reserved(roll, got)
   if roll.open or #(roll.reserved or {}) == 0 then
     return false
   end
   for player, r in pairs(roll.rolls) do
-    if not r.pass and isReserved(roll, player) then
+    if not r.pass and isReserved(roll, player) and not (got and got[player]) then
       return true
     end
   end
   return false
 end
 
+-- Order(roll, plus, got?): got as for Reserved: who has a copy comes after the rest
 local RANK = { ms = 1, os = 2, pass = 3 }
 
-function Rolls.Order(roll, plus)
+function Rolls.Order(roll, plus, got)
   plus = plus or {}
-  local reservedItem = Rolls.Reserved(roll)
+  local reservedItem = Rolls.Reserved(roll, got)
   local rows = {}
   local back, only = roll.back or {}, nil
   if roll.only then
@@ -115,6 +117,7 @@ function Rolls.Order(roll, plus)
       out = back[player] and "taken back"
         or (r.pass and "passed")
         or (only and not only[player] and "not in the tie")
+        or (got and got[player] and "got one")
         or (reservedItem and not sr and "not reserved")
         or nil,
     }
@@ -156,6 +159,23 @@ end
 function Rolls.RollOff(roll, tied, kind, t, closes)
   roll.first = roll.first or roll.rolls
   roll.rolls, roll.only, roll.tieKind, roll.t, roll.closes = {}, tied, kind, t, closes
+end
+
+-- Another(roll, key) -> the same rolls again, for another copy of the item: it has an award of its own
+function Rolls.Another(roll, key)
+  local new = {}
+  for k, v in pairs(roll) do
+    new[k] = v
+  end
+  new.key, new.of, new.award, new.had = key, roll.of or roll.key, nil, nil
+  for _, k in ipairs({ "rolls", "back" }) do -- the two that change after a roll
+    local copy = roll[k] and {}
+    for player, v in pairs(roll[k] or {}) do
+      copy[player] = v
+    end
+    new[k] = copy
+  end
+  return new
 end
 
 -- Disenchanter(text, raid) -> the raid member the Disenchanter field names: their whole name, or the start

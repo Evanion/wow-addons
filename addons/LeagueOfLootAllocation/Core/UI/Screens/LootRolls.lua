@@ -3,6 +3,7 @@
 --   r = { left, time, de, closes?, closesShare?, again, startOff, startTip, closeOff, sel? = { id, info },
 --         rows = { { player, color, sr, roll, plus, note, dim, picked } }, tie?, confirm? = { id, text }, empty?,
 --         give = { options }, openOff, openTip, deOff, deTip }
+--   and: plusOn (+1s are used), confirm.lead ("Give another": the picked item was given to someone already)
 local _, ns = ...
 
 local LootUI, Kit = ns.LootUI, ns.Kit
@@ -18,7 +19,16 @@ function LootUI.RollsBody(r)
       dropdown = { label = r.de.label, options = r.de.options, selected = r.de.selected, action = "disenchanter" },
       button = { label = "Disenchant", action = "disenchant", off = r.deOff, tip = r.deTip },
     },
-    { label = "Roll time", field = { value = r.time, change = "rollTime", max = 3, suffix = "s" } },
+    {
+      label = "Roll time",
+      field = { value = r.time, change = "rollTime", max = 3, suffix = "s" },
+      check = {
+        label = "Use +1s",
+        checked = r.plusOn,
+        action = "plusOn",
+        tip = "On: fewer +1s go first, and a main spec win adds one. Off: neither, and the totals are kept.",
+      },
+    },
   }
   if r.closes then -- a roll open: its time left
     rows[#rows + 1] = { countdown = { label = "Rolls close in", left = r.closes, share = r.closesShare } }
@@ -93,7 +103,7 @@ function LootUI.RollsBody(r)
         id = "r.confirm",
         type = "actionbar",
         props = {
-          lead = "Give",
+          lead = r.confirm.lead or "Give",
           item = r.confirm.id,
           text = r.confirm.text,
           buttons = {

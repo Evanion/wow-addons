@@ -2445,14 +2445,32 @@ TIE_ROLLS = [
 
 
 def rolls_body(state):
-    """The Rolls tab with an item picked; state: rolling, closed (a tie) or none (closed, nobody rolled)"""
+    """The Rolls tab with an item picked; state: rolling, closed (a tie), none (closed, nobody rolled) or
+    another (the item given to one, a second copy left)"""
     rolling, rolls = state == "rolling", [] if state == "none" else TIE_ROLLS
     note = {
         "rolling": f'Rolling · <span style="color: {TEXT}">0:14</span> left · 6 rolled',
         "closed": "Rolls closed · 6 rolled",
         "none": "Rolls closed · 0 rolled",
+        "another": f'<span style="color: {TEXT}">Brannoc · soft reserve, MS 64</span>',
     }[state]
+    if state == "another":  # the tied two: one is next, the other has theirs and comes after those still in
+        rows = {row[0]: tuple("" if v == "tie" else v for v in row) for row in rolls}
+        has = tuple("got one" if v == "tie" else v for v in rolls[0]) + (False, True)
+        rolls = [rows["Orwyn"] + (True,), has] + [row for name, row in rows.items() if name not in ("Brannoc", "Orwyn")]
     reserved = "" if state == "none" else "soft reserved by 2: they roll first · "
+    info = f"{reserved}{len(rolls)} rolled"
+    if state == "another":
+        info = f'given to Brannoc: soft reserve, MS 64 · <span style="color: {TEXT}">1 more: click who gets it</span>'
+    again = (
+        f'<div style="height: 40px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 6px; '
+        f'padding: 0 10px; background: {PANEL}; border: 1px solid {ACCENT_HEX}">'
+        f'<span style="color: {TEXT}">Give another</span>{item("Seed of Eternity", "epic", 14, 4)}'
+        f'<span style="flex: 1; color: {TEXT}">to <span style="color: {CLASS["PALADIN"]}">Orwyn</span>? '
+        f'<span style="color: {DIM}">soft reserve, MS 64 · adds no +1</span></span>'
+        + button("Award", "primary", 80) + button("Cancel", "normal", 70)
+        + "</div>"
+    )
     tie = (
         f'<div style="height: 40px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; '
         f'padding: 0 10px; background: {PANEL}; border: 1px solid {ACCENT_HEX}">'
@@ -2480,7 +2498,9 @@ def rolls_body(state):
                 hand_head("Disenchanter for raid loot"),
                 de_row(off=rolling),
                 hand_row("Roll time", '<input type="text" aria-label="Roll time" value="20" '
-                         f'style="width: 40px; text-align: right"><span style="color: {DIM}">s</span>'),
+                         f'style="width: 40px; text-align: right"><span style="color: {DIM}">s</span>'
+                         f'<label style="display: flex; align-items: center; gap: 8px; color: {TEXT}">'
+                         '<input type="checkbox" aria-label="Use +1s" checked>Use +1s</label>'),
             ]
             + ([countdown("Rolls close in", "0:14", 70)] if rolling else []),
             button("Roll again", "normal", 232, off=rolling),
@@ -2489,7 +2509,7 @@ def rolls_body(state):
         + "</div>"
         '<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">'
         f'<div style="height: 24px; display: flex; align-items: center; gap: 8px">{item("Seed of Eternity", "epic", 20)}'
-        f'<span style="flex: 1; color: {DIM}">Trinket · {reserved}{len(rolls)} rolled</span>'
+        f'<span style="flex: 1; color: {DIM}">Trinket · {info}</span>'
         + button("Open to all", off=state == "none") + dropdown("Give to", 90) + "</div>"
         + table(
             cell(130, "Player") + cell(70, "Reserve") + cell(90, "Roll") + cell(40, "+1", align="right")
@@ -2497,7 +2517,7 @@ def rolls_body(state):
             [roller(*row) for row in rolls]
             or [f'<div style="padding: 8px; color: {DIM}">Nobody has rolled.</div>'],
         )
-        + (tie if state == "closed" else "")
+        + {"closed": tie, "another": again}.get(state, "")
         + "</div></div>"
     )
 
@@ -2574,6 +2594,7 @@ BOARDS["RollForGargul.dc.html"] = (
 for _name, _state, _title in (
     ("Rolls", "rolling", "Loot by rolls: soft reserves first, then MS, then OS; fewer +1s first, then the roll"),
     ("RollsClosed", "closed", "Loot by rolls: the time is up: the clock goes, and award, roll again or disenchant; here a tie"),
+    ("RollsAnother", "another", "Loot by rolls: two of the same item, rolled for once: after the first award, click the next player and Award again"),
     ("RollsNone", "none", "Loot by rolls: the time is up and nobody rolled: Disenchant, beside the disenchanter"),
 ):
     BOARDS[_name + ".dc.html"] = (
@@ -2903,7 +2924,7 @@ ROWS = [
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
-    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResPaste.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "AwardMenu.dc.html", "RaidChat.dc.html"],
+    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsAnother.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResPaste.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "AwardMenu.dc.html", "RaidChat.dc.html"],
     ["CardRoll.dc.html", "CardMissing.dc.html", "CardHeld.dc.html", "CardAfter.dc.html", "CardNames.dc.html",
      "CardSource.dc.html", "CardDisenchant.dc.html", "CardPicker.dc.html", "CardEditMode.dc.html", "CardChat.dc.html"],
 ]

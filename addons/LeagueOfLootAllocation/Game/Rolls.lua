@@ -42,6 +42,46 @@ function LootRolls.DB()
   return db
 end
 
+-- PlusOn() -> whether +1s count: they order the rolls, and a main spec win adds one. Off, the totals are kept
+function LootRolls.PlusOn()
+  return not LootRolls.DB().plusOff
+end
+
+function LootRolls.SetPlusOn(on)
+  LootRolls.DB().plusOff = not on or nil
+  changed()
+end
+
+-- Plus() -> { [player] = n }: the +1s that count now
+function LootRolls.Plus()
+  return LootRolls.PlusOn() and LootRolls.DB().plus or {}
+end
+
+-- Got(roll) -> { [player] = true }: who was given a copy of the item from these rolls, and how many were
+function LootRolls.Got(roll)
+  local got, n, root = {}, 0, roll.of or roll.key
+  for _, r in ipairs(LootRolls.DB().rolls) do
+    if (r.of or r.key) == root and r.award then
+      got[r.award.p], n = true, n + 1
+    end
+  end
+  return got, n
+end
+
+-- Order(roll) -> Rolls.Order's rows, with the +1s that count now and who has a copy already
+function LootRolls.Order(roll)
+  return Rolls.Order(roll, LootRolls.Plus(), (LootRolls.Got(roll)))
+end
+
+-- WinOf(roll, row) -> the award a row wins
+function LootRolls.WinOf(roll, row)
+  local award = Rolls.AwardFor(row, Rolls.Reserved(roll, (LootRolls.Got(roll))))
+  if not LootRolls.PlusOn() then
+    award.plus = nil
+  end
+  return award
+end
+
 function LootRolls.Mode()
   return LootRolls.DB().mode
 end
@@ -218,7 +258,8 @@ function LootRolls.Whispered(text, sender)
   local word = type(text) == "string" and text:lower():match("^%s*(![%w+]+)")
   if word and PLUS[word] and LootRolls.Mode() == "rolls" and LootRolls.CanAdd() then
     local n = LootRolls.DB().plus[Comm.Name(sender)] or 0
-    pcall(SendChatMessage, ("LOLA: you have +%d."):format(n), "WHISPER", nil, sender)
+    local reply = LootRolls.PlusOn() and ("LOLA: you have +%d."):format(n) or "LOLA: +1s are not used now."
+    pcall(SendChatMessage, reply, "WHISPER", nil, sender)
     return true
   end
   local sr = LootRolls.DB().sr
@@ -319,10 +360,8 @@ local function countdown(r)
   end)
   C_Timer.After(math.max(0, closes - now()), function()
     if running() then
-      local top = Rolls.Order(r, LootRolls.DB().plus)[1]
-      local who = top
-          and not top.out
-          and (" Highest: %s, %s."):format(top.player, Rolls.How(Rolls.AwardFor(top, Rolls.Reserved(r))))
+      local top = LootRolls.Order(r)[1]
+      local who = top and not top.out and (" Highest: %s, %s."):format(top.player, Rolls.How(LootRolls.WinOf(r, top)))
         or " Nobody rolled."
       Loot.Say(("Rolls for %s are closed.%s"):format(link(r.id), who))
       changed()
@@ -502,7 +541,7 @@ function LootRolls.RollOffTie(key)
   if not r or r.award or LootRolls.Open() then
     return
   end
-  local order = Rolls.Order(r, db.plus)
+  local order = LootRolls.Order(r)
   local tied = Rolls.Tie(order)
   if not tied then
     return
@@ -554,7 +593,7 @@ function LootRolls.CloseNow()
     ns.GargulBridge.Stop()
     ns.LootWindow.RollForEnded(r.key)
     ns.Countdown.Stop()
-    local top = Rolls.Order(r, LootRolls.DB().plus)[1]
+    local top = LootRolls.Order(r)[1]
     Loot.Say(
       ("Rolls for %s are closed.%s"):format(
         link(r.id),
@@ -620,23 +659,45 @@ local function rollFor(key)
   end
 end
 
+-- another copy of an item rolled for: one listed and not rolled for, if there is one, is what is given
+local function another(r)
+  local key
+  for _, h in ipairs(Loot.Held()) do
+    key = key or (h.id == r.id and h.key) or nil
+  end
+  local n = 2
+  while not key do
+    local try = (r.of or r.key) .. "+" .. n
+    key, n = not LootRolls.Roll(try) and try or nil, n + 1
+  end
+  local new = Rolls.Another(r, key)
+  new.closes = math.min(new.closes, now())
+  table.insert(LootRolls.DB().rolls, new)
+  return new
+end
+
 -- Award(key, player, how?): a roll's item to a player, its roll deciding how; how: "de" to the disenchanter,
--- "free" given by hand (Give to), the item rolled for or not
+-- "free" given by hand (Give to), the item rolled for or not. A roll that has its award: another copy of the item,
+-- by the same rolls, with an award of its own
 function LootRolls.Award(key, player, kind)
   local db = LootRolls.DB()
   local disenchant = kind == "de"
   local r = kind and rollFor(key) or LootRolls.Roll(key)
-  if not r or r.award or not player then
+  if not r or not player then
     return
   end
+  if r.award then
+    r = another(r)
+    key = r.key
+  end
   local award = { p = player, how = kind or "free" }
-  for _, row in ipairs(kind and {} or Rolls.Order(r, db.plus)) do
+  for _, row in ipairs(kind and {} or LootRolls.Order(r)) do
     if row.player == player then
-      award = Rolls.AwardFor(row, Rolls.Reserved(r))
+      award = LootRolls.WinOf(r, row)
     end
   end
   local record = { t = now(), p = player, id = r.id, how = award.how, v = award.v, plus = award.plus, key = key }
-  ns.GargulBridge.Award(record, r, db.plus) -- with the +1s they rolled with
+  ns.GargulBridge.Award(record, r, LootRolls.Plus()) -- with the +1s they rolled with
   if award.plus then
     db.plus[player] = (db.plus[player] or 0) + 1
   end
@@ -725,9 +786,9 @@ function LootRolls.SetRecipient(a, player)
   local new = { how = a.how == "de" and "de" or "free" }
   local r = a.key and LootRolls.Roll(a.key)
   if r and new.how ~= "de" then
-    for _, row in ipairs(Rolls.Order(r, LootRolls.DB().plus)) do
+    for _, row in ipairs(LootRolls.Order(r)) do
       if row.player == player then
-        new = Rolls.AwardFor(row, Rolls.Reserved(r))
+        new = LootRolls.WinOf(r, row)
       end
     end
   end
@@ -738,7 +799,7 @@ end
 -- SetHow(award, how): "ms" (with its +1) | "os" | "sr" | "free" | "de"
 function LootRolls.SetHow(a, how)
   if LootRolls.Editable(a) and a.how ~= how then
-    edit(a, a.p, how, a.v, how == "ms" and 1 or nil)
+    edit(a, a.p, how, a.v, how == "ms" and LootRolls.PlusOn() and 1 or nil)
     corrected(a)
   end
 end
@@ -756,7 +817,7 @@ end
 function LootRolls.Recipients(a)
   local db, out, seen = LootRolls.DB(), {}, {}
   local r = a.key and LootRolls.Roll(a.key)
-  for _, row in ipairs(r and Rolls.Order(r, db.plus) or {}) do
+  for _, row in ipairs(r and LootRolls.Order(r) or {}) do
     seen[row.player] = true
     out[#out + 1] = {
       p = row.player,
