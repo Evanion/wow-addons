@@ -53,6 +53,7 @@ describe("Baganator plugins", function()
       local ns = addon.load({
         "Core/Init.lua",
         "Core/Accounts.lua",
+        "Core/Deposits.lua",
         "Core/Trading.lua",
         "Core/UI/Widgets.lua",
         "Core/UI/Baganator.lua",

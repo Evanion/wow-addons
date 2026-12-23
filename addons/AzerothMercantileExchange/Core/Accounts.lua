@@ -11,14 +11,15 @@
 --     stock    = { [account] = { [charKey] = { [itemID] = n } } }     the account's items a character carries
 --     gold     = { [account] = { [charKey] = copper } }               and its gold (negative: you laid yours out)
 --     moves    = { { id, t, account, char, kind, itemID, qty, amount }, ... }   kind "in" / "out": to and from
---                the bank; "fee": a listing deposit paid for an auction; "refund": one back with a sale's mail;
---                "assign" / "unassign": items you hold marked as the account's, or as your own again
---     fees     = { [account] = { [charKey] = { [itemID] = copper } } }   deposits paid and not back yet
+--                the bank; "assign" / "unassign": items you hold marked as the account's, or as your own again
+--                ("fee" / "refund": deposits recorded before they had records of their own)
+--     deposits = { ... }   each auction's listing deposit: paid, back, lost (Core/Deposits.lua)
+--     fees     = { [account] = { [charKey] = { [itemID] = copper } } }   the older record: paid and not back yet
 --   }
 --
--- The gold a character carries for a guild balances: out of the bank, less what it bought, less each listing deposit,
--- plus each sale after the cut with its deposit back, less what went into the bank. A deposit on an auction that
--- expired or was cancelled never comes back: the guild's loss.
+-- The gold a character carries for a guild balances: out of the bank, less what it bought, plus each sale after the
+-- cut, less the listing deposits you paid for it that are not back, less what went into the bank. A deposit on an
+-- auction that expired or was cancelled never comes back: the guild owes it to you.
 --
 -- What belongs to the guild: what you buy while the switch says so; auctions posted while it says so, and auctions
 -- of items the character carries for the guild (taken out of its bank, or bought for it); what goes into and comes
@@ -145,6 +146,8 @@ local function addGold(account, char, copper)
   g[account][char] = (g[account][char] or 0) + copper
 end
 
+A.AddGold = addGold
+
 -- what a character carries for an account of one item
 function A.Carried(account, char, itemID)
   local s = A.Db().stock[account]
@@ -227,6 +230,13 @@ function A.Assign(account, chars, itemID, n)
     local take = math.min(room, left)
     if take > 0 then
       addStock(account, char, itemID, take)
+      -- more marked than is at hand: units on the auction house, whose deposits are the account's too
+      local h = AME_DB.holdings and AME_DB.holdings[char]
+      local listed = h and h.auctions and h.auctions[itemID] or 0
+      local marked = A.Carried(account, char, itemID) - (chars[char] - listed)
+      if marked > 0 then
+        ns.Deposits.Follow(nil, account, char, itemID, marked)
+      end
       left, done = left - take, done + take
     end
   end
@@ -243,6 +253,7 @@ function A.Unassign(account, itemID)
     local n = A.Carried(account, char, itemID)
     if n > 0 then
       addStock(account, char, itemID, -n)
+      ns.Deposits.Follow(account, nil, char, itemID, n)
       done = done + n
     end
   end
@@ -252,19 +263,7 @@ function A.Unassign(account, itemID)
   return done
 end
 
--- a listing deposit was paid for an auction of the account's: its gold, until a sale's mail brings it back
-function A.Fee(account, itemID, copper, t)
-  if not (account and copper and copper > 0) then
-    return nil
-  end
-  local char = charKey()
-  addGold(account, char, -copper)
-  local f = slot(A.Db().fees, account, char)
-  f[itemID or 0] = (f[itemID or 0] or 0) + copper
-  return record(account, "fee", itemID, nil, copper, t)
-end
-
--- a sale's mail brought a deposit back: the account's again, as far as it paid deposits for that item
+-- a sale's mail brought back a deposit from the older record (fees)
 local function refund(e)
   local char = charKey()
   local f = slot(A.Db().fees, e.account, char)
@@ -337,8 +336,11 @@ function A.ForAuction(itemID)
     return active
   end
   local guild = A.Guild()
-  if guild and itemID and A.Carried(guild, charKey(), itemID) > 0 then
-    return guild
+  if guild and itemID then
+    local char = charKey()
+    if A.Carried(guild, char, itemID) > 0 or A.Carried(guild, char, ns.BaseID(itemID)) > 0 then
+      return guild
+    end
   end
   return nil
 end
@@ -386,7 +388,7 @@ function A.OnInvoice(e, pending)
     e.account = A.ForAuction(e.itemID)
   end
   A.Apply(e, 1)
-  if e.account and e.kind == "sale" then
+  if e.kind == "sale" and not ns.Deposits.Sold(e) and e.account then
     refund(e)
   end
 end
@@ -440,11 +442,12 @@ function A.Prune(t)
     end
   end
   db.moves = keep
+  ns.Deposits.Prune(t)
 end
 
--- an account's bank moves since a time, newest first
+-- an account's bank moves and listing deposits since a time, newest first
 function A.Moves(account, since)
-  local out = {}
+  local out = ns.Deposits.Moves(account, since)
   local list = A.Db().moves
   for k = #list, 1, -1 do
     local m = list[k]
@@ -461,13 +464,13 @@ end
 -- ------------------------------------------------------------------------------------------------ the report
 
 -- An account over a range, for the report: the ledger's totals, what went into and out of the bank, what is carried
---   { summary, into = { gold, items }, out = { gold, items }, fees = { paid, back }, held }
+--   { summary, into = { gold, items }, out = { gold, items }, fees = { paid, back, lost }, held }
 function A.Totals(account, since, ledger)
   local t = {
     summary = ledger and ledger:Summary(since, nil, account) or {},
     into = { gold = 0, items = 0 },
     out = { gold = 0, items = 0 },
-    fees = { paid = 0, back = 0 },
+    fees = { paid = 0, back = 0, lost = 0 },
     held = A.Held(account),
   }
   for _, m in ipairs(A.Moves(account, since)) do
@@ -475,6 +478,9 @@ function A.Totals(account, since, ledger)
       t.fees.paid = t.fees.paid + (m.amount or 0)
     elseif m.kind == "refund" then
       t.fees.back = t.fees.back + (m.amount or 0)
+    elseif m.kind == "lost" then
+      t.fees.lost = t.fees.lost + m.amount
+      t.fees.paid = t.fees.paid + (m.est and m.amount or 0) -- (posted unseen: it has no "fee" of its own)
     elseif m.kind == "in" or m.kind == "out" then
       local side = m.kind == "in" and t.into or t.out
       side.gold, side.items = side.gold + (m.amount or 0), side.items + (m.qty or 0)
@@ -497,7 +503,14 @@ function A.Report(account, rangeLabel, totals, money)
     line(L["Sold"], money(s.income or 0) .. "  (" .. L["%d sales"]:format(s.sales or 0) .. ")"),
     line(L["Bought"], money(s.spent or 0) .. "  (" .. L["%d purchases"]:format(s.buys or 0) .. ")"),
     line(L["Profit"], money(s.profit or 0)),
-    line(L["AH deposits"], L["paid %s · back %s"]:format(money(totals.fees.paid), money(totals.fees.back))),
+    line(
+      L["AH deposits"],
+      L["paid %s · back %s · lost %s"]:format(
+        money(totals.fees.paid),
+        money(totals.fees.back),
+        money(totals.fees.lost or 0)
+      )
+    ),
     line(L["Into the bank"], both(totals.into)),
     line(L["Out of it"], both(totals.out)),
     line(L["Carried"], money(totals.held.gold) .. " · " .. L["%d items"]:format(totals.held.units)),
