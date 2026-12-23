@@ -100,6 +100,51 @@ describe("LOLA", function()
     assert.is_false(ns.Settings.Get("rollCards"))
   end)
 
+  it("keeps a player's class after they leave the raid", function()
+    local at, raid = 1000, { { "Selka-Dunn", "ROGUE" }, { "Ravi-Moss", "MAGE" } }
+    local real = {}
+    for name, fn in pairs({
+      GetServerTime = function()
+        return at
+      end,
+      IsInRaid = function()
+        return #raid > 0
+      end,
+      GetNumGroupMembers = function()
+        return #raid
+      end,
+      GetRaidRosterInfo = function(i)
+        return raid[i][1], 0, 1, 60, "", raid[i][2], "", true
+      end,
+      UnitClass = function()
+        return "Priest", "PRIEST"
+      end,
+    }) do
+      real[name] = _G[name] or false
+      _G[name] = fn
+    end
+    _G.LOLA_DB = {}
+    local ok, err = pcall(function()
+      ns.Loot.Install()
+      raid = { raid[2] }
+      wow.fire("GROUP_ROSTER_UPDATE")
+      assert.equal("ROGUE", ns.Loot.ClassOf("Selka Dunn"))
+      raid = {}
+      wow.fire("GROUP_ROSTER_UPDATE")
+      assert.equal("MAGE", ns.Loot.ClassOf("Ravi Moss"))
+      assert.is_nil(ns.Loot.ClassOf("Orwyn Ashby"))
+      ns.LootRolls.DB().sr = { class = { ["Orwyn Ashby"] = "PALADIN" } }
+      assert.equal("PALADIN", ns.Loot.ClassOf("Orwyn Ashby"))
+      at = at + 91 * 24 * 3600
+      ns.Loot.Install()
+      assert.is_nil(ns.Loot.ClassOf("Selka Dunn"))
+    end)
+    for name, fn in pairs(real) do
+      _G[name] = fn or nil
+    end
+    assert(ok, err)
+  end)
+
   it("offers gear by what your class can wear without LOLA Data", function()
     _G.LOLA_Data = nil
     local plate = false
