@@ -173,6 +173,7 @@ LootWindow.councilHandlers = council
 
 LootWindow.srOffset, LootWindow.awardOffset, LootWindow.range = 0, 0, "tonight"
 LootWindow.srRaidOffset, LootWindow.plusOffset = 0, 0
+LootWindow.itemView = { offset = 0 } -- the items to hand out: where the list is scrolled to (LootParts.InView)
 local MAX_SR, MAX_SR_PASTE = 14, 9 -- the lists' rows; fewer under the paste box
 local RANGE_DAYS = { tonight = 0.5, week = 7 }
 
@@ -308,24 +309,6 @@ local function nameColor(name)
   return classColor(Loot.ClassOf(name))
 end
 
--- the left column's groups: at most eight items, the rest counted
-local function capped(groups, count)
-  local shown, kept = 0, {}
-  for _, g in ipairs(groups) do
-    local items = {}
-    for _, it in ipairs(g.items) do
-      if shown < 8 then
-        items[#items + 1] = it
-        shown = shown + 1
-      end
-    end
-    if #items > 0 then
-      kept[#kept + 1] = { boss = g.boss, items = items }
-    end
-  end
-  return kept, count > shown and ("%d more"):format(count - shown) or nil
-end
-
 local function srNames(sr, id)
   local who = ns.SoftRes.Who(sr, id)
   return #who > 0 and table.concat(who, ", ") or nil
@@ -421,8 +404,12 @@ local function rollsState(db)
       pickedHeld = h
     end
   end
-  local kept, more = capped(groups, count)
-  r.left = { title = ("To hand out \194\183 %d items"):format(count), groups = kept, more = more, total = count }
+  r.left = {
+    title = ("To hand out \194\183 %d items"):format(count),
+    groups = groups,
+    view = LootWindow.itemView,
+    wheel = "itemScroll",
+  }
   local open = LR.Open()
   r.again = picked ~= nil -- rolled before: the one button rolls it again
   r.startOff = not (pickedHeld or (picked and not picked.award)) or open ~= nil
@@ -928,6 +915,12 @@ function council.takeBack(n)
   LootWindow.Refresh()
 end
 
+function council.itemScroll(p)
+  local view = LootWindow.itemView
+  view.offset = view.offset - p.delta -- kept inside the list as it is drawn
+  LootWindow.Refresh()
+end
+
 function council.srScroll(p)
   LootWindow.srOffset = LootWindow.srOffset - p.delta * 3 -- kept inside the list as it is drawn
   LootWindow.Refresh()
@@ -1069,26 +1062,12 @@ local function councilState()
     })
     count = count + 1
   end
-  -- at most eight items fit: the rest are counted
-  local shown, kept = 0, {}
-  for _, g in ipairs(groups) do
-    local items = {}
-    for _, it in ipairs(g.items) do
-      if shown < 8 then
-        items[#items + 1] = it
-        shown = shown + 1
-      end
-    end
-    if #items > 0 then
-      kept[#kept + 1] = { boss = g.boss, items = items }
-    end
-  end
   c.left = {
     title = s and s.owner ~= me and ("Offered by %s \194\183 %d items"):format(s.owner, count)
       or ("To hand out \194\183 %d items"):format(count),
-    groups = kept,
-    more = count > shown and ("%d more"):format(count - shown) or nil,
-    total = count,
+    groups = groups,
+    view = LootWindow.itemView,
+    wheel = "itemScroll",
   }
   c.canOffer = officer
   c.de = deState(db)

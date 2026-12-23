@@ -323,7 +323,7 @@ describe("LootUI", function()
     end
     local de = { label = "Nobody", options = {}, selected = nil }
     local r = {
-      left = { title = "To hand out", groups = { group("A", 3), group("B", 1), group("C", 2) }, total = 6 },
+      left = { title = "To hand out", groups = { group("A", 3), group("B", 1), group("C", 2) }, view = {} },
       time = "20",
       de = de,
       closes = "0:13",
@@ -349,11 +349,61 @@ describe("LootUI", function()
     local h, hand, items, more = measure(LootUI.RollsBody(r))
     assert.is_true(h + 6 + hand <= LootUI.ColumnHeight())
     assert.is_true(items < 6)
-    assert.equals(("%d more"):format(6 - items), more)
-    r.left.groups, r.left.total, r.closes = { group("A", 2) }, 2, nil -- room for all
+    assert.equals(("%d more below: scroll"):format(6 - items), more)
+    r.left.groups, r.closes = { group("A", 2) }, nil -- room for all
     local _, _, two, none = measure(LootUI.RollsBody(r))
     assert.equals(2, two)
     assert.is_nil(none)
+  end)
+
+  it("scrolls the items to hand out, and to an item newly picked", function()
+    local groups = {}
+    for b = 1, 4 do
+      groups[b] = { boss = "Boss " .. b, items = {} }
+      for i = 1, 3 do
+        groups[b].items[i] = { key = b .. "." .. i, id = 278208, sub = "" }
+      end
+    end
+    local room, view = 300, { offset = 0 }
+    local function draw()
+      local shown, above, below = ns.LootParts.InView(groups, room, view)
+      local keys, h = {}, 70 -- the title, the add slot and the "more" line
+      for _, g in ipairs(shown) do
+        h = h + 20
+        for _, it in ipairs(g.items) do
+          h = h + 44
+          keys[#keys + 1] = it.key
+        end
+      end
+      assert.is_true(h <= room)
+      assert.equals(12, above + #keys + below)
+      return keys, above, below, shown
+    end
+    local keys, above = draw()
+    assert.equals("1.1", keys[1])
+    assert.equals(0, above)
+    view.offset = 2 -- in the middle of a boss: its heading stays above what is left of it
+    local _, _, _, shown = draw()
+    assert.equals("Boss 1", shown[1].boss)
+    assert.equals("1.3", shown[1].items[1].key)
+    view.offset = 99 -- past the end: the last page, full
+    local last, _, below = draw()
+    assert.equals("4.3", last[#last])
+    assert.equals(0, below)
+    assert.is_true(#last >= 4)
+    view.offset = -5
+    assert.equals("1.1", draw()[1])
+    groups[4].items[2].picked = true -- picked: scrolled to
+    keys = draw()
+    assert.equals("4.2", keys[#keys])
+    view.offset = 0 -- the wheel may leave it
+    assert.equals("1.1", draw()[1])
+    groups[4].items[2].picked, groups[1].items[1].picked = nil, true
+    view.offset = 8
+    assert.equals("1.1", draw()[1]) -- and back up to one above
+    view.offset = 3
+    assert.equals(0, #ns.LootParts.InView({}, room, view))
+    assert.equals(0, view.offset)
   end)
 
   it("lays out the Want window, answered and not", function()

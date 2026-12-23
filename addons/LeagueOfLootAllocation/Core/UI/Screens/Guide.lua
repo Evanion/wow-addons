@@ -157,6 +157,7 @@ Guide.SECTIONS = {
       "For guilds that run loot council with EP/GP. /lola loot opens the loot window; LOLA shows the Want window when the loot master offers items.",
       "Loot by, at the right of the loot window's tabs, switches between the loot council and rolls (below).",
       "Alt-click an item in your bags, or in a boss's loot, to add it to the loot and pick it, while you lead the raid, assist, are its loot master or sit on the council.",
+      "More items than fit? Turn the mouse wheel over the list.",
       "- An item still on the boss, such as a bind-on-pickup blue, goes to the winner straight from the boss's loot (master loot). If the loot is closed when you award it, it goes the next time you open it.",
       "In a raid, the loot master's LOLA lists the epics they loot from each boss. At the end, Offer all to the raid lists them in a window, and in raid chat for players without LOLA.",
       "Raiders answer Want or Pass for the items they can use. Without LOLA: !w and the numbers (!w 1 3), or !p.",
