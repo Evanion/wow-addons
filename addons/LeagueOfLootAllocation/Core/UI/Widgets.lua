@@ -13,6 +13,7 @@
 --   box       container: a framed block; { fill?, line?, layout? "column"|"row"|"fill", wheel?, gap, pad... }
 --             fill "page": a page to read (Core/UI/Skin.lua)
 --             wheel: an action that gets { delta } when the mouse wheel turns over it
+--   wheelcolumn  container: a column without a frame around it; { wheel?, gap, pad... }, wheel as for box
 --   listrow   container: a row of a list; { line? "top"|"bottom", action?, payload?, picked?, stripe?, gap, pad... }
 --             action: a click on the row sends it; picked: its own fill and the accent's mark on the left; stripe:
 --             every other row, in a theme with stripes
@@ -534,6 +535,23 @@ Layout.Register("box", {
   arrange = function(frame, kids, w, h, props)
     Layout.ARRANGE[props.layout or "column"](frame, kids, w, h, props)
   end,
+})
+
+Layout.Register("wheelcolumn", {
+  container = true,
+  props = with({ wheel = "string?" }),
+  create = function(parent, ctx)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetScript("OnMouseWheel", function(self, delta)
+      dispatch(ctx, self.props.wheel, nil, { delta = delta })
+    end)
+    return f
+  end,
+  update = function(f, p)
+    f.props = p
+    f:EnableMouseWheel(p.wheel ~= nil)
+  end,
+  arrange = Layout.ARRANGE.column,
 })
 
 Layout.Register("listrow", {

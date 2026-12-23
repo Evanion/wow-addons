@@ -1,10 +1,11 @@
 -- The loot window's pieces, shared by the council and the rolls (boards "Council" and "Rolls"). Composites: each builds
 -- itself out of the plain widgets, so the two modes draw the same piece the same way.
 --
---   itemlist   { title, groups = { { boss, items = { { key, id, sub, picked? } } } }, more?, action?, room?, total? }
+--   itemlist   { title, groups = { { boss, items = { { key, id, sub, picked? } } } }, action?, room?, view?, wheel? }
 --              the items to hand out, by boss, then where an Alt-clicked item goes. action: what a click sends
---              (default "pickItem"), with the item's key. room: the height it has; the items past it are left out
---              and counted ("3 more", of total, the number of items the groups stand for)
+--              (default "pickItem"), with the item's key. room: the height it has; the items past it are counted
+--              ("3 more below: scroll"). view: where it is scrolled to, kept by the screen (LootParts.InView);
+--              wheel: the action the mouse wheel sends
 --   addslot    { text? }                                   the end of the item list: where an Alt-clicked item goes
 --   countdown  { label, left, share }                      the time left and its bar (share 0 to 1)
 --   handout    { rows?, main, lesser }                     the loot master's controls under the items, in one panel:
@@ -45,42 +46,81 @@ Layout.Compose("addslot", {
   end,
 })
 
+local LIST_FIXED = 16 + (4 + 30) + (4 + 16) -- the title, the add slot and the "more" line: always there
+
+-- how many of the list's items fit from the one at first on: a boss's heading only with an item under it
+local function fitFrom(list, first, room)
+  local left, n, boss = room - LIST_FIXED, 0, nil
+  for i = first, #list do
+    local need = 4 + 40 + (list[i].group ~= boss and 4 + 16 or 0)
+    if need > left then
+      break
+    end
+    left, boss, n = left - need, list[i].group, n + 1
+  end
+  return n
+end
+
+-- InView(groups, room, view) -> the groups' items that show, how many are above them, how many below
+-- view = { offset, picked }: the items scrolled past, kept inside the list here, and the item last scrolled to. An
+-- item newly picked, say Alt-clicked in the bags, is scrolled into view; after that the wheel is free to leave it.
+function LootParts.InView(groups, room, view)
+  local list, picked = {}, nil
+  for _, g in ipairs(groups) do
+    for _, it in ipairs(g.items) do
+      list[#list + 1] = { group = g, item = it }
+      picked = it.picked and #list or picked
+    end
+  end
+  local offset = math.max(0, view.offset or 0)
+  local key = picked and list[picked].item.key
+  if key and key ~= view.picked then
+    offset = math.min(offset, picked - 1)
+    while offset < picked - 1 and offset + fitFrom(list, offset + 1, room) < picked do
+      offset = offset + 1
+    end
+  end
+  offset = math.min(offset, math.max(0, #list - 1))
+  while offset > 0 and offset - 1 + fitFrom(list, offset, room) >= #list do
+    offset = offset - 1 -- no empty room under the last item
+  end
+  view.offset, view.picked = offset, key
+  local n, shown = fitFrom(list, offset + 1, room), {}
+  for i = offset + 1, offset + n do
+    local last = shown[#shown]
+    if not last or last.group ~= list[i].group then
+      last = { group = list[i].group, boss = list[i].group.boss, items = {} }
+      shown[#shown + 1] = last
+    end
+    last.items[#last.items + 1] = list[i].item
+  end
+  return shown, offset, #list - offset - n
+end
+
+local function moreText(above, below)
+  if above > 0 and below > 0 then
+    return ("%d more above, %d below: scroll"):format(above, below)
+  end
+  return above > 0 and ("%d more above: scroll"):format(above)
+    or below > 0 and ("%d more below: scroll"):format(below)
+    or nil
+end
+
 Layout.Compose("itemlist", {
   props = {
     title = "string",
     groups = "table",
-    more = "string?",
     action = "string?",
     room = "number?",
-    total = "number?",
+    view = "table?",
+    wheel = "string?",
   },
   build = function(p, id)
     local kids = { text(id .. ".t", p.title, { h = 16 }, { color = "text" }) }
-    -- what fits: the title, the add slot and a "more" line always; a boss's heading only with an item under it
-    local left = p.room and p.room - 16 - (4 + 30) - (4 + 16) or math.huge
-    local shown, total = 0, p.total
-    if not total then
-      total = 0
-      for _, g in ipairs(p.groups) do
-        total = total + #g.items
-      end
-    end
-    for gi, g in ipairs(p.groups) do
-      local items = {}
-      for _, it in ipairs(g.items) do
-        local need = 4 + 40 + (#items == 0 and 4 + 16 or 0)
-        if need > left then
-          break
-        end
-        left = left - need
-        items[#items + 1] = it
-      end
-      if #items == 0 then
-        break
-      end
-      shown = shown + #items
+    local groups, above, below = LootParts.InView(p.groups, p.room or math.huge, p.view or {})
+    for gi, g in ipairs(groups) do
       kids[#kids + 1] = text(id .. ".b" .. gi, g.boss, { h = 16 }, { color = "dim", size = 11 })
-      for _, it in ipairs(items) do
+      for _, it in ipairs(g.items) do
         kids[#kids + 1] = {
           id = id .. ".i." .. it.key,
           type = "lootitem",
@@ -97,15 +137,12 @@ Layout.Compose("itemlist", {
         }
       end
     end
-    local more = p.more
-    if p.room and total > shown then
-      more = ("%d more"):format(total - shown)
-    end
+    local more = moreText(above, below)
     if more then
       kids[#kids + 1] = text(id .. ".more", more, { h = 16 }, { color = "dim", size = 11 })
     end
     kids[#kids + 1] = { id = id .. ".add", type = "addslot" }
-    return { id = id, type = "column", props = { gap = 4 }, meta = { grow = 1 }, children = kids }
+    return { id = id, type = "wheelcolumn", props = { gap = 4, wheel = p.wheel }, meta = { grow = 1 }, children = kids }
   end,
 })
 

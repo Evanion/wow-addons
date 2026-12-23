@@ -2204,7 +2204,7 @@ COUNCIL_BODY = (
     + offered("Moonwoven Leggings", "epic", 50, "", done="Brannoc · traded")
     + boss_head("Tracker Stillwind")
     + offered("Featherstorm Longbow", "epic", 30, "", done="Velise · to trade, 1:58 left")
-    + f'<div style="height: 16px; font-size: 11px; color: {DIM}">6 more</div>'
+    + f'<div style="height: 16px; font-size: 11px; color: {DIM}">6 more below: scroll</div>'
     + addslot()
     + '<div style="flex: 1"></div>'
     + handout(
@@ -2472,7 +2472,7 @@ def rolls_body(state):
         + roll_item("Moonwoven Leggings", "epic", "Taken back from Velise · 4 rolled")
         + boss_head("Tracker Stillwind")
         + roll_item("Stormrider's Cord", "rare", "On the boss · not rolled yet")
-        + f'<div style="height: 16px; font-size: 11px; color: {DIM}">3 more</div>'
+        + f'<div style="height: 16px; font-size: 11px; color: {DIM}">3 more below: scroll</div>'
         + addslot()
         + '<div style="flex: 1"></div>'
         + handout(

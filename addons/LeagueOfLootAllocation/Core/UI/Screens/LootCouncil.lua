@@ -1,7 +1,7 @@
 -- The Council tab (board "Council"): the items to hand out on the left with the loot master's panel under them; on
 -- the right, the picked item's wanters, their priority, upgrade, the damage it adds and the officers' votes, then
 -- the award bar.
---   c.left = { title, groups, more? }  c.sel = { id, info }  c.rows = wanters  c.confirm = { id, text }
+--   c.left = { title, groups, view?, wheel? }  c.sel = { id, info }  c.rows = wanters  c.confirm = { id, text }
 local _, ns = ...
 
 local LootUI, Kit = ns.LootUI, ns.Kit
