@@ -402,8 +402,8 @@ function Loot.Report(id)
   }
 end
 
--- Usable(id) -> false when the player cannot wear the item (then it is not shown to them), else true; items that
--- are not worn are shown to everyone
+-- Usable(id) -> false when something keeps the player from using the item (armour or weapon type, class, level,
+-- faction, a weapon skill not trained): then it is not shown to them. Everything else is, gear LOLA cannot score too
 function Loot.Usable(id)
   if not C_Item.GetItemInfoInstant then
     return true
@@ -412,14 +412,16 @@ function Loot.Usable(id)
   if not ns.Gear.SLOTS[equip or ""] then -- a bag, quiver or tabard has an equip location too, but is not gear
     return true -- a pattern, a bag, a token: everyone may want it, LOLA has no score for it
   end
-  if not LOLA_Data then -- nothing is scored, but the game knows what a class can wear
-    local ok, can = pcall(function()
-      return ns.Usable.Check(ns.Usable.FromGame(equip, classID, subclassID), ns.State.Character())
-    end)
-    return not ok or can
-  end
-  local ok, result = pcall(ns.State.Evaluate, id)
-  return not ok or result ~= false
+  local ok, can = pcall(function()
+    local item, me = ns.State.Item(id), ns.State.Character()
+    if not item then -- LOLA Data does not have it: by what the game says
+      item = ns.Usable.FromGame(equip, classID, subclassID)
+      item.reqLevel = select(5, C_Item.GetItemInfo(id)) or 0
+    end
+    local use, learn = ns.Usable.Check(item, me)
+    return use and not learn and (not me.knowsRanged or me.knowsRanged(item.rangedType))
+  end)
+  return not ok or can
 end
 
 -- ------------------------------------------------------------------------------------------------- sessions
