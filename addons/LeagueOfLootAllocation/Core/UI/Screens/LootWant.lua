@@ -110,10 +110,11 @@ LootUI.ROLLFOR_W, LootUI.ROLLFOR_H = 360, 190
 
 local PER_ROW = 3
 
--- RollForHeight(buttons?) -> the popup's height: Gargul's buttons and Pass, three to a row
-function LootUI.RollForHeight(buttons)
+-- RollForHeight(buttons?, upgrade?) -> the popup's height: Gargul's buttons and Pass, three to a row; upgrade: with
+-- the line of the raider's own upgrade
+function LootUI.RollForHeight(buttons, upgrade)
   local rows = buttons and math.ceil((#buttons + 1) / PER_ROW) or 1
-  return LootUI.ROLLFOR_H + (rows > 1 and 10 + (rows - 1) * 32 or 0)
+  return LootUI.ROLLFOR_H + (rows > 1 and 10 + (rows - 1) * 32 or 0) + (upgrade and 26 or 0)
 end
 
 local function rollButtons(f)
@@ -153,7 +154,8 @@ local function rollHelp(f)
   return table.concat(out, " \194\183 ")
 end
 
--- f = { id, sub, left, share (0 to 1), note?, noteColor?, rolled?, off?, buttons? = { { label, lo, hi } } (Gargul's) }
+-- f = { id, sub, left, share (0 to 1), note?, noteColor?, upgrade? (its line), rolled?, off?,
+--       buttons? = { { label, lo, hi } } (Gargul's) }
 function LootUI.RollFor(f)
   local body = {
     {
@@ -169,6 +171,9 @@ function LootUI.RollFor(f)
     { id = "rf.meter", type = "meter", props = { value = f.share }, meta = { h = 4 } },
     text("rf.note", f.note or "", { h = 16 }, { color = f.noteColor or "dim" }),
   }
+  if f.upgrade then
+    body[#body + 1] = text("rf.up", f.upgrade, { h = 16 }, { color = "dim" })
+  end
   if f.rolled then
     body[#body + 1] = text("rf.done", f.rolled, { h = 24 }, { color = "text" })
   else

@@ -4,10 +4,12 @@
 -- each main spec item won tonight); then the higher roll. Pure.
 --
 -- roll  = { key, id, boss?, t, closes, reserved = { player, ... }, rolls = { [player] = { v, max, again? } }, award? }
+--         reports? = { [player] = report }   each raider's upgrade, sent by their LOLA (Core/Loot/Session.lua)
 -- award = { p, how = "sr" | "ms" | "os" | "free", v?, plus? (the +1 it added) }
 --   Rolls.Pattern(format) -> a Lua pattern for the game's RANDOM_ROLL_RESULT ("%s rolls %d (%d-%d)")
 --   Rolls.Parse(text, pattern) -> player, roll, min, max
 --   Rolls.Add(roll, player, v, min, max) -> "ms" | "os" | nil (not a loot roll, or a second roll: kept as again)
+--   Rolls.Report(roll, player, report)   keeps a raider's upgrade report, if it is well formed
 --   Rolls.Order(roll, plus) -> rows: { player, kind, v, plus, sr, out = why it does not count? }, the winner first
 --   Rolls.How(award) -> "soft reserve, MS 64" / "MS 97" / "OS 88"
 --   Rolls.Csv(awards, name) -> the loot report; awards = { { t, p, id, how, gp?, v? } }, name(id) -> the item's name
@@ -56,6 +58,22 @@ function Rolls.Add(roll, player, v, lo, hi, t)
   end
   roll.rolls[player] = { v = v, max = hi, t = t }
   return hi == Rolls.MS and "ms" or "os"
+end
+
+local NUMBERS = { "d", "dp", "r", "tr", "k", "of", "lv" }
+
+-- Report(roll, player, report): what a raider's LOLA says the item is worth to them, beside their roll. It comes from
+-- another client: only the fields LOLA knows, and only numbers where it counts with them
+function Rolls.Report(roll, player, report)
+  if type(report) ~= "table" or type(report.d) ~= "number" then
+    return
+  end
+  local kept = { kg = report.kg == true or nil }
+  for _, k in ipairs(NUMBERS) do
+    kept[k] = type(report[k]) == "number" and report[k] or nil
+  end
+  roll.reports = roll.reports or {}
+  roll.reports[player] = kept
 end
 
 -- Pass(roll, player): a raider pressed Pass (their LOLA tells the loot master); a roll of theirs stays

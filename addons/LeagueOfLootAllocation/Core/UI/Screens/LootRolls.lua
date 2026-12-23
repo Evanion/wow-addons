@@ -1,14 +1,27 @@
 -- The Rolls tab (board "Rolls"): the items to hand out on the left with the roll's panel under them; on the right,
 -- the picked item's rolls in order, a tie's bar or the award bar.
 --   r = { left, time, de, closes?, closesShare?, again, startOff, startTip, closeOff, sel? = { id, info },
---         rows = { { player, color, sr, roll, plus, note, dim, picked } }, tie?, confirm? = { id, text }, empty?,
+--         rows = { { player, color, sr, roll, plus, spec, upgrade, upgradeColor, damage?, replaces?, report?,
+--         checked, checkedColor, note, dim, picked } }, tie?, confirm? = { id, text }, empty?,
 --         give = { options }, openOff, openTip, deOff, deTip }
 --   and: plusOn (+1s are used), confirm.lead ("Give another": the picked item was given to someone already)
 local _, ns = ...
 
 local LootUI, Kit = ns.LootUI, ns.Kit
 
-local COLS = { { "Player", 130 }, { "Reserve", 70 }, { "Roll", 90 }, { "+1", 40, "RIGHT" }, { "", 0 } }
+-- the roll, then the upgrade as the council sees it, then why a roll does not count
+local COLS = {
+  { "Player", 100 },
+  { "Reserve", 46 },
+  { "Roll", 48 },
+  { "+1", 20, "RIGHT" },
+  { "Raid spec", 124 },
+  { "Upgrade", 50, "RIGHT" },
+  { "Damage", 50, "RIGHT" },
+  { "Replaces", 0 },
+  { "Checked", 60 },
+  { "", 80 },
+}
 
 function LootUI.RollsBody(r)
   -- the panel's rows in the council's order: who disenchants, then the settings, then the time left
@@ -64,6 +77,11 @@ function LootUI.RollsBody(r)
           { text = row.sr and "SR" or "\226\128\148", color = row.sr and "text" or "dim" },
           { text = row.roll, color = row.dim and "dim" or "text" },
           { text = tostring(row.plus), color = row.plus > 0 and "text" or "dim" },
+          { text = row.spec, color = row.dim and "dim" or "text" },
+          { text = row.upgrade, color = row.dim and "dim" or row.upgradeColor },
+          { text = row.damage or "\226\128\148", color = row.damage and not row.dim and "text" or "dim" },
+          row.replaces and { item = row.replaces } or (row.report and "nothing" or "\226\128\148"),
+          { text = row.checked, color = row.dim and "dim" or row.checkedColor },
           { text = row.note or "", color = "dim" },
         },
       }
