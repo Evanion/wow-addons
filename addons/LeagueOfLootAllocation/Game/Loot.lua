@@ -402,11 +402,41 @@ function Loot.Report(id)
   }
 end
 
--- Usable(id) -> false when something keeps the player from using the item (armour or weapon type, class, level,
--- faction, a weapon skill not trained): then it is not shown to them. Everything else is, gear LOLA cannot score too
+-- the tooltip's limits (the game's own texts, so in every language); one the player does not meet is red
+local LIMITS = { "ITEM_CLASSES_ALLOWED", "ITEM_RACES_ALLOWED", "ITEM_REQ_REPUTATION" }
+
+local function red(c)
+  return type(c) == "table" and (c.r or 0) > 0.9 and (c.g or 1) < 0.3 and (c.b or 1) < 0.3
+end
+
+-- ruledOut(id) -> whether the game's tooltip says another class, race or reputation is needed: a tier token has its
+-- classes only there
+local function ruledOut(id)
+  local get = C_TooltipInfo and C_TooltipInfo.GetItemByID
+  local data = get and get(id)
+  for _, line in ipairs(data and data.lines or {}) do
+    if type(line.leftText) == "string" and red(line.leftColor) then
+      for _, name in ipairs(LIMITS) do
+        local text = _G[name] and _G[name]:gsub("%%%d?%$?s", "\0"):gsub("%p", "%%%0"):gsub("%z", ".+")
+        if text and line.leftText:find("^" .. text .. "$") then
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
+-- Usable(id) -> false when something keeps the player from using the item (armour or weapon type, class, race, level,
+-- faction, reputation, a weapon skill not trained): then it is not shown to them. Everything else is, gear LOLA cannot
+-- score too
 function Loot.Usable(id)
   if not C_Item.GetItemInfoInstant then
     return true
+  end
+  local read, out = pcall(ruledOut, id)
+  if read and out then
+    return false
   end
   local _, _, _, equip, _, classID, subclassID = C_Item.GetItemInfoInstant(id)
   if not ns.Gear.SLOTS[equip or ""] then -- a bag, quiver or tabard has an equip location too, but is not gear
