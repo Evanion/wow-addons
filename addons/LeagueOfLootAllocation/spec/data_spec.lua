@@ -105,6 +105,11 @@ describe("LeagueOfLootAllocation_Data", function()
     assert.equals(2, hoj.fx[1].icd)
   end)
 
+  it("lists the set bonuses WoWSims leaves out, as not scored", function()
+    assert.same({ x = true }, D.setBonuses[2133][5]) -- Rotmender's Raiment: healing over time off a heal
+    assert.same({ [3] = 10 }, D.setBonuses[2133][3].st)
+  end)
+
   it("scores every tier 1 set's bonuses", function()
     for set = 2098, 2115 do
       local rows = D.setBonuses[set]
