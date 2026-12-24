@@ -499,6 +499,9 @@ def item_sets(texts):
                 if mm:
                     cur = int(mm.group(1))
                     rows.setdefault(cur, [])
+                todo = re.match(r"\s*// TODO: (\d+)pc\b", line)
+                if todo:  # a bonus WoWSims leaves out: it is there, not scored
+                    rows.setdefault(int(todo.group(1)), [])
                 if cur is None or line.strip().startswith("//"):
                     continue
                 code = line.split("//")[0]
