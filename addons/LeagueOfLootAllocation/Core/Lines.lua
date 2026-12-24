@@ -61,7 +61,7 @@ end
 
 -- Build(item, rows, opts) -> lines
 -- opts = { linkOf = function(item) -> link, setName = function(setId) -> name?, setSize = function(setId) -> n?,
---          needs = function(row) -> Upgrade.Needs' answer?,
+--          needs = function(row) -> Upgrade.Needs' answer?, lost = function(row) -> Gear.Lost's answer?,
 --          bis = { spec, slotName, rank }?, source = text?, single = context? (one scale: show its score) }
 function Lines.Build(item, rows, opts)
   local out = {}
@@ -91,6 +91,16 @@ function Lines.Build(item, rows, opts)
     local what = #links > 0 and table.concat(links, " + ") or "empty slot"
     local text, hex = change(row)
     add(out, label .. ": " .. what, text, Lines.COLOR.soft, hex)
+    -- the set bonuses it breaks (board "SetLost"): in the change above, or left out of it
+    for _, lost in ipairs(opts.lost and not row.misfit and not row.needsMain and opts.lost(row) or {}) do
+      local name = opts.setName and opts.setName(lost.setId)
+      if name and lost.unscored then
+        local scored = math.abs(lost.value) > 0.05 and "partly scored" or "not scored"
+        add(out, ("Loses %d-piece %s"):format(lost.pieces, name), scored, Lines.COLOR.heading)
+      elseif name then
+        add(out, ("of which %d-piece %s"):format(lost.pieces, name), number(-lost.value), Lines.COLOR.dim)
+      end
+    end
     if row.setWith and row.setWith >= 2 and opts.setName then
       local name = opts.setName(item.setId)
       local size = opts.setSize and opts.setSize(item.setId)

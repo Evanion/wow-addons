@@ -98,6 +98,78 @@ describe("Upgrade", function()
     }, text)
   end)
 
+  describe("the set bonuses a swap breaks", function()
+    -- set 9: healing with 2 pieces, something else with 3, both with 4
+    local rows = { [9] = { [2] = { st = {} }, [3] = { x = true }, [4] = { st = {}, x = true } } }
+    local bonuses = { [9] = { [2] = { stats = { healing = 5 } }, [4] = { stats = { healing = 7 } } } }
+    local function piece(id, equipLoc)
+      return item(id, equipLoc, { healing = 1 }, { setId = 9 })
+    end
+    local LOCS = { [3] = "INVTYPE_SHOULDER", [5] = "INVTYPE_CHEST", [7] = "INVTYPE_LEGS", [10] = "INVTYPE_HAND" }
+    local function wearing(...)
+      local gear = {}
+      for _, slot in ipairs({ ... }) do
+        gear[slot] = piece(slot, LOCS[slot])
+      end
+      return { name = "", spec = 4, scale = healer, worn = true, gear = gear, bonuses = bonuses }
+    end
+    local function lines(it, context)
+      local out = {}
+      for _, line in
+        ipairs(ns.Lines.Build(it, ns.Upgrade.Evaluate(it, { context }), {
+          linkOf = function()
+            return "[x]"
+          end,
+          setName = function()
+            return "Raiment"
+          end,
+          lost = function(row)
+            return ns.Gear.Lost(context, it, row, rows)
+          end,
+        }))
+      do
+        out[#out + 1] = plain(line.left) .. (line.right and (" | " .. plain(line.right)) or "")
+      end
+      return { unpack(out, 3) } -- without the head and the score
+    end
+    local gloves = item(50, "INVTYPE_HAND", { healing = 20 })
+
+    it("says a bonus is not scored, and names no bonus that stays", function()
+      local up = plain(ns.Lines.UP_MARK)
+      assert.same(
+        { "Wearing: [x] | " .. up .. " +19.0 (1900%)", "Loses 3-piece Raiment | not scored" },
+        lines(gloves, wearing(3, 7, 10))
+      )
+    end)
+
+    it("says how much of the change is the bonus, or that part of it is not scored", function()
+      local up = plain(ns.Lines.UP_MARK)
+      assert.same(
+        { "Wearing: [x] | " .. up .. " +14.0 (1400%)", "of which 2-piece Raiment | -5.0" },
+        lines(gloves, wearing(3, 10))
+      )
+      assert.same(
+        { "Wearing: [x] | " .. up .. " +12.0 (1200%)", "Loses 4-piece Raiment | partly scored" },
+        lines(gloves, wearing(3, 5, 7, 10))
+      )
+    end)
+
+    it("says nothing when no bonus goes", function()
+      assert.equal(1, #lines(item(51, "INVTYPE_HEAD", { healing = 20 }), wearing(3, 7, 10))) -- an empty slot
+      local other = lines(piece(52, "INVTYPE_HAND"), wearing(3, 7, 10)) -- the same set
+      assert.same({ "Wearing: [x] | =", "Raiment, 3 with it" }, other)
+    end)
+
+    it("scores a bonus's effect for the builds it was measured for only", function()
+      local measured = { [9] = { [2] = { x = true, dps = { ["10"] = 3 } } } }
+      local context = wearing(3, 10)
+      local row = ns.Upgrade.Evaluate(gloves, { context })[1]
+      assert.is_true(ns.Gear.Lost(context, gloves, row, measured)[1].unscored)
+      context.scale = { weights = { healing = 1 }, specId = 10 }
+      assert.is_nil(ns.Gear.Lost(context, gloves, row, measured)[1].unscored)
+    end)
+  end)
+
   describe("what an item needs", function()
     local bonuses = { [9] = { [2] = { stats = { healing = 4 } }, [3] = { stats = { healing = 30 } } } }
     local context = {

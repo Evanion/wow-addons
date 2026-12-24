@@ -102,6 +102,9 @@ Guide.SECTIONS = {
       "An item that is only worth it with something else says what it needs, in its tooltip and on the Compare tab: "
         .. "more pieces of its set, or the Weaponmaster talent. The number beside it is what the item adds once you "
         .. "have that, with what the other pieces replace counted.",
+      'When a swap breaks a set bonus, the tooltip names it. "of which" is the part of the change that comes from '
+        .. 'the bonus. "Loses ... not scored" is a bonus LOLA has no number for, so the change leaves it out: '
+        .. "weigh that one yourself.",
       "For healers and tanks, a bonus that changes a spell, such as Grovekeeper's Swiftmend, counts as an estimate "
         .. "in the spec's main stat: about 15 healing per 1%. Survival and utility bonuses count nothing.",
       "A proc that gives stats counts as how often it is up, times those stats; an on-use effect as its "

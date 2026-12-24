@@ -51,6 +51,9 @@ local function onItem(tooltip, data)
     needs = function(row)
       return ns.State.Needs(item, row)
     end,
+    lost = function(row)
+      return ns.Gear.Lost(row.context, item, row, LOLA_Data and LOLA_Data.setBonuses)
+    end,
     source = LOLA_Data and ns.Sources.First(item, LOLA_Data, ns.State.Character().faction),
   })
   for _, line in ipairs(lines) do
