@@ -250,6 +250,8 @@ def item(i, npcs):
     st = stats_of(i.get("scalingOptions"))
     if st:
         out["st"] = st
+    if i.get("randomSuffixOptions") and base.get("randPropPoints"):
+        out["rp"] = base["randPropPoints"]  # what its random suffix has to give (Suffixes.lua)
     mob = {}  # stats against a creature type: { type: { stat: value } }
     for row in base.get("mobTypeStats", []):
         for t in row.get("mobTypes", []):
@@ -761,6 +763,9 @@ def main():
         "date": datetime.date.today().isoformat(),
     }
     write("Items", "items", items, "Item id -> slot, quality, level, stats, set, sources, effects.")
+    suffixes = {s["id"]: {n: v for n, v in enumerate(s["stats"]) if v} for s in db.get("randomSuffixes", [])}
+    write("Suffixes", "suffixes", {k: v for k, v in suffixes.items() if v},
+          "Random suffix (the bonus id in an item's link) -> Stat -> share of the item's points (rp), in 1/10000.")
     write("Enchants", "enchants", enchants, "Enchant effect id -> slot type, stats.")
     write("Npcs", "npcs", npcs, "NPC id -> English name, zone id.")
     write("Zones", "zones", zones, "Zone id -> English name, instance type.")

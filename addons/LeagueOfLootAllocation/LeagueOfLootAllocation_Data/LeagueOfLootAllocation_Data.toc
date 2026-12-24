@@ -13,6 +13,7 @@
 Data.lua
 Generated\Meta.lua
 Generated\Items.lua
+Generated\Suffixes.lua
 Generated\Enchants.lua
 Generated\Npcs.lua
 Generated\Zones.lua
