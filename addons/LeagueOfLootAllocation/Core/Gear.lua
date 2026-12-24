@@ -310,6 +310,53 @@ function Gear.Compare(scale, gear, item, bonuses, canDualWield, mains)
   return best
 end
 
+-- Lost(context, item, row, rows) -> the set bonuses that go when the item goes in as Compare says (row.replaced,
+-- row.with): { { setId, pieces, value, unscored? } }, by set and pieces. value: what the bonus adds to the gear worn
+-- (caps counted), which the row's change already has in it; unscored: it also does what LOLA puts no number on.
+-- rows = LOLA_Data.setBonuses
+function Gear.Lost(context, item, row, rows)
+  local scale, gear, bonuses = context.scale, context.gear, context.bonuses
+  local after = {}
+  for slot, worn in pairs(gear) do
+    after[slot] = row.replaced[slot] == nil and worn or nil
+  end
+  after[row.slot] = item
+  if row.with then
+    after[16] = row.with
+  end
+  local left, out = Gear.SetPieces(after), {}
+  for setId, had in pairs(Gear.SetPieces(gear)) do
+    for pieces, data in pairs(rows and rows[setId] or {}) do
+      if had >= pieces and (left[setId] or 0) < pieces then
+        local scored, value = bonuses and bonuses[setId] and bonuses[setId][pieces], 0
+        if scored then
+          local others, rest = {}, {}
+          for id, of in pairs(bonuses) do
+            others[id] = of
+          end
+          for n, bonus in pairs(bonuses[setId]) do
+            rest[n] = n ~= pieces and bonus or nil
+          end
+          others[setId] = rest
+          value = Gear.Score(scale, gear, bonuses) - Gear.Score(scale, gear, others)
+        end
+        local damage = data.dps and (data.dps[scale.build or false] or data.dps[tostring(scale.specId)])
+        local lost = { setId = setId, pieces = pieces, value = value, unscored = data.x and not damage or nil }
+        if lost.unscored or math.abs(value) > 0.05 then
+          out[#out + 1] = lost
+        end
+      end
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.setId ~= b.setId then
+      return a.setId < b.setId
+    end
+    return a.pieces < b.pieces
+  end)
+  return out
+end
+
 -- Bonuses(data) -> { [setId] = { [pieces] = { stats, damage? } } } from LOLA_Data.setBonuses, read once. stats: the
 -- stat part of WoWSims' set bonus spells in LOLA's stat names (against a creature type, as often as the phase's bosses
 -- are it). damage: what the rest of the bonus adds, by build (BonusScore); without it, the rest counts nothing.

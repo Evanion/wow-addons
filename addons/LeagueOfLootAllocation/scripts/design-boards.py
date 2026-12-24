@@ -1277,7 +1277,8 @@ BOARDS["SetLost.dc.html"] = (
     + f'<div style="width: 360px; flex: none; display: flex; flex-direction: column; gap: 8px; color: {TEXT}; '
     'font-size: 12px; line-height: 16px">'
     f'<div><span style="color: {HEADING}">Loses … not scored</span>: LOLA can\'t put a number on the bonus, so the '
-    "change above leaves it out. Weigh it yourself; the green arrow stays.</div>"
+    "change above leaves it out. Weigh it yourself; the green arrow stays. <i>Partly scored</i>: its stats count, the "
+    "rest does not.</div>"
     f'<div><span style="color: {DIM}">of which …</span>: the change above already has the bonus in it.</div>'
     "<div>A line for each bonus lost, under the swap that loses it. Only bonuses that go: from 5 pieces to 4, not "
     "those of 2, 3 and 4. No line when the item is of the same set.</div>"
