@@ -265,6 +265,29 @@ describe("the game layer", function()
     assert.is_false(ns.State.Evaluate(4, link))
   end)
 
+  it("counts the random suffix a Forever link names with a bonus id", function()
+    -- Aboriginal Vest of Intellect: 34 armor, +6 intellect; its suffix field is empty
+    _G.LOLA_Data.items[14121] = { a = 1, l = 20, q = 2, r = 15, rp = 6, t = 5, st = { [27] = 34 } }
+    _G.LOLA_Data.suffixes = { [12729] = { [3] = 10000 }, [12757] = { [7] = 14300 } }
+    local function vest(bonus)
+      local link = ("|Hitem:14121::::::::19:1487::1:%s1:28:5254:::::|h[Vest]|h"):format(bonus)
+      return ns.State.Item(14121, link)
+    end
+    assert.same({ armor = 34, intellect = 6 }, vest("1:12729:").stats)
+    assert.same({ armor = 34, fireDamage = 9 }, vest("1:12757:").stats)
+    assert.same({ armor = 34 }, vest(":").stats) -- no bonus id
+    assert.same({ armor = 34 }, ns.State.Item(14121).stats) -- no link: what every copy has
+    -- and the robe with +2 intellect is no upgrade over it for a Shadow priest
+    local scale = ns.Scales.Default(10)
+    local robe = { id = 1, equipLoc = "INVTYPE_ROBE", stats = { armor = 25, stamina = 1, intellect = 2 } }
+    local change = ns.Gear.Compare(scale, { [5] = vest("1:12729:") }, robe)
+    assert.near(-1.22, change.delta, 0.01)
+    -- the same vest with another suffix is another item
+    local worn = { scale = scale, gear = { [5] = vest("1:12729:") } }
+    assert.equal(0, #ns.Upgrade.Evaluate(vest("1:12729:"), { worn }))
+    assert.equal(1, #ns.Upgrade.Evaluate(vest("1:12757:"), { worn }))
+  end)
+
   it("says false for an item that is not gear, without asking for its stats", function()
     _G.C_Item.GetItemInfoInstant = function(id)
       return id, "Consumable", "Other", "INVTYPE_NON_EQUIP_IGNORE"

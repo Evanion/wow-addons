@@ -77,3 +77,36 @@ function Items.FromData(id, row)
   end
   return item
 end
+
+-- BonusIDs(link) -> the bonus ids in an item link. Forever's links name a random suffix with one ("of Intellect" is
+-- 12729 on every item) and leave the old suffix field empty:
+-- item:id:enchant:gem1-4:suffix:unique:level:spec:modifiers:context:number of bonus ids:bonus id...
+function Items.BonusIDs(link)
+  local out, n, count = {}, 0, 0
+  for field in ((link and link:match("item:([%-%d:]+)") or "") .. ":"):gmatch("(%-?%d*):") do
+    n = n + 1
+    if n == 13 then
+      count = tonumber(field) or 0
+    elseif n > 13 and n <= 13 + count then
+      out[#out + 1] = tonumber(field)
+    end
+  end
+  return out
+end
+
+-- AddSuffix(item, row, link, suffixes) -> adds the stats of the link's random suffix to an item from LOLA Data, whose
+-- row has only what every copy has; item.suffix = its id. suffixes = LOLA_Data.suffixes
+function Items.AddSuffix(item, row, link, suffixes)
+  for _, id in ipairs(row.rp and suffixes and Items.BonusIDs(link) or {}) do
+    if suffixes[id] then
+      item.suffix = id
+      local points = {}
+      for stat, share in pairs(suffixes[id]) do
+        points[stat] = math.floor(share * row.rp / 10000 + 0.5)
+      end
+      for name, value in pairs(ns.Stats.FromData(points)) do
+        item.stats[name] = (item.stats[name] or 0) + value
+      end
+    end
+  end
+end
