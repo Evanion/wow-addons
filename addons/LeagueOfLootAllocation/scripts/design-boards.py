@@ -1236,6 +1236,54 @@ NEEDS_COMPARE = (
     )
 )
 
+# --- A swap that breaks a set bonus -----------------------------------------------------------------------------------
+# One line for each bonus lost, under the swap that loses it. Not scored: the number above leaves it out, so the line
+# has the heading colour. Scored: the number above has it in, so the line is quiet and says how much of it that is.
+LOST_UNSCORED = game_tip(
+    "Blight Gloves",
+    "uncommon",
+    ada_head("Shadow")
+    + tip_line("Score", "5.9", SOFT, WHITE)
+    + tip_line(
+        f'<span>Wearing: <span style="color: {Q["rare"]}">[Rotmender\'s Gloves]</span></span>',
+        UP_ARROW + "+4.6 (359%)",
+        SOFT,
+        UP,
+    )
+    + tip_line("Loses 5-piece Rotmender's Raiment", "not scored", HEADING)
+    + tip_line("Ruins of Lordaeron · quest", "", DIM),
+    w=320,
+)
+
+LOST_SCORED = game_tip(
+    "Stormshroud Gloves",
+    "rare",
+    ada_head("Rogue")
+    + tip_line("Score", "58.8", SOFT, WHITE)
+    + tip_line(tip_worn("Devilsaur Gauntlets", "rare"), "-61.2", SOFT, DOWN)
+    + tip_line("of which 2-piece Devilsaur Armor", "-47.0", DIM)
+    + tip_line("Stormshroud Armor, 1 of 4 with it", "", SOFT)
+    + tip_needs("Needs 3 pieces: 2 more", "then " + UP_ARROW + "+42.0"),
+    w=320,
+)
+
+BOARDS["SetLost.dc.html"] = (
+    "A swap that breaks a set bonus: the tooltip says which, and whether the number counts it",
+    2 * 320 + 360 + 4 * 16,
+    240,
+    '<div style="display: flex; gap: 16px; padding: 16px">'
+    + LOST_UNSCORED
+    + LOST_SCORED
+    + f'<div style="width: 360px; flex: none; display: flex; flex-direction: column; gap: 8px; color: {TEXT}; '
+    'font-size: 12px; line-height: 16px">'
+    f'<div><span style="color: {HEADING}">Loses … not scored</span>: LOLA can\'t put a number on the bonus, so the '
+    "change above leaves it out. Weigh it yourself; the green arrow stays.</div>"
+    f'<div><span style="color: {DIM}">of which …</span>: the change above already has the bonus in it.</div>'
+    "<div>A line for each bonus lost, under the swap that loses it. Only bonuses that go: from 5 pieces to 4, not "
+    "those of 2, 3 and 4. No line when the item is of the same set.</div>"
+    "</div></div>",
+)
+
 BOARDS["Needs.dc.html"] = (
     "What an item needs to be worth it: more of its set, or a talent; only when that changes the answer",
     2 * 300 + 340 + 5 * 16 + 700,
@@ -2948,7 +2996,7 @@ BOARDS.update(roll_cards.BOARDS)
 ROWS = [
     ["Main.dc.html", "Slot.dc.html", "Enchant.dc.html", "Loadouts.dc.html", "Rename.dc.html", "NoData.dc.html"],
     ["Caps.dc.html", "CharCaps.dc.html", "CapsTip.dc.html"],
-    ["Tooltip.dc.html", "Bags.dc.html", "Options.dc.html", "Needs.dc.html"],
+    ["Tooltip.dc.html", "Bags.dc.html", "Options.dc.html", "Needs.dc.html", "SetLost.dc.html"],
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
