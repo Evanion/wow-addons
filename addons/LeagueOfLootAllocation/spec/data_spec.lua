@@ -29,6 +29,11 @@ describe("LeagueOfLootAllocation_Data", function()
     assert.truthy(D.meta.ref:match("^%x+$"))
   end)
 
+  it("has the random suffixes, and the points an item has for one", function()
+    assert.same({ [3] = 10000 }, D.suffixes[12729]) -- of Intellect
+    assert.equal(6, D.items[14121].rp) -- Aboriginal Vest: +6 of Intellect
+  end)
+
   it("has the enchants of every slot that share an effect, and none players can't get", function()
     local agility = D.enchants[904] -- +5 agility: boots, bracer and necklace
     local types = { [agility.t] = true }
