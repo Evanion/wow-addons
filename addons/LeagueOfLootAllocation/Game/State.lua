@@ -51,6 +51,9 @@ function State.Item(id, link)
   end
   local row = LOLA_Data and LOLA_Data.items and LOLA_Data.items[id]
   local item = row and ns.Items.FromData(id, row)
+  if item then
+    ns.Items.AddSuffix(item, row, link, LOLA_Data.suffixes)
+  end
   if item and not (item.armorType or item.weaponType or item.rangedType) then -- a few rows do not say
     local _, _, _, equipLoc, _, classID, subclassID = C_Item.GetItemInfoInstant(id)
     local typed = ns.Usable.FromGame(equipLoc, classID, subclassID)

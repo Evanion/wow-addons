@@ -19,7 +19,9 @@ function Upgrade.Evaluate(item, contexts)
   for _, context in ipairs(contexts) do
     local holds = false
     for _, worn in pairs(context.gear) do
-      holds = holds or worn.id == item.id
+      -- the same item with another random suffix is another item
+      local other = item.suffix and worn.suffix and item.suffix ~= worn.suffix
+      holds = holds or worn.id == item.id and not other
     end
     local best = not holds
       and ns.Gear.Compare(context.scale, context.gear, item, context.bonuses, context.canDualWield, context.mains)
