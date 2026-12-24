@@ -3,6 +3,8 @@
 --   * START_LOOT_ROLL carries a third value, the roll's key in the loot history (the same number as in the chat
 --     link "|HlootHistory:<key>|h"), so it is the same on every client: it names the roll in the messages.
 --   * LOOT_HISTORY_UPDATE_DROP fires for every player's choice while the roll runs, bosses and trash alike.
+--     Not always (2026-12-24: a card stuck at "waiting" after the item was handed out), so the history is also read
+--     twice a second, and the chat's "won" line ends a roll too.
 --   * CANCEL_LOOT_ROLL fires when your own roll is in (or the roll ends); LOOT_ROLLS_COMPLETE(key) when it is over.
 local _, addon = ...
 local ns = addon.GroupLoot
@@ -196,6 +198,7 @@ function Rolls:Read(roll)
   end
   local info = C_LootHistory.GetSortedInfoForDrop(roll.encounter, roll.key)
   if type(info) ~= "table" then
+    roll.encounter = nil -- looked up again next time
     return nil
   end
   if roll.source == nil then
@@ -236,7 +239,7 @@ function Rolls:Read(roll)
   if roll.offered == nil and roll.me and #roll.players > 0 then
     roll.offered, roll.missing, roll.mismatched = Decide.Offered(roll.players, roll.me, ns.Comm:Protocols(), P.VERSION)
   end
-  if roll.completed and not roll.result then
+  if not roll.result and (roll.completed or info.winner or info.allPassed) then
     finish(roll, info)
   end
   return info
@@ -517,12 +520,35 @@ function Rolls:Held()
   return out
 end
 
+-- Poll(roll) -> whether the loot history says something new since it was last read
+function Rolls:Poll(roll)
+  local function state()
+    local out = { tostring(roll.result ~= nil) }
+    for i, name in ipairs(roll.players) do
+      out[i + 1] = roll.game[name] or "-"
+    end
+    return table.concat(out, " ")
+  end
+  local before = state()
+  self:Read(roll)
+  return state() ~= before
+end
+
 function Rolls:Tick()
   local now = GetTime()
   local changed = false
   self.beat = (self.beat or 0) + 1
   for i = #self.list, 1, -1 do
     local roll = self.list[i]
+    if self.beat % 5 == 0 and not roll.result then
+      changed = self:Poll(roll) or changed
+    end
+    if roll.said and not roll.result and roll.removeAt and now >= roll.removeAt then
+      -- the chat named a winner, the history still does not
+      roll.result = roll.said
+      roll.removeAt = now + RESULT_SECONDS
+      changed = true
+    end
     if (roll.removeAt and now >= roll.removeAt) or (now > roll.ends + 10 and not roll.materials) then
       self:Remove(roll)
       changed = true
@@ -565,6 +591,48 @@ function handlers.CANCEL_LOOT_ROLL(rollID)
   if not roll.key then
     roll.removeAt = GetTime() + 2 -- no loot history to tell us how it ends
   end
+  Rolls:Refresh()
+end
+
+-- the chat's lines that end a roll: format -> what it says. Each starts with a link that carries the roll's key.
+local ENDS = {
+  LOOT_ROLL_WON = function(_, winner)
+    return { winner = winner }
+  end,
+  LOOT_ROLL_YOU_WON = function(roll)
+    return roll.me and { winner = roll.me } or nil
+  end,
+  LOOT_ROLL_ALL_PASSED = function()
+    return { allPassed = true }
+  end,
+}
+
+-- a format of the game's as a pattern that takes every %s and %d
+local function patternOf(format)
+  local p = format:gsub("%%%d*%$?[sd]", "\1"):gsub("[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%0")
+  return "^" .. p:gsub("\1", "(.+)") .. "$"
+end
+
+function handlers.CHAT_MSG_LOOT(text)
+  if (issecretvalue and issecretvalue(text)) or type(text) ~= "string" then
+    return
+  end
+  local roll = Rolls.byKey[tonumber(text:match("HlootHistory:(%d+)")) or 0]
+  if not roll or roll.result then
+    return
+  end
+  for name, says in pairs(ENDS) do
+    local format = _G[name]
+    if type(format) == "string" and format:find("HlootHistory:", 1, true) then
+      local key, winner = text:match(patternOf(format))
+      if key then
+        roll.completed, roll.said = true, says(roll, winner)
+        roll.done, roll.pending, roll.auto = true, false, nil
+        roll.removeAt = GetTime() + 1 -- as LOOT_ROLLS_COMPLETE: the history may name the winner in a moment
+      end
+    end
+  end
+  Rolls:Read(roll)
   Rolls:Refresh()
 end
 

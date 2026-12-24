@@ -208,7 +208,7 @@ What the probe run settled (Upper Blackrock Spire, a raid of 10, 15 rolls, 2026-
 
 | Question | Answer |
 |---|---|
-| Does the loot history update while a roll runs? | Yes: `LOOT_HISTORY_UPDATE_DROP` fires for every player's choice, within the same instant as the chat line, for boss and trash drops alike. It lists every eligible player from the start |
+| Does the loot history update while a roll runs? | Yes: `LOOT_HISTORY_UPDATE_DROP` fires for every player's choice, within the same instant as the chat line, for boss and trash drops alike. It lists every eligible player from the start. Not to be counted on: in a dungeon (2026-12-24) a card never heard of a Need or of the roll's end. So LOLA also reads the history twice a second, and takes the chat's "won" line, which carries the roll's key, as the end |
 | Which identifier matches a roll to its loot history drop? | `START_LOOT_ROLL` carries it as a third value, and the chat link carries the same number |
 | Are addon messages delivered in a dungeon, in combat? | Yes, all 43 sent came back, to `RAID`. Not yet seen: during a boss fight, and between two clients |
 | How long is a roll? | 60 seconds for trash drops, 180 for boss drops; it ends early once everyone has chosen |

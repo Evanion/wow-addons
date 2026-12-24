@@ -145,6 +145,79 @@ describe("a group roll", function()
     assert.is_false(_G.LOLAFrame:IsShown())
   end)
 
+  describe("when the game does not say that a roll changed or ended", function()
+    -- as seen in a dungeon: Need was rolled, the item handed out, and the card still waited for two
+    local function quiet(extra)
+      local d = { rolls = { { "Me", GREED }, { "Anna", NEED, 5 }, { "Bertil", PASS } } }
+      for k, v in pairs(extra or {}) do
+        d[k] = v
+      end
+      wow.drops[KEY] = d
+    end
+    local WON = "|HlootHistory:%d|h[Loot]|h: Anna won: |Hitem:4|h[Krol Blade]|h"
+
+    before_each(function()
+      _G.LOOT_ROLL_WON = "|HlootHistory:%d|h[Loot]|h: %s won: %s"
+      _G.LOOT_ROLL_YOU_WON = "|HlootHistory:%d|h[Loot]|h: You won: %s"
+      _G.LOOT_ROLL_ALL_PASSED = "|HlootHistory:%d|h[Loot]|h: Everyone passed on: %s"
+      start()
+      click("greed")
+      wow.fire("CANCEL_LOOT_ROLL", 4)
+    end)
+    after_each(function()
+      _G.LOOT_ROLL_WON, _G.LOOT_ROLL_YOU_WON, _G.LOOT_ROLL_ALL_PASSED = nil, nil, nil
+    end)
+
+    it("reads the choices and the winner from the loot history by itself", function()
+      quiet()
+      wow.pass(0.6)
+      assert.equal(1, view().counts.need)
+      quiet({ winner = { "Anna", NEED, 5 } })
+      wow.pass(0.6)
+      assert.equal("Anna", view().result.winner)
+      assert.equal(5, view().result.roll)
+      wow.pass(7)
+      assert.is_false(_G.LOLAFrame:IsShown())
+    end)
+
+    it("takes the winner from the chat when the loot history stays behind", function()
+      wow.fire("CHAT_MSG_LOOT", WON:format(KEY + 1)) -- another roll's line
+      wow.pass(2)
+      assert.is_nil(view().result)
+      wow.fire("CHAT_MSG_LOOT", WON:format(KEY))
+      wow.pass(1.2)
+      assert.equal("Anna", view().result.winner)
+      wow.pass(7)
+      assert.is_false(_G.LOLAFrame:IsShown())
+    end)
+
+    it("knows your own win and a roll everyone passed on from the chat", function()
+      wow.fire("CHAT_MSG_LOOT", ("|HlootHistory:%d|h[Loot]|h: You won: [Krol Blade]"):format(KEY))
+      wow.pass(1.2)
+      assert.equal("Me", view().result.winner)
+      wow.pass(7)
+      start()
+      wow.fire("CHAT_MSG_LOOT", ("|HlootHistory:%d|h[Loot]|h: Everyone passed on: [Krol Blade]"):format(KEY))
+      wow.pass(1.2)
+      assert.is_nil(view().result.winner)
+    end)
+
+    it("reads no line the game keeps secret, and leaves other loot lines alone", function()
+      _G.issecretvalue = function(v)
+        return v == "secret"
+      end
+      finally(function()
+        _G.issecretvalue = nil
+      end)
+      wow.fire("CHAT_MSG_LOOT", "secret")
+      wow.fire("CHAT_MSG_LOOT", "Anna receives loot: [Krol Blade].")
+      wow.fire("CHAT_MSG_LOOT", ("|HlootHistory:%d|h[Loot]|h: Anna has selected Need for: [Krol Blade]"):format(KEY))
+      wow.pass(1.2)
+      assert.is_falsy(ns.Rolls.broken)
+      assert.is_nil(view().result)
+    end)
+  end)
+
   it("shows a roll you let time out as over", function()
     start()
     wow.fire("CANCEL_LOOT_ROLL", 4)
