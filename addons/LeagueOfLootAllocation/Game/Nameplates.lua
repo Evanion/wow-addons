@@ -36,7 +36,8 @@ local function draw(unit)
     texts[hb] = fs
   end
   fs:SetText(e.score)
-  fs:SetTextColor(ns.GearScore.Color(e.score))
+  local r, g, b = ns.GearScore.Color(e.score) -- the fourth is the colour's name, not an alpha
+  fs:SetTextColor(r, g, b)
   fs:Show()
 end
 
