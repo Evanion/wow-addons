@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3](https://github.com/Evanion/wow-addons/compare/lola-data-v0.1.2...lola-data-v0.1.3) (2026-12-25)
+
+
+### Fixes
+
+* **lola-data:** six set bonuses the simulator leaves out are listed, as not scored ([219affb](https://github.com/Evanion/wow-addons/commit/219affb5d87bec6ed20992190f345524e1c70073))
+* **lola-data:** the random suffixes, and how many points each item has for one ([4823d69](https://github.com/Evanion/wow-addons/commit/4823d69ce2ddb1a15879140693f4e2288b77526b))
+
 ## [0.1.2](https://github.com/Evanion/wow-addons/compare/lola-data-v0.1.1...lola-data-v0.1.2) (2026-12-21)
 
 
