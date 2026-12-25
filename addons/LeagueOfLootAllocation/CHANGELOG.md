@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.4](https://github.com/Evanion/wow-addons/compare/lola-v0.1.3...lola-v0.1.4) (2026-12-25)
+
+
+### New
+
+* **lola:** the tooltip says which set bonus a swap breaks, and whether it is scored ([077e1d5](https://github.com/Evanion/wow-addons/commit/077e1d5f909b341569237c47b7c66add0e8d64a5))
+
+
+### Fixes
+
+* **lola-data:** six set bonuses the simulator leaves out are listed, as not scored ([219affb](https://github.com/Evanion/wow-addons/commit/219affb5d87bec6ed20992190f345524e1c70073))
+* **lola-data:** the random suffixes, and how many points each item has for one ([4823d69](https://github.com/Evanion/wow-addons/commit/4823d69ce2ddb1a15879140693f4e2288b77526b))
+* **lola:** a roll card closes when the item is won, also when the game does not say so ([3754f42](https://github.com/Evanion/wow-addons/commit/3754f42548bd4cbac810e28370cdcb2721a3d227))
+* **lola:** GearScore on nameplates shows in its colour, without an error for each player ([fe00294](https://github.com/Evanion/wow-addons/commit/fe002945a9115c310f3be71aee61cdaddba499c2))
+* **lola:** items with a random suffix, such as "of Intellect", count its stats ([b996e61](https://github.com/Evanion/wow-addons/commit/b996e61f1b009990e0b670ee09f9035ee41f6aa7))
+
 ## [0.1.3](https://github.com/Evanion/wow-addons/compare/lola-v0.1.2...lola-v0.1.3) (2026-12-23)
 
 
