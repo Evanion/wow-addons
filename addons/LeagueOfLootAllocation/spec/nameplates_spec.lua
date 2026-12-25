@@ -13,7 +13,10 @@ describe("Nameplates", function()
         function fs.SetText(_, t)
           fs.text = t
         end
-        function fs.SetTextColor() end
+        function fs.SetTextColor(_, r, g, b, a)
+          assert(a == nil or type(a) == "number", "bad argument #4 to 'SetTextColor'") -- as the game does
+          fs.color = { r, g, b }
+        end
         function fs.Show()
           fs.shown = true
         end
@@ -75,6 +78,7 @@ describe("Nameplates", function()
     events(nil, "NAME_PLATE_UNIT_ADDED", "nameplate2")
     assert.equals(1, made)
     assert.equals(912, last.text)
+    assert.same({ 0.64, 0.21, 0.93 }, last.color)
     assert.is_true(last.shown)
   end)
 
