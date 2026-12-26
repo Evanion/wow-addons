@@ -2,7 +2,8 @@
 --
 --   titlebar  { tabs = { {key, label}, ... }, active?, house, houses = { {key, label}, ... }, compact?, ah?,
 --               back?, forward?, unread?, settings? }
---             actions: tab {key}, back, forward, house {key}, scan, settings, bell, close (ahtabs: ahtab {key}, gameAH)
+--             actions: tab {key}, back, forward, house {key}, scan, settings, bell, close
+--             (ahtabs: ahtab {key}, gameAH, ameAH)
 --   statusbar { text?, right? }
 --   ahtabs    { active? "buy" | "sell" | "auctions" }      action: ahtab {key}
 --   frametitle { title, note?, close? }                    action: close
@@ -328,7 +329,7 @@ Layout.Register("statusbar", {
 -- ------------------------------------------------------------------------------------------------ the AH's tabs
 
 Layout.Register("ahtabs", {
-  props = { active = "string?" },
+  props = { active = "string?", game = "boolean?" },
   create = function(parent, ctx)
     local f = CreateFrame("Frame", nil, parent)
     f.tabs = {}
@@ -346,20 +347,22 @@ Layout.Register("ahtabs", {
       end)
       f.tabs[i] = b
     end
-    -- at the right end, the way back to the game's own frame (AME's beside it); never lit
+    -- at the right end, the swap to the game's own frame, or back to AME's while the game's is in use (p.game: AME's
+    -- window is beside it); never lit
     local g = CreateFrame("Button", nil, f, "BackdropTemplate")
     g.text = Kit.Text(g, { font = "display", size = 13, justify = "CENTER" })
     g.text:SetPoint("CENTER", 0, 1)
-    g.text:SetText(L["Use the game's AH"])
-    g:SetSize(math.ceil(g.text:GetStringWidth() or 0) + 36, 30)
     g:SetPoint("TOPRIGHT", f, "TOPRIGHT", -16, 0)
     g:SetScript("OnClick", function()
-      ctx:Dispatch("gameAH")
+      ctx:Dispatch(f.props.game and "ameAH" or "gameAH")
     end)
     f.gameAH = g
     return f
   end,
   update = function(f, p)
+    f.props = p
+    f.gameAH.text:SetText(p.game and L["Use AME's AH"] or L["Use the game's AH"])
+    f.gameAH:SetSize(math.ceil(f.gameAH.text:GetStringWidth() or 0) + 36, 30)
     Kit.Box(f.gameAH, "chromeBottom", "frame")
     Kit.SetColor(f.gameAH.text, "tab")
     for _, b in ipairs(f.tabs) do

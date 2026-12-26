@@ -7,6 +7,7 @@
 --   AHTakeover.OnClosed()   AUCTION_HOUSE_CLOSED
 --   AHTakeover.UseGame()    swap to the game's window
 --   AHTakeover.UseAME()     swap to AME's
+--   AHTakeover.GameInUse()  whether the game's window is the auction house right now
 --   AHTakeover.Dock()       with the game's window: AME's against its right edge (Undock: back to its own place)
 --   AHTakeover.Follow(id)   with the game's window: AME's Item page shows the item the game's window is on
 local _, ns = ...
@@ -85,6 +86,10 @@ local function swapButton(f)
     T.UseAME()
   end)
   f.ameOpen = b
+  -- Full scan has the same place beside the close button, and draws over this one: it goes to the left
+  if ns.ScanButton and ns.ScanButton.Place then
+    ns.ScanButton:Place()
+  end
 end
 
 -- ------------------------------------------------------------------------------------------------ beside it
@@ -213,6 +218,10 @@ local function hookSellSlots(f)
   end
 end
 
+function T.GameInUse()
+  return ns.Settings:Get("ahMode") == "game"
+end
+
 function T.UseGame()
   local f, a = game(), app()
   ns.Settings:Set("ahMode", "game")
@@ -232,6 +241,7 @@ function T.UseAME()
   tuck(f)
   if a then
     a:Show()
+    a:Redraw() -- open already, beside the game's window: its tabs' swap button changes
   end
 end
 

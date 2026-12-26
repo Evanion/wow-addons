@@ -1183,7 +1183,8 @@ function Help.Articles()
             }),
             L["A sold auction stays at the top until its gold arrives. Another character's auctions are faded: cancel them there."],
             H(L["The game's own window"]),
-            L["Use the game's AH, at the right end of Buy, Sell and Auctions, swaps to the game's auction house window, with Auctionator in it when you have that installed. Its Open in AME button swaps back, and AME opens the auction house the way you last left it."],
+            L["Use the game's AH, at the right end of Buy, Sell and Auctions, swaps to the game's auction house window, with Auctionator in it when you have that installed. AME opens the auction house the way you last left it."],
+            L["To swap back: Open in AME in the title bar of the game's window, or Use AME's AH under AME's window when it is open beside it."],
             UL({
               L["At the auction house"],
               L["under Settings, General: which of the two opens."],

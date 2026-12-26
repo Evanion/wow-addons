@@ -180,6 +180,22 @@ describe("the redesigned window", function()
     App.actions.gameAH = App.actions.realGameAH
     App.actions.realGameAH = nil
     assert.is_true(swapped)
+    -- with the game's window in use, AME's beside it, the same button is the way back
+    assert.equals("Use the game's AH", tabs.gameAH.text:GetText())
+    local before, back = ns.AHTakeover, false
+    ns.AHTakeover = {
+      GameInUse = function()
+        return true
+      end,
+      UseAME = function()
+        back = true
+      end,
+    }
+    App:Render()
+    assert.equals("Use AME's AH", tabs.gameAH.text:GetText())
+    tabs.gameAH:GetScript("OnClick")(tabs.gameAH)
+    ns.AHTakeover = before
+    assert.is_true(back)
   end)
 
   it("folds the title bar in a narrow window", function()
