@@ -207,12 +207,46 @@ function B:Search(text, f, onChange)
   return ok
 end
 
+-- the full names of the random-suffix items found, from the game; those it doesn't have yet are asked again when
+-- their item's data arrives (OnKeyInfo)
+function B:Names()
+  self.unnamed = {}
+  for _, r in ipairs(self.results) do
+    local k = r.itemKey
+    if k and (k.itemSuffix or 0) ~= 0 and not ns.ItemCache.FromAuction(k) then
+      self.unnamed[k.itemID] = self.unnamed[k.itemID] or {}
+      table.insert(self.unnamed[k.itemID], k)
+    end
+  end
+end
+
+function B:OnKeyInfo(itemID)
+  local list = self.unnamed and self.unnamed[itemID]
+  if not list then
+    return
+  end
+  self.unnamed[itemID] = nil
+  for _, k in ipairs(list) do
+    ns.ItemCache.FromAuction(k)
+  end
+  if self.onChange and not self.redraw then -- many arrive together
+    self.redraw = true
+    C_Timer.After(0.1, function()
+      self.redraw = false
+      if self.onChange then
+        self.onChange()
+      end
+    end)
+  end
+end
+
 function B:OnResults()
   local a = api()
   if not (self.active and a) then
     return
   end
   self.results = a.GetBrowseResults and a.GetBrowseResults() or {}
+  self:Names()
   if self.onChange then
     self.onChange()
   end
@@ -241,9 +275,12 @@ if CreateFrame then -- not in the pure specs
   pcall(events.RegisterEvent, events, "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
   pcall(events.RegisterEvent, events, "AUCTION_HOUSE_BROWSE_RESULTS_ADDED")
   pcall(events.RegisterEvent, events, "AUCTION_HOUSE_CLOSED")
-  events:SetScript("OnEvent", function(_, event)
+  pcall(events.RegisterEvent, events, "ITEM_KEY_ITEM_INFO_RECEIVED")
+  events:SetScript("OnEvent", function(_, event, itemID)
     if event == "AUCTION_HOUSE_CLOSED" then
       B:Stop()
+    elseif event == "ITEM_KEY_ITEM_INFO_RECEIVED" then
+      B:OnKeyInfo(itemID)
     else
       B:OnResults()
     end

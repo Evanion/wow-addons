@@ -55,6 +55,29 @@ end
 ns.SUFFIX_STEP = 1000000
 ns.suffixMap = ns.suffixMap or {}
 
+-- The bonus the game puts in the links of a suffix it doesn't tell you: the auction house's item key tooltip gives
+-- every suffix of an item this same link, with the item's plain name. It says nothing about the suffix.
+ns.GENERIC_BONUS = "3524"
+
+-- The auction house's suffix -> its bonus ID, for the suffixes AME hasn't met in a real link (read from links of
+-- WoW Forever 1.60; a few suffixes have more bonuses, this is the common one). 14306 is "of the Wolf".
+ns.SUFFIX_BONUS = {
+  [14299] = 12720,
+  [14300] = 12718,
+  [14301] = 12719,
+  [14344] = 13098,
+  [14346] = 13003,
+  [14347] = 12987,
+  [14455] = 12721,
+  [14473] = 12749,
+}
+for suffix = 14302, 14328 do
+  ns.SUFFIX_BONUS[suffix] = suffix - 1580
+end
+for suffix = 14329, 14340 do
+  ns.SUFFIX_BONUS[suffix] = suffix - 1579
+end
+
 function ns.ItemKey(itemID, suffix)
   if not itemID then
     return nil
@@ -79,7 +102,8 @@ end
 
 -- A variant's item string, with the bonus that gives it its suffix and stats: its own, learned from a link; else
 -- built from another item's with the same suffix (a suffix is the same bonus on every item: "of the Bear" is 12917
--- wherever it rolls); else from the bonus ns.suffixMap learned for that suffix. nil when AME knows none.
+-- wherever it rolls); else from the bonus ns.suffixMap learned for that suffix, or the one in ns.SUFFIX_BONUS. nil when
+-- AME knows none.
 function ns.VariantString(key)
   local known = ns.itemStrings and ns.itemStrings[key]
   if known or not ns.IsVariant(key) then
@@ -105,6 +129,13 @@ function ns.VariantString(key)
       return "item:" .. id .. "::::::::::::" .. #list .. ":" .. table.concat(list, ":")
     end
   end
+  return ns.SuffixString(id, suffix)
+end
+
+-- item string of an item with a suffix from ns.SUFFIX_BONUS, or nil
+function ns.SuffixString(id, suffix)
+  local bonus = ns.SUFFIX_BONUS[suffix]
+  return bonus and ("item:" .. id .. "::::::::::::1:" .. bonus) or nil
 end
 
 -- an item string the client's item APIs and tooltips accept: a variant's own (see VariantString) when known, else

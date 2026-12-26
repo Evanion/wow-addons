@@ -27,6 +27,65 @@ describe("AHBrowse (the Shopping tab's search)", function()
     { name = "Trade Goods", filters = { { classID = 7 } } },
   }
 
+  it(
+    "names random-suffix results as the game's window does: the key's info, and a sample link for the stats",
+    function()
+      local before = { _G.C_AuctionHouse, _G.C_Item, _G.C_Timer, _G.CreateFrame }
+      finally(function()
+        _G.C_AuctionHouse, _G.C_Item, _G.C_Timer, _G.CreateFrame = before[1], before[2], before[3], before[4]
+      end)
+      _G.CreateFrame = function()
+        return { RegisterEvent = function() end, SetScript = function() end }
+      end
+      local owl, wolf = { itemID = 15517, itemSuffix = 14299 }, { itemID = 15517, itemSuffix = 14306 }
+      local infos, asked = { [14306] = { itemName = "Spiked Chain Wristbands of the Wolf" } }, 0
+      _G.C_Timer = {
+        After = function(_, fn)
+          fn()
+        end,
+      }
+      _G.C_Item = {
+        GetItemInfo = function(id)
+          return id == 15517 and "Spiked Chain Wristbands" or nil
+        end,
+      }
+      _G.C_AuctionHouse = {
+        GetBrowseResults = function()
+          return { { itemKey = owl }, { itemKey = wolf }, { itemKey = { itemID = 2589, itemSuffix = 0 } } }
+        end,
+        HasFullBrowseResults = function()
+          return true
+        end,
+        GetItemKeyInfo = function(k)
+          asked = asked + 1
+          return infos[k.itemSuffix]
+        end,
+        GetItemKeySampleLink = function(k)
+          return k == wolf
+              and "|Hitem:15517::::::::24:1487::1:1:12726:1:28:5254:::::|h[Spiked Chain Wristbands of the Wolf]|h"
+            or nil
+        end,
+      }
+      local ns = addon.load({ "Core/Init.lua", "Core/Packed.lua", "Core/ItemCache.lua", "Core/AHBrowse.lua" })
+      local C, key = ns.ItemCache, ns.ItemKey(15517, 14299)
+      C.Init({}, {}, {})
+      local changes = 0
+      ns.AHBrowse.active = true
+      ns.AHBrowse.onChange = function()
+        changes = changes + 1
+      end
+      ns.AHBrowse:OnResults()
+      assert.are.equal("Spiked Chain Wristbands of the Wolf", C.Name(ns.ItemKey(15517, 14306)))
+      assert.are.equal("item:15517::::::::24:1487::1:1:12726:1:28:5254:::::", ns.ItemString(ns.ItemKey(15517, 14306)))
+      assert.are.equal(1, asked) -- the wolf's link named it already
+      assert.is_nil(C.variants[key]) -- the client doesn't have this one yet
+      infos[14299] = { itemName = "Spiked Chain Wristbands of the Owl" }
+      ns.AHBrowse:OnKeyInfo(15517)
+      assert.are.equal("Spiked Chain Wristbands of the Owl", C.Name(key))
+      assert.are.equal(2, changes) -- the results, then the name that arrived
+    end
+  )
+
   it("builds the game's query: every quality by default, from the lowest asked for, and the flags", function()
     local q = B.Query("sword", {}, FILTER, { Price = 0 }, CATS)
     assert.are.equal("sword", q.searchString)

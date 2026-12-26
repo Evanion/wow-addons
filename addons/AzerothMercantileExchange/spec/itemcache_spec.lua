@@ -227,6 +227,63 @@ describe("ItemCache with random-suffix variants", function()
     assert.is_nil(ns.VariantString(2207))
   end)
 
+  -- WoW Forever answers every suffix's item key with this link and the plain name
+  local function generic(id, name)
+    return ("|cff1eff00|Hitem:%d::::::::60:1484:::1:3524::::::|h[%s]|h|r"):format(id, name)
+  end
+
+  it("does not take the game's generic link for a suffix's name, string or bonus", function()
+    local key = ns.ItemKey(15211, 14306)
+    assert.are.equal(key, C.Pair(generic(15211, "Raider Shortsword"), 15211, 14306))
+    assert.is_nil(C.variants[key])
+    assert.is_nil(ns.itemStrings[key])
+    assert.is_nil(next(ns.suffixMap))
+    assert.are.equal("item:15211::::::::::::1:12726", ns.ItemString(key)) -- the suffix's own bonus: its stats
+  end)
+
+  it("names a variant after its suffix, learned from another item", function()
+    local shown = ns.ItemKey(2207, 14306)
+    assert.are.equal("Item 2207", C.Get(shown).name) -- nothing known yet
+    C.Pair("|Hitem:15211::::::::1:1488:::1:12726::::::|h[Raider Shortsword of the Wolf]|h", 15211, 14306)
+    assert.are.equal("Item 2207 of the Wolf", C.Get(shown).name)
+    assert.are.equal("Item 2208 of the Wolf", C.Name(ns.ItemKey(2208, 14306)))
+    assert.are.equal(ns.ItemKey(2208, 14306), C.KeyByName("Item 2208 of the Wolf"))
+  end)
+
+  it("else asks the client for the item with the suffix's bonus", function()
+    local getInfo = _G.C_Item.GetItemInfo
+    _G.C_Item.GetItemInfo = function(id)
+      if id == "item:15211::::::::::::1:12726" then
+        return "Raider Shortsword of the Wolf"
+      end
+      return getInfo(id)
+    end
+    assert.are.equal("Raider Shortsword of the Wolf", C.Name(ns.ItemKey(15211, 14306)))
+  end)
+
+  it("drops the plain names and generic links an older version saved", function()
+    local bad, good = ns.ItemKey(2207, 14306), ns.ItemKey(15211, 14306)
+    local plain = ns.ItemKey(9187, 14309) -- a plain item the generic bonus made "of Intellect"
+    local map = { ["2207:3524"] = 14306, ["3524"] = 14309, ["12726"] = 14306 }
+    C.Init({}, map, {})
+    assert.are.same({ ["12726"] = 14306 }, map)
+    C.UnpackLater(
+      ns.Packed.Pack({ [bad] = "Item 2207", [plain] = "Item 9187", [good] = "Raider Shortsword of the Wolf" }),
+      ns.Packed.Pack({
+        [bad] = "item:2207::::::::60:1484:::1:3524::::::",
+        [good] = "item:15211::::::::24:1487::1:1:12726:1:28:5254:::::",
+      })
+    )
+    ns.Packed.ReadyAll()
+    assert.are.same({ [good] = "Raider Shortsword of the Wolf" }, C.variants)
+    assert.is_nil(ns.itemStrings[bad])
+    assert.is_nil(C.byName["Item 2207"])
+    assert.is_nil(C.byName["Item 9187"])
+    assert.are.equal(9187, ns.ItemIDFrom("item:9187::::::::60:1484:::1:3524::::::"))
+    C.Get(good)
+    assert.are.equal("Item 2207 of the Wolf", C.Get(bad).name)
+  end)
+
   it("keys an item location by the auction house's item key for it", function()
     local link = "|cff1eff00|Hitem:15211::::::::1:1488:::1:12917::::::|h[Raider Shortsword of Magic]|h|r"
     _G.C_Item.GetItemLink = function()
