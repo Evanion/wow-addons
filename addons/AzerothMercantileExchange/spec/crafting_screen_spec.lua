@@ -593,6 +593,27 @@ describe("Crafting", function()
       assert.equals(44, d.mats[1].count)
     end)
 
+    it("Leveling: an enchant makes no item, so what to train and the picked step say its name", function()
+      local entry = {
+        recipe = { id = 13637, reagents = { { 11083, 1 } } },
+        known = false,
+        estimated = true,
+        learnAt = 160,
+        yellow = 160,
+        grey = 200,
+      }
+      local plan = { steps = { { from = 166, to = 180, entry = entry, crafts = 14, net = -9114 } } }
+      local function name(id)
+        return id == 13637 and "Enchant Boots - Lesser Agility" or nil
+      end
+      local rows = CP.LevelingRows(plan, name)
+      assert.equals("lv:learn:1", rows[1].key)
+      assert.equals("trainer, about 160", rows[1].crafts.text)
+      assert.equals("Enchant Boots - Lesser Agility", rows[1].label)
+      assert.equals("Enchant Boots - Lesser Agility", rows[2].label)
+      assert.equals("Enchant Boots - Lesser Agility", CP.LevelingDetail(plan.steps[1], 166, name).title)
+    end)
+
     it("status lines", function()
       assert.equals(
         "2 crafts queued in 2 steps on 2 characters · the queue is kept per account",
