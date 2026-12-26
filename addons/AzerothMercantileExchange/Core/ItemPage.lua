@@ -538,7 +538,7 @@ function ItemPage.CraftRows(c)
   if #uses > 0 then
     -- the heading, then as many as fit: the last row is kept for "and N more" when anything is left over
     local room = ItemPage.CRAFT_ROWS - #rows - 1
-    shown = (more > 0 or #uses > room) and math.max(0, room - 1) or #uses
+    shown = (more > 0 or #uses > room) and math.min(#uses, math.max(0, room - 1)) or #uses
     rows[#rows + 1] = { label = L["Used in"], text = L["profit per craft"], tone = "dim" }
     for i = 1, shown do
       local u = uses[i]

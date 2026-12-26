@@ -205,6 +205,25 @@ function Scan.Frame()
   return AuctionHouseFrame or AuctionFrame -- the game's auction house window, or the old one
 end
 
+-- in the window's title bar, left of "Open in AME" when that is there (AHTakeover), else of its close button;
+-- above the window when it has none
+function Scan:Place()
+  local b, ah = self.button, Scan.Frame()
+  if not (b and ah) then
+    return
+  end
+  local close, open = rawget(ah, "CloseButton"), rawget(ah, "ameOpen")
+  b:ClearAllPoints()
+  if type(open) == "table" then
+    b:SetPoint("RIGHT", open, "LEFT", -4, 0)
+    open:SetFrameLevel(b:GetFrameLevel() or 0) -- over the window's own pieces, as this one
+  elseif type(close) == "table" and close.GetObjectType then
+    b:SetPoint("RIGHT", close, "LEFT", -4, 0)
+  else
+    b:SetPoint("BOTTOMRIGHT", ah, "TOPRIGHT", -4, 2)
+  end
+end
+
 function Scan:Attach()
   local ah = Scan.Frame()
   if self.button or not ah then
@@ -217,14 +236,10 @@ function Scan:Attach()
     end
   end)
   W.Primary(b) -- the theme's accent (red on Horde): the neutral panel colour was lost in the window's title bar
-  -- in the window's title bar, left of its close button (above the window, other frames covered it); drawn over
-  -- the window's own pieces
+  -- in the window's title bar (above the window, other frames covered it); drawn over the window's own pieces
   local close = rawget(ah, "CloseButton")
   if type(close) == "table" and close.GetObjectType then
     b:SetHeight(18)
-    b:SetPoint("RIGHT", close, "LEFT", -4, 0)
-  else
-    b:SetPoint("BOTTOMRIGHT", ah, "TOPRIGHT", -4, 2)
   end
   -- the window's border pieces sit at high frame levels (its close button above them): over all of them
   local top = ah:GetFrameLevel() or 0
@@ -246,6 +261,7 @@ function Scan:Attach()
     )
   end)
   self.button = b
+  self:Place()
   -- what the scan is doing, left of the button
   local status = W.Text(b, "GameFontHighlightSmall", "RIGHT")
   status:SetPoint("RIGHT", b, "LEFT", -6, 0)

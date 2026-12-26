@@ -270,6 +270,9 @@ App.actions.gameAH = function(app)
     app:Hide()
   end
 end
+App.actions.ameAH = function()
+  ns.AHTakeover.UseAME()
+end
 App.actions.ahtab = function(app, p)
   local map = { buy = "market", sell = "sell", auctions = "auctions" }
   app:Go(app:TabScreen(map[p.key] or "market"))
@@ -630,7 +633,11 @@ function App:Render()
     local id = self:Current()
     local s = App.screens[id] or {}
     local active = s.ahTab or (s.tab == "market" or s.tab == "item") and "buy" or s.tab == "portfolio" and "sell" or nil
-    local tabs = { id = "ah.tabs", type = "ahtabs", props = { active = active } }
+    local tabs = {
+      id = "ah.tabs",
+      type = "ahtabs",
+      props = { active = active, game = ns.AHTakeover and ns.AHTakeover.GameInUse() or false },
+    }
     self.ahRenderer:Render(tabs)
     -- just shown (the first open at the auction house): the strip has no width until the next frame, so the tabs
     -- are laid out again then

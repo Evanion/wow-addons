@@ -150,6 +150,11 @@ describe("the Item page", function()
       assert.equals(4, #five)
       assert.equals(2, five[3].item)
       assert.equals("and 3 more recipes", five[4].label)
+      -- fewer uses than there is room for, and more recipes left over
+      local one = P.CraftRows({ uses = { { item = 1, profit = 5 } }, more = 4 })
+      assert.equals(3, #one)
+      assert.equals(1, one[2].item)
+      assert.equals("and 4 more recipes", one[3].label)
       assert.equals("No recipe of yours uses or makes it", P.CraftRows({})[1].label)
     end)
 

@@ -1406,6 +1406,11 @@ describe("addon in a stubbed client", function()
       assert.equals(ah, to)
       assert.equals("TOPRIGHT", rel)
       assert.equals(6, x)
+      -- Open in AME by the close button, Full scan to its left: neither covers the other
+      ns.ScanButton:Attach()
+      local open, scan = ah.ameOpen, ns.ScanButton.button
+      assert.equals(ah.CloseButton, open.points[#open.points][2])
+      assert.equals(open, scan.points[#scan.points][2])
       -- a size you pick there is kept, the dock's place isn't
       AME_DB.app.x, AME_DB.app.y = 111, 222
       ns.App:SavePlace()
