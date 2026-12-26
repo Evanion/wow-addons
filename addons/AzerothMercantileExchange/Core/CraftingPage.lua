@@ -1224,6 +1224,11 @@ function CP.LevelingChoices(chars)
   return out
 end
 
+-- the recipe's own name when it makes no item to show instead (an enchant)
+local function nameWithoutItem(recipe, recipeName)
+  return not recipe.product and recipeName and recipeName(recipe.id) or nil
+end
+
 -- a Leveling.Plan's steps as table rows, with a learn row before a step whose recipe is bought or trained
 function CP.LevelingRows(plan, recipeName)
   local rows, noted = {}, {}
@@ -1243,6 +1248,7 @@ function CP.LevelingRows(plan, recipeName)
           key = "lv:learn:" .. i,
           skill = { text = tostring(c.learnAt or st.from), color = "link" },
           item = st.learn and c.recipeItem or c.recipe.product,
+          label = nameWithoutItem(c.recipe, recipeName),
           crafts = st.learn and { text = L["learn · AH %s"]:format(money(st.learn)), color = "link" }
             or { text = L["trainer, about %d"]:format(c.learnAt or 0), color = "link" },
         }
@@ -1263,7 +1269,7 @@ function CP.LevelingRows(plan, recipeName)
           key = "lv:" .. i,
           skill = ("%d–%d"):format(st.from, st.to),
           item = c.recipe.product,
-          label = not c.recipe.product and recipeName and recipeName(c.recipe.id) or nil,
+          label = nameWithoutItem(c.recipe, recipeName),
           crafts = "~" .. tostring(st.crafts),
           -- the whole amount tinted, a dim 0 for nothing (as the ledger)
           net = ns.Widgets.SignedMoney(st.net or 0, { tint = true, zero = "0" }),
@@ -1289,7 +1295,7 @@ end
 
 -- the picked step's right column: card, the colour bar's edges (and where your skill is now: at), reagents, the
 -- step's net
-function CP.LevelingDetail(st, skill)
+function CP.LevelingDetail(st, skill, recipeName)
   if not (st and st.entry) then
     return nil
   end
@@ -1308,6 +1314,7 @@ function CP.LevelingDetail(st, skill)
   end
   return {
     item = c.recipe.product,
+    title = nameWithoutItem(c.recipe, recipeName),
     subtitle = L["Skill %d to %d · %s · ~%d crafts"]:format(st.from, st.to, known, st.crafts),
     bar = {
       lo = lo,

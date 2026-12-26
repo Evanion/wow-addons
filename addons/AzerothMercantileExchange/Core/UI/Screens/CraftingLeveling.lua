@@ -180,7 +180,7 @@ function Lv.Build(app, params)
   }
 
   local right
-  local d = picked and CP.LevelingDetail(picked.st, choice and choice.p.skill)
+  local d = picked and CP.LevelingDetail(picked.st, choice and choice.p.skill, f.recipeName)
   if d then
     local mats = {}
     for i, m in ipairs(d.mats) do
@@ -194,7 +194,12 @@ function Lv.Build(app, params)
     end
     app:Source("lv.mats", mats)
     right = {
-      { id = "lv.d.head", type = "crafthead", props = { item = d.item, subtitle = d.subtitle }, meta = { h = 48 } },
+      {
+        id = "lv.d.head",
+        type = "crafthead",
+        props = { item = d.item, title = d.title, subtitle = d.subtitle },
+        meta = { h = 48 },
+      },
       { id = "lv.d.bar", type = "skillbar", props = d.bar, meta = { h = 20 } },
       {
         id = "lv.d.matsTitle",
