@@ -204,6 +204,7 @@ Guide.SECTIONS = {
       "Nobody wants it? Pick the disenchanter for raid loot from the raid, under the items, then Disenchant beside it: they get "
         .. "it to disenchant, with no +1, and raid chat says so.",
       "Use +1s, under the items on the Rolls tab, turns them on or off. Off, they neither order the rolls nor grow, and the totals are kept.",
+      "Turned on during a raid, they also count the main spec wins made earlier in it. A raid's first roll with +1s off says so in your chat.",
       "A main spec win adds a +1; a soft reserve or an off-spec win doesn't. +1s stay until you clear them on the Awards tab, where - and + change a player's by hand.",
       "A raider who whispers you !+1 is told how many they have.",
     },
