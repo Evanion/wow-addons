@@ -4,6 +4,7 @@
 --
 --   Kit.C("panel") -> { r, g, b, 1 }       Kit.Hex("dim") -> "9a9fa8"       Kit.Color("dim", text)
 --   Kit.Use(theme)           the theme everything is drawn in from now on ("modern" | "fantasy"); Kit.theme is its data
+--   Kit.With(theme, fn)      fn() draws in that theme; Kit.name is the theme used now, before and after
 --   Kit.Accent()
 --   Kit.Text(parent, opts)   opts.font "ui" | "display", opts.size, opts.color, opts.justify, opts.wrap
 --   Kit.SetFont(fs, font, size, bold), Kit.SetColor(fs, color)
@@ -92,7 +93,7 @@ end
 -- draws its windows again.
 function Kit.Use(name)
   local theme = T.themes[name] or T.themes.modern
-  Kit.theme = theme
+  Kit.theme, Kit.name = theme, T.themes[name] and name or "modern"
   for key in pairs(T.color) do
     T.color[key] = nil
   end
@@ -107,6 +108,16 @@ function Kit.Use(name)
   end
 end
 Kit.Use("modern")
+
+function Kit.With(name, fn)
+  local was = Kit.name
+  Kit.Use(name)
+  local ok, err = pcall(fn)
+  Kit.Use(was)
+  if not ok then
+    error(err, 0)
+  end
+end
 
 -- ------------------------------------------------------------------------------------------------ fonts
 

@@ -2,7 +2,8 @@
 -- parchment. In a theme without them (Modern) each is a flat box. The art is the client's, asked for by name; a client
 -- that lacks a piece gets the plain box.
 --
---   Kit.Window(frame, portrait)   a window's ground and edge; portrait: the addon's icon in its corner
+--   Kit.Window(frame, portrait, keep)   a window's ground and edge; portrait: the addon's icon in its corner; keep: it
+--                                 stays in the theme it is made in (a preview of it)
 --   Kit.Edge(frame)               that edge, to place what stands on it, and whether it has a portrait
 --   Kit.Framed()                  do windows have the metal edge, whose own strip is the title bar?
 --   Kit.TitleHeight()             the title bar's height in this theme
@@ -134,8 +135,8 @@ local function dress(f)
   end
 end
 
-function Kit.Window(f, portrait)
-  windows[f] = { portrait = portrait and true or false }
+function Kit.Window(f, portrait, keep)
+  windows[f] = { portrait = portrait and true or false, keep = keep }
   dress(f)
 end
 
@@ -149,8 +150,10 @@ end
 
 -- the windows there are, in the theme now used
 function Kit.DressWindows()
-  for f in pairs(windows) do
-    dress(f)
+  for f, w in pairs(windows) do
+    if not w.keep then
+      dress(f)
+    end
   end
 end
 

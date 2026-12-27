@@ -296,4 +296,136 @@ describe("the themes", function()
     assert.equals(36, ns.Kit.TitleHeight())
     assert.is_table(r:Frame("title").stripe)
   end)
+
+  describe("the look picker", function()
+    local opened, fight, shared
+    local function count()
+      opened = opened + 1
+    end
+    before_each(function()
+      opened, fight = 0, false
+      shared = _G.EvanionLooks
+      _G.EvanionLooks = nil
+      stub("InCombatLockdown", function()
+        return fight
+      end)
+      stub("UISpecialFrames", {})
+      stub("UIParent", object())
+      local function none() end
+      ns.Window = { Refresh = none }
+      ns.LootWindow = { Redraw = none }
+      ns.CharCaps = { Refresh = none }
+      assert(loadfile("Game/Theme.lua"))("LOLA", ns)
+      assert(loadfile("Game/Welcome.lua"))("LOLA", ns)
+      ns.Settings.OnChange(function()
+        ns.Theme.Change()
+      end)
+      ns.Looks.Offer("LOLA", function() end)
+    end)
+    after_each(function()
+      _G.EvanionLooks = shared
+    end)
+
+    -- the picker's own frame and its handlers, as the title bar and the cards reach them
+    local function picker()
+      local made
+      local real = ns.Layout.Context
+      ns.Layout.Context = function(handlers, fields)
+        local ctx = real(handlers, fields)
+        if handlers.pick then
+          made = ctx
+        end
+        return ctx
+      end
+      assert.is_true(ns.Welcome.Ask(count))
+      ns.Layout.Context = real
+      return made
+    end
+
+    it("tries a look on without saving it, saves it on Use, and is not shown again", function()
+      local ctx = picker()
+      assert.is_true(ctx.window:IsShown())
+      ctx:Dispatch("pick", "fantasy")
+      assert.equals("fantasy", ns.Kit.name)
+      assert.is_false(ns.Settings.Chosen("theme"))
+      assert.is_truthy(ns.Kit.Edge(ctx.window))
+      assert.equals(0, opened)
+      ctx:Dispatch("use")
+      assert.equals("fantasy", ns.Settings.Get("theme"))
+      assert.equals(1, opened)
+      assert.is_false(ctx.window:IsShown())
+      assert.is_false(ns.Welcome.Ask(count))
+    end)
+
+    it("keeps Modern when it is closed, and does not ask again", function()
+      local ctx = picker()
+      ctx:Dispatch("pick", "fantasy")
+      ctx:Dispatch("close")
+      assert.equals("modern", ns.Kit.name)
+      assert.is_true(ns.Settings.Chosen("theme"))
+      assert.equals(1, opened)
+    end)
+
+    it("takes Escape as closing, but not the interface being hidden", function()
+      local ctx = picker()
+      ctx:Dispatch("pick", "fantasy")
+      ctx.window.scripts.OnHide(ctx.window) -- Alt-Z: hidden with everything, itself still shown
+      assert.is_false(ns.Settings.Chosen("theme"))
+      ctx.window:Hide()
+      ctx.window.scripts.OnHide(ctx.window)
+      assert.equals("modern", ns.Settings.Get("theme"))
+      assert.is_true(ns.Settings.Chosen("theme"))
+      assert.equals(0, opened)
+    end)
+
+    it("is not shown in combat, nor to who has picked a look in Settings", function()
+      fight = true
+      assert.is_false(ns.Welcome.Ask(count))
+      fight = false
+      ns.Settings.Set("theme", "modern")
+      assert.is_false(ns.Welcome.Ask(count))
+    end)
+
+    it("draws each preview in its own look, and leaves it so when LOLA's look changes", function()
+      local fonts = {}
+      local real = ns.Layout.Renderer
+      ns.Layout.Renderer = function(root, ctx, keep)
+        local r = real(root, ctx, keep)
+        if keep then
+          fonts[#fonts + 1] = r
+        end
+        return r
+      end
+      local ctx = picker()
+      ns.Layout.Renderer = real
+      ctx:Dispatch("pick", "fantasy")
+      ctx:Dispatch("pick", "modern")
+      assert.equals(2, #fonts)
+      assert.is_truthy(fonts[1]:Frame("s.title").title.font:find("Marcellus"))
+      assert.equals("game font", fonts[2]:Frame("s.title").title.font)
+      assert.equals("modern", ns.Kit.name)
+    end)
+
+    it("offers the look to the other addons that can change theirs, and names them", function()
+      local got = {}
+      for _, name in ipairs({ "ROSE", "AME", "NORA" }) do
+        _G.EvanionLooks[name] = function(look)
+          got[name] = look
+        end
+      end
+      assert.same({ "AME", "NORA", "ROSE" }, ns.Looks.Others())
+      local tree = ns.Welcome.Tree({ look = "fantasy", others = ns.Looks.Others(), share = true })
+      assert.same({}, ns.Layout.Validate(tree))
+      assert.same({}, ns.Layout.Validate(ns.Welcome.Sample()))
+      assert.equals("Use it in AME, NORA and ROSE too", ns.Layout.Find(tree, "wl.share").props.label)
+      assert.equals("Use Fantasy", ns.Layout.Find(tree, "wl.use").props.label)
+      assert.is_nil(ns.Layout.Find(ns.Welcome.Tree({ look = "modern", others = {} }), "wl.share"))
+      local ctx = picker()
+      ctx:Dispatch("pick", "fantasy")
+      ctx:Dispatch("share", { checked = false })
+      ctx:Dispatch("share", { checked = true })
+      ctx:Dispatch("use")
+      assert.same({ AME = "fantasy", NORA = "fantasy", ROSE = "fantasy" }, got)
+    end)
+  end)
 end)
