@@ -2,7 +2,7 @@
 -- that going from the character's Pre-raid BiS to its Raid BiS scores 1000 points whatever their spec and tree
 -- (Core/LootScales.lua). Run by scripts/generate.sh, again after the data or a default scale changes.
 -- Fixed context, the same for every player: level 60, this phase, no profession, either faction, no talents but
--- the ones that decide the weapons.
+-- LootScales.TALENTS and the ones that decide the weapons.
 package.path = "./?.lua;" .. package.path
 local load = require("spec.helpers.load")
 
@@ -18,6 +18,8 @@ local ns = load({
   "Core/Scales.lua",
   "Core/Items.lua",
   "Core/Procs.lua",
+  "Core/Talents.lua",
+  "Core/LootScales.lua",
   "Core/Gear.lua",
   "Core/Usable.lua",
   "Core/Recommend.lua",
@@ -95,7 +97,7 @@ local WEAPONS = {
 }
 local lines = {}
 for _, r in ipairs(refs) do
-  local scale = scaleOf(r.ref)
+  local scale = ns.LootScales.WithTalents(scaleOf(r.ref), r.ref)
   local opts = {
     class = ns.Scales.SPECS[r.spec].class,
     level = 60,
