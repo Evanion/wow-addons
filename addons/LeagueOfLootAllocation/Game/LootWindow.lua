@@ -175,6 +175,30 @@ LootWindow.srOffset, LootWindow.awardOffset, LootWindow.range = 0, 0, "tonight"
 LootWindow.srRaidOffset, LootWindow.plusOffset = 0, 0
 LootWindow.itemView = { offset = 0 } -- the items to hand out: where the list is scrolled to (LootParts.InView)
 local MAX_SR, MAX_SR_PASTE = 14, 9 -- the lists' rows; fewer under the paste box
+LootWindow.playerView = { offset = 0 } -- the picked item's players: where that table is scrolled to, and for which item
+local MAX_PLAYERS = 13 -- rows over the award bar; no more without the bar, or picking a player would move the rows
+
+-- inView(list, offset, max) -> the rows that show, offset kept inside the list
+local function inView(list, offset, max)
+  offset = math.max(0, math.min(offset, #list - max))
+  local out = {}
+  for i = offset + 1, math.min(#list, offset + max) do
+    out[#out + 1] = list[i]
+  end
+  return out, offset
+end
+
+-- playersInView(rows) -> those that show, and what the item's line says of the rest; another item starts at the top
+local function playersInView(rows)
+  local view = LootWindow.playerView
+  if view.key ~= LootWindow.picked then
+    view.key, view.offset = LootWindow.picked, 0
+  end
+  local shown
+  shown, view.offset = inView(rows, view.offset, MAX_PLAYERS)
+  local note = #shown < #rows and ("%d-%d shown: scroll"):format(view.offset + 1, view.offset + #shown) or nil
+  return shown, note
+end
 local RANGE_DAYS = { tonight = 0.5, week = 7 }
 
 -- damageText(dps) -> "~7 dps", or nil when the report has none: healers, tanks, no upgrade, an older LOLA
@@ -627,9 +651,18 @@ local function rollsState(db)
       db.disenchanter
     )))
     or nil
-  -- Give to: anyone in the raid, by hand
+  -- Give to: anyone in the raid, or who rolled and has left it, by hand
   r.give = { options = {} }
   local raid = { unpack((Loot.Raid())) }
+  local here = {}
+  for _, p in ipairs(raid) do
+    here[p] = true
+  end
+  for p in pairs(picked and picked.rolls or {}) do
+    if not here[p] then
+      raid[#raid + 1] = p
+    end
+  end
   table.sort(raid)
   for _, p in ipairs(raid) do
     r.give.options[#r.give.options + 1] = { key = p, label = Kit.Color(nameColor(p), p) }
@@ -656,6 +689,9 @@ local function rollsState(db)
   if r.confirm and picked and picked.award then
     r.confirm.lead = "Give another"
   end
+  if r.rows then
+    r.rows, parts[#parts + 1] = playersInView(r.rows)
+  end
   r.sel = { id = id, info = table.concat(parts, " \194\183 ") }
   return r
 end
@@ -665,15 +701,6 @@ local function srMax()
 end
 
 -- the rows of a list that show, at most max: from an offset, kept inside the list
-local function inView(list, offset, max)
-  offset = math.max(0, math.min(offset, #list - max))
-  local out = {}
-  for i = offset + 1, math.min(#list, offset + max) do
-    out[#out + 1] = list[i]
-  end
-  return out, offset
-end
-
 -- the raid's side: those without a reserve first, then the rest, then who reserved and is not here
 local function srRaid(s, db)
   local sr = db.sr
@@ -1049,6 +1076,11 @@ function council.itemScroll(p)
   LootWindow.Refresh()
 end
 
+function council.playerScroll(p)
+  LootWindow.playerView.offset = LootWindow.playerView.offset - p.delta * 3
+  LootWindow.Refresh()
+end
+
 function council.srScroll(p)
   LootWindow.srOffset = LootWindow.srOffset - p.delta * 3 -- kept inside the list as it is drawn
   LootWindow.Refresh()
@@ -1248,6 +1280,11 @@ local function councilState()
           }
         end
       end
+    end
+    local more
+    c.rows, more = playersInView(c.rows)
+    if more then
+      c.sel.info = c.sel.info .. " \194\183 " .. more
     end
   elseif LootWindow.picked and LootWindow.picked:match("^held#") then
     c.empty = "Not offered yet. Offer all to the raid sends every item you hold for Want or Pass, and lists "

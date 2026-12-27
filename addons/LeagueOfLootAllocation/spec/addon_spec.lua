@@ -597,6 +597,24 @@ describe("LOLA", function()
     bags = 2
     W.Refresh()
     assert.is_nil(shown.sel.info:find("more: click", 1, true))
+    -- more rolls than fit over the award bar: the table scrolls
+    local many = {}
+    for i = 1, 15 do
+      many[("P%02d"):format(i)] = { v = 100 - i, max = 100 }
+    end
+    db.rolls[#db.rolls + 1] = { key = "b", id = 2, t = 1000, closes = 1020, rolls = many, reserved = {}, boss = "B" }
+    h.pickItem("b")
+    assert.equal(13, #shown.rows)
+    assert.truthy(shown.sel.info:find("15 rolled \194\183 1-13 shown: scroll", 1, true))
+    h.playerScroll({ delta = -1 })
+    assert.equal("P15", shown.rows[13].player)
+    assert.equal(17, #shown.give.options) -- the raid's two, and the fifteen who rolled and have left
+    h.pickRoller("P15") -- stays where it was, with the award bar under it
+    assert.equal("P15", shown.rows[13].player)
+    assert.truthy(shown.confirm)
+    h.pickItem("a")
+    h.pickItem("b")
+    assert.equal("P01", shown.rows[1].player) -- another item starts at the top
   end)
 
   it("corrects an award from its right-click menu", function()

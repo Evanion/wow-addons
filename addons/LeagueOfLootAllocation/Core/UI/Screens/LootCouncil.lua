@@ -99,7 +99,11 @@ function LootUI.CouncilBody(c)
           info = c.sel.info,
         },
       },
-      { id = "c.table", type = "datatable", props = { cols = COLS, rows = rows, empty = "Nobody wants it yet." } },
+      {
+        id = "c.table",
+        type = "datatable",
+        props = { cols = COLS, rows = rows, empty = "Nobody wants it yet.", wheel = "playerScroll" },
+      },
     }
     if c.confirm then
       right[#right + 1] = {
