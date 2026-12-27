@@ -650,6 +650,9 @@ function Help.Articles()
             L["The row at the bottom describes what you're looking at on the left. On the right: a scan's progress, what AME is working on in the background, your version, and Update available when someone you share with runs a newer one."],
             H(L["Colours and fonts"]),
             UL({
+              L["Look"],
+              L["Modern is flat and dark; Fantasy has the game's own metal frame, leather and parchment, and its font."],
+            }, {
               L["Colours"],
               L["the accent follows the auction house you're looking at, or stays Horde red, Alliance blue or Goblin gold."],
             }, {

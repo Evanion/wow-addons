@@ -707,7 +707,7 @@ local function box(kind)
       f.rule = Kit.Line(f, "TOP", "line")
       f.content = CreateFrame("Frame", nil, f)
       if kind == "card" then
-        f.top = Kit.Line(f, "TOP", "frameLit")
+        f.top = Kit.Line(f, "TOP", "cardTop")
       end
       return f
     end,
@@ -716,8 +716,6 @@ local function box(kind)
       local hasTitle = p.title and p.title ~= ""
       f.title:SetShown(hasTitle)
       f.title:SetText(p.title or "")
-      f.title:ClearAllPoints()
-      f.title:SetPoint("TOPLEFT", pad, kind == "panel" and -9 or -8)
       f.note:SetShown(hasTitle and p.note ~= nil)
       f.note:SetText(p.note or "")
       f.money:SetShown(hasTitle and p.copper ~= nil)
@@ -726,10 +724,8 @@ local function box(kind)
       f.money:SetPoint("TOPRIGHT", -pad, kind == "panel" and -9 or -8)
       f.note:ClearAllPoints()
       f.note:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
-      f.rule:ClearAllPoints()
-      f.rule:SetPoint("TOPLEFT", 0, -titleH)
-      f.rule:SetPoint("TOPRIGHT", 0, -titleH)
       f.rule:SetShown(hasTitle and kind == "panel")
+      Kit.PanelTitle(f, pad, kind == "panel" and -9 or -8, -titleH, kind == "card" or p.note or p.copper)
       local top = hasTitle and (titleH + (kind == "panel" and 0 or 2)) or pad
       f.content:ClearAllPoints()
       f.content:SetPoint("TOPLEFT", kind == "panel" and 0 or pad, -top)

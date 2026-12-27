@@ -60,7 +60,11 @@ Layout.Register("itemhead", {
     f.iconBox:SetSize(size, size)
     f.iconBox:ClearAllPoints()
     f.iconBox:SetPoint("LEFT", 0, 0)
-    local _, _, _, icon = W.ItemInfo(p.item or 0)
+    local _, _, quality, icon = W.ItemInfo(p.item or 0)
+    if Kit.theme.slots then -- the game's own frame around an item, its line in the quality's colour
+      f.iconBox.tex, f.iconBox.size = f.icon, size
+      Kit.Slot(f.iconBox, "q" .. math.max(0, math.min(5, quality or 1)))
+    end
     f.icon:SetTexture(icon or 134400)
     f.icon:SetShown(p.item ~= nil)
     if f.link.SetFont then

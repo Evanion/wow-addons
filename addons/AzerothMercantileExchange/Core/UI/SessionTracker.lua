@@ -181,7 +181,7 @@ function T.Create()
     return T.frame
   end
   local f = CreateFrame("Frame", "AMESessionTracker", UIParent, "BackdropTemplate")
-  Kit.Box(f, "bg", "frame")
+  Kit.Floating(f)
   f:SetSize(T.W, T.H)
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)

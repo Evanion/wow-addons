@@ -16,6 +16,7 @@
 --   }
 --   Layout.Validate(tree) -> { "problem", ... }  never errors; the specs run it over every screen
 --   Layout.Renderer(root, ctx) -> r              r:Render(tree), r:Set(id, props) (update in place), r:Frame(id)
+--   Layout.Reset()                               every widget made again (another look)
 --   Layout.Context(handlers) -> ctx              ctx:Dispatch(name, payload) calls handlers[name](payload, ctx)
 --
 -- The renderer keeps one frame per id. An id the new tree drops is hidden and pooled by type, and a new id of that
@@ -328,10 +329,12 @@ end
 -- ---------------------------------------------------------------------------------------------------- renderer
 
 local Renderer = {}
+local renderers = setmetatable({}, { __mode = "k" })
 Renderer.__index = Renderer
 
 function Layout.Renderer(root, ctx)
   local r = setmetatable({ root = root, ctx = ctx or Layout.Context({}), frames = {}, pool = {} }, Renderer)
+  renderers[r] = true
   if root.HookScript then
     root:HookScript("OnSizeChanged", function()
       if r.tree then
@@ -340,6 +343,19 @@ function Layout.Renderer(root, ctx)
     end)
   end
   return r
+end
+
+-- Reset(): every widget is made again, from the tree last drawn (a widget keeps the colours it was made with)
+function Layout.Reset()
+  for r in pairs(renderers) do
+    for _, e in pairs(r.frames) do
+      e.frame:Hide()
+    end
+    r.frames, r.pool, r.top = {}, {}, nil
+    if r.tree then
+      r:Render(r.tree)
+    end
+  end
 end
 
 function Renderer:Frame(id)

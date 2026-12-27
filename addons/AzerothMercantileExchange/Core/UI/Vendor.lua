@@ -270,7 +270,7 @@ local handlers = {
 
 function Vendor:Create(host)
   local f = CreateFrame("Frame", "AMEVendorSell", host, "BackdropTemplate")
-  Kit.Box(f, "bg", "frame")
+  Kit.Floating(f)
   f:SetSize(Vendor.W, Vendor.H)
   f:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, 0)
   f:SetFrameStrata("HIGH")

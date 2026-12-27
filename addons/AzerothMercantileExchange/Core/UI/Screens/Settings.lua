@@ -140,6 +140,7 @@ local function general(env)
     sounds[i] = opt(name, name)
   end
   local bagOff = not S.Get("baganator")
+  local fantasy = S.Get("look") == "fantasy" -- its own font is the game's
   return {
     {
       title = L["Window"],
@@ -159,6 +160,7 @@ local function general(env)
         check(L["Search the auction house for the item on screen"], "autoSearch", { indent = true }),
         field(L["Opening a profession"], "professionMode", where),
         check(L["Show the queue's missing reagents in the objectives tracker"], "queueTracker"),
+        field(L["Look"], "look", { opt("modern", L["Modern"]), opt("fantasy", L["Fantasy"]) }),
         field(L["Colours"], "theme", {
           opt("auto", L["Follow market"]),
           opt("Horde", L["Horde red"]),
@@ -173,8 +175,12 @@ local function general(env)
     {
       title = L["Fonts and bars"],
       rows = {
-        field(L["Text font"], "fontText", mediaOptions("font", L["Inter (AME)"])),
-        field(L["Heading font"], "fontHeading", mediaOptions("font", L["Marcellus (AME)"])),
+        field(L["Text font"], "fontText", mediaOptions("font", fantasy and L["The game's font"] or L["Inter (AME)"])),
+        field(
+          L["Heading font"],
+          "fontHeading",
+          mediaOptions("font", fantasy and L["The game's font"] or L["Marcellus (AME)"])
+        ),
         field(L["Bar texture"], "barTexture", mediaOptions("statusbar", L["Flat (AME)"]), { bar = true }),
         {
           text = L["From LibSharedMedia: fonts and bar textures from your other addons' media packs are listed here too. Korean and Chinese text uses the game's own font."],
@@ -366,6 +372,7 @@ end
 S.TIPS = {
   guildAccounts = L["For a guild's banker. Adds a For switch to the title bar: what you buy and post while it says the guild is the guild's, and Portfolio shows each account on its own. AME also follows what you take out of and put into the guild bank."],
   useGuildBank = L["On: the craft queue and shopping lists use what's in the guild bank before buying anything. Off: they buy what you need, even when the guild bank has it. Tooltips show the guild bank's stock either way."],
+  look = L["Modern is flat and dark. Fantasy has the game's own metal frame, leather and parchment, and its font."],
   windowScale = L["How big the AME window draws, apart from the game's UI scale."],
   ahMode = L["What opens when you talk to an auctioneer: the AME window, which buys, sells and shows your auctions, or the game's own auction house window. The button on each swaps to the other, and AME remembers the last one you used."],
   openWithAH = L["When the game's auction house window opens, AME's window opens next to it."],
@@ -551,6 +558,9 @@ S.EFFECTS = {
   fontText = fontsChanged,
   fontHeading = fontsChanged,
   barTexture = fontsChanged,
+  look = function()
+    try(ns.Look and ns.Look.Change)
+  end,
   windowScale = function(value)
     if ns.App and ns.App.frame and ns.App.frame.SetScale then
       ns.App.frame:SetScale(value)

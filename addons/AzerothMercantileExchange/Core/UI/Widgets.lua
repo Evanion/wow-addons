@@ -15,6 +15,7 @@ W.COLORS = {
   up = { 0.3, 0.85, 0.45, 1 },
   down = { 1, 0.38, 0.35, 1 },
   panelHover = { 0.14, 0.15, 0.18, 1 }, -- buttons and inputs under the mouse
+  stripe = { 1, 1, 1, 0.025 }, -- every other row of a table
   rowHover = { 1, 1, 1, 0.08 }, -- list, menu and sidebar rows under the mouse
   rowSelected = { 0.2, 0.8, 1, 0.2 }, -- the picked row (accent; follows the theme)
   selected = { 0.2, 0.8, 1, 0.18 },
@@ -40,6 +41,31 @@ W.COLORS = {
     grey = { 0.33, 0.35, 0.37, 1 },
   },
 }
+
+-- the surfaces and text in the Fantasy look (Settings, Look); data colours and the accent stay
+local FANTASY = {
+  [W.COLORS] = {
+    bg = { 0.078, 0.063, 0.051, 0.97 },
+    panel = { 0.149, 0.114, 0.086, 1 },
+    border = { 0.29, 0.22, 0.161, 1 },
+    text = { 0.957, 0.925, 0.878, 1 },
+    dim = { 0.69, 0.635, 0.565, 1 },
+    panelHover = { 0.22, 0.165, 0.122, 1 },
+    stripe = { 0.667, 0.502, 0.337, 0.13 },
+  },
+  [W.COLORS.chart] = {
+    bg = { 0.09, 0.067, 0.051, 1 },
+    legendBg = { 0.066, 0.051, 0.039, 0.85 },
+    legendBorder = { 0.29, 0.22, 0.161, 1 },
+  },
+}
+local MODERN = {}
+for list, colors in pairs(FANTASY) do
+  MODERN[list] = {}
+  for key in pairs(colors) do
+    MODERN[list][key] = { unpack(list[key]) }
+  end
+end
 
 -- Text colours by role ("RRGGBB"), and helpers for |c escapes (defined in Init.lua so chat lines can use them too)
 W.HEX = ns.HEX
@@ -186,14 +212,36 @@ local FLAT = {
   edgeSize = 1,
 }
 
+W.skinned = setmetatable({}, { __mode = "k" }) -- every W.Skin'd frame: { its colour, its border }
+
+local function paint(frame, c, b)
+  frame:SetBackdropColor(c[1], c[2], c[3], c[4])
+  frame:SetBackdropBorderColor(b[1], b[2], b[3], b[4])
+end
+
+-- the look ("modern" | "fantasy") of the widgets here: the colours change in place, and what is made takes them.
+-- Buttons and ticks follow with the accent (W.SetTheme)
+function W.UseLook(name)
+  for list, colors in pairs(name == "fantasy" and FANTASY or MODERN) do
+    for key, c in pairs(colors) do
+      for i = 1, 4 do
+        list[key][i] = c[i]
+      end
+    end
+  end
+  for frame, s in pairs(W.skinned) do
+    paint(frame, s[1], s[2])
+  end
+end
+
 function W.Skin(frame, color, border)
   if not frame.SetBackdrop then
     Mixin(frame, BackdropTemplateMixin)
   end
   frame:SetBackdrop(FLAT)
   local c, b = color or W.COLORS.bg, border or W.COLORS.border
-  frame:SetBackdropColor(c[1], c[2], c[3], c[4])
-  frame:SetBackdropBorderColor(b[1], b[2], b[3], b[4])
+  paint(frame, c, b)
+  W.skinned[frame] = { c, b }
 end
 
 -- Whether text on this frame measures true. Not while its window is put out of sight at a speck's scale (the game's

@@ -102,6 +102,7 @@ Core\UI\Kit.lua
 Core\UI\Layout.lua
 Core\UI\Widgets.lua
 Core\UI\Common.lua
+Core\UI\Look.lua
 Core\UI\Help.lua
 Core\UI\DataTable.lua
 Core\UI\Parts\Primitives.lua

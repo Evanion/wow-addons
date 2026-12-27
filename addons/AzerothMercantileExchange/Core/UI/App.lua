@@ -411,7 +411,15 @@ function App:Create()
     return self.frame
   end
   local f = CreateFrame("Frame", "AMEWindow", UIParent, "BackdropTemplate")
-  Kit.Box(f, "bg", "frame")
+  Kit.Window(f, true, nil, {
+    title = "Azeroth Mercantile Exchange",
+    close = function()
+      App:Hide()
+    end,
+    moved = function()
+      App:SavePlace()
+    end,
+  })
   f:SetFrameStrata("HIGH")
   f:SetClampedToScreen(true)
   f:SetMovable(true)
@@ -510,9 +518,7 @@ function App:Create()
   end
 
   -- the auction house's own tabs hang under the window while it's open
-  local tabs = CreateFrame("Frame", nil, f)
-  tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, 1)
-  tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, 1)
+  local tabs = CreateFrame("Frame", nil, f) -- placed by KeepTabsOnScreen
   tabs:SetHeight(32)
   self.ahFrame = tabs
   self.ahRenderer = Layout.Renderer(tabs, self.ctx)
@@ -569,14 +575,19 @@ end
 -- off its bottom edge (the window grows down at the auction house, and the game clamps only the window itself)
 App.TABS_H = 33
 function App:KeepTabsOnScreen(at)
-  local f = self.frame
+  local f, tabs = self.frame, self.ahFrame
+  local under = Kit.Framed() and -4 or 1 -- the metal edge reaches 4 px below the window
+  tabs:ClearAllPoints()
+  tabs:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, under)
+  tabs:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, under)
+  local below = App.TABS_H + (under < 0 and 5 or 0)
   if f.SetClampRectInsets then
-    f:SetClampRectInsets(0, 0, 0, at and -App.TABS_H or 0)
+    f:SetClampRectInsets(0, 0, Kit.Cap(), at and -below or 0)
   end
   local bottom, top, left = f:GetBottom(), f:GetTop(), f:GetLeft()
-  if at and bottom and top and left and bottom < App.TABS_H then
+  if at and bottom and top and left and bottom < below then
     f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top + (App.TABS_H - bottom))
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top + (below - bottom))
   end
 end
 

@@ -75,7 +75,7 @@ Layout.Register("kpi", {
     -- rise / fall: the breadth bar under the value, rising in green, falling in red
     f.rise = f:CreateTexture(nil, "ARTWORK")
     f.fall = f:CreateTexture(nil, "ARTWORK")
-    f.top = Kit.Line(f, "TOP", "frameLit")
+    f.top = Kit.Line(f, "TOP", "cardTop")
     -- the board's KpiCard: a dim 11 px label, the value 17 px SemiBold with its change after it (12 px SemiBold,
     -- in its tone), a dim 11 px note; 7 px / 10 px padding
     f.label = Kit.Text(f, { size = 11, color = "dim" })
@@ -145,7 +145,7 @@ local function newRow(list, ctx)
   r.pill = CreateFrame("Frame", nil, r, "BackdropTemplate")
   r.pill:SetSize(PILL_W, 18)
   r.pill:SetPoint("LEFT", 12, 0)
-  Kit.Box(r.pill, "control", false)
+  Kit.Box(r.pill, "pill", false)
   r.pill.text = Kit.Text(r.pill, { size = 9, justify = "CENTER" })
   r.pill.text:SetPoint("CENTER", 0, 0)
   r.button = Kit.Button(r)
@@ -245,10 +245,8 @@ Layout.Register("actionlist", {
     local hasTitle = framed and p.title ~= nil
     f.title:SetShown(hasTitle)
     f.title:SetText(p.title or "")
-    f.rule:ClearAllPoints()
-    f.rule:SetPoint("TOPLEFT", 0, -32)
-    f.rule:SetPoint("TOPRIGHT", 0, -32)
     f.rule:SetShown(hasTitle)
+    Kit.PanelTitle(f, 12, -9, -32)
     f.body:ClearAllPoints()
     f.body:SetPoint("TOPLEFT", 0, hasTitle and -32 or 0)
     f.body:SetPoint("BOTTOMRIGHT")
@@ -371,10 +369,10 @@ Layout.Register("sidebar", {
       b.text:SetText(e.label or "")
       if e.heading then
         Kit.SetFont(b.text, "ui", 11)
-        Kit.SetColor(b.text, "dim")
+        Kit.SetColor(b.text, "sideHead")
       else
         Kit.SetFont(b.text, "ui", 12)
-        Kit.SetColor(b.text, e.link and "link" or e.tone or (e.selected and "white" or "heading"))
+        Kit.SetColor(b.text, e.link and "link" or e.tone or (e.selected and "white" or "sideItem"))
       end
       b.count:SetText(e.count and tostring(e.count) or "")
       local row = Kit.Row()
