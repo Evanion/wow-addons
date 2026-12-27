@@ -14,7 +14,7 @@ def sections():
     """[(title, [point, ...]), ...] as Guide.SECTIONS has them."""
     with open(GUIDE, encoding="utf-8") as f:
         src = f.read()
-    src = src[src.index("Guide.SECTIONS = {") : src.index("\nlocal PER_LINE")]
+    src = src[src.index("Guide.SECTIONS = {") : src.index("\n-- Tree()")]
     parts = re.findall(r'"((?:[^"\\]|\\.)*)"|(\.\.)|([{},])', re.sub(r"^\s*--.*$", "", src, flags=re.M))
     out, depth, join = [], 0, False
     for text, dots, mark in parts:

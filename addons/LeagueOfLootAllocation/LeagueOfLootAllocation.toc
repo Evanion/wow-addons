@@ -83,6 +83,7 @@ Core\UI\Parts\Items.lua
 Core\UI\Parts\Table.lua
 Core\UI\Parts\Chart.lua
 Core\UI\Parts\Loot.lua
+Core\UI\Parts\Book.lua
 Core\UI\Screens\Bis.lua
 Core\UI\Screens\Compare.lua
 Core\UI\Screens\Damage.lua

@@ -37,8 +37,7 @@ for name, hex in pairs({
   pill = "#1d2027", -- behind a row's kind (CRAFT, BUY)
   sideHead = "#9a9fa8", -- a sidebar's captions
   sideItem = "#ffd100", -- and its entries
-  pageLink = "#8bb8ff", -- on a page to read (the Guide)
-  pageStrong = "#ffffff",
+  pageStrong = "#ffffff", -- a term on a page to read (the Guide)
   -- charts
   chartMarket = "#4dd9c8",
   chartLowest = "#7fdc8a",
@@ -57,7 +56,6 @@ for name, hex in pairs({
   pill = "#00000047",
   sideHead = "#f2cd6b",
   sideItem = "#e3d8c6",
-  pageLink = "#062a5c",
   pageStrong = "#3d1004",
 }) do
   fantasy.color[name] = hex

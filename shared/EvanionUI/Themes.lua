@@ -55,6 +55,7 @@ local T = {
     pageHeading = "#ffd100",
     pageText = "#cfcdc7",
     pageDim = "#9a9fa8",
+    pageLink = "#8bb8ff",
   },
 
   font = {
@@ -128,6 +129,7 @@ T.themes = {
       pageText = "#1c0e06",
       pageMark = "#7d4a1c",
       pageDim = "#2a1a0c",
+      pageLink = "#062a5c",
     },
     gradient = { -- the colour at the bottom; the one above is at the top
       panel = "#1e1712",

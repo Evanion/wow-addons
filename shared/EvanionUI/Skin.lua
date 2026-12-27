@@ -285,3 +285,34 @@ function Kit.Page(f)
   holder:SetScript("OnSizeChanged", size)
   size(nil, holder:GetWidth() or 1, holder:GetHeight() or 1)
 end
+
+-- -------------------------------------------------------------------------------------------------- a book
+
+-- Kit.BookPages(rows, height) -> how many pages; each row = { h, gap (under it), keep? (never last on a page: a
+-- heading),
+-- space? (over it, not at a page's top) } gets its page and y. A row moves to the next page whole.
+function Kit.BookPages(rows, height)
+  local page, y = 1, 0
+  for i, r in ipairs(rows) do
+    local over = y > 0 and r.space or 0
+    local need, j = over + r.h, i
+    while rows[j].keep and rows[j + 1] do -- a heading needs room for what it heads
+      need = need + rows[j].gap + (rows[j + 1].space or 0) + rows[j + 1].h
+      j = j + 1
+    end
+    if y > 0 and y + need > height then
+      page, y, over = page + 1, 0, 0
+    end
+    r.page, r.y = page, y + over
+    y = r.y + r.h + r.gap
+  end
+  return page
+end
+
+-- a book's margins and text sizes: a parchment page has worn edges and a fold
+function Kit.BookSizes()
+  if Kit.theme.pageTint then
+    return { x = 40, top = 26, bottom = 40, fold = 72, title = 20, heading = 15, text = 13, line = 5 }
+  end
+  return { x = 18, top = 14, bottom = 12, fold = 36, title = 16, heading = 13, text = 12, line = 3 }
+end
