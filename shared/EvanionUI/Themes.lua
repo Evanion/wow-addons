@@ -124,10 +124,10 @@ T.themes = {
       slotMetal = "#a87a4d",
       page = "#c9ae83",
       pageLine = "#4a3829",
-      pageHeading = "#3a1606",
+      pageHeading = "#260e03",
       pageText = "#1c0e06",
       pageMark = "#7d4a1c",
-      pageDim = "#3d2814",
+      pageDim = "#2a1a0c",
     },
     gradient = { -- the colour at the bottom; the one above is at the top
       panel = "#1e1712",
