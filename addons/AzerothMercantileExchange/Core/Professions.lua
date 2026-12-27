@@ -268,6 +268,26 @@ function Professions.SyncSkills(char)
   return changed
 end
 
+-- Pure: the recorded professions a character has unlearned: no longer in its spellbook. None while the spellbook
+-- can't be read in full (empty, or an entry without its skill line). -> { [skillLine] = true }
+function Professions.Unlearned(char)
+  local has, out = {}, {}
+  for _, s in ipairs(char.spellbook or {}) do
+    if not s.skillLine or s.skillLine == 0 then
+      return out
+    end
+    has[s.skillLine] = true
+  end
+  if next(has) then
+    for line in pairs(char.professions or {}) do
+      if not has[line] then
+        out[line] = true
+      end
+    end
+  end
+  return out
+end
+
 -- Pure: the spellbook's professions AME hasn't recorded on a character, nor tried this session (tried: { [line] })
 -- -> { skillLine, ... } in the spellbook's order
 function Professions.ToScan(char, tried)
@@ -279,6 +299,33 @@ function Professions.ToScan(char, tried)
     end
   end
   return out
+end
+
+-- Forget what the character has unlearned: only what the spellbook lacks twice, UNLEARN_WAIT apart, as it can be
+-- read half loaded at login
+Professions.UNLEARN_WAIT = 5
+
+function Professions:DropUnlearned(char)
+  local gone = Professions.Unlearned(char)
+  if self.dropping or not next(gone) then
+    return
+  end
+  self.dropping = true
+  C_Timer.After(Professions.UNLEARN_WAIT, function()
+    self.dropping = nil
+    char.spellbook = Professions.Spellbook(_G.GetProfessions, _G.GetProfessionInfo)
+    local dropped = false
+    for line in pairs(Professions.Unlearned(char)) do
+      if gone[line] then
+        char.professions[line] = nil
+        dropped = true
+      end
+    end
+    if dropped then
+      self.changed = true -- goes out with the next sync
+      ns.Events.Fire("RecipesChanged")
+    end
+  end)
 end
 
 function Professions:RecordSpellbook()
@@ -299,6 +346,7 @@ function Professions:RecordSpellbook()
   if Professions.SyncSkills(chars[key]) or lines(chars[key].spellbook) ~= before then
     ns.Events.Fire("RecipesChanged") -- a skill changed, or a profession learned: Record counts it
   end
+  self:DropUnlearned(chars[key])
 end
 
 -- ------------------------------------------------------------------------------------------------ recording
