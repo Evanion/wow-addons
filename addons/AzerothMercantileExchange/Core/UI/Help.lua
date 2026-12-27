@@ -2349,12 +2349,28 @@ end
 -- examples: AME's own elements, drawn in an article. Each builder makes a frame in `parent` and returns it with
 -- its height set (width: the article's width).
 
+-- an example's text: the Guide's own font, size and line spacing. font: the game's font it stands for (its colour)
+local LOOKS = {
+  GameFontHighlightSmall = { size = 12, color = "text" },
+  GameFontDisableSmall = { size = 12, color = "dim" },
+  GameFontHighlight = { size = 13, color = "text" },
+  GameFontHighlightLarge = { size = 16, color = "text" },
+}
+local function words(parent, font, justify)
+  local look = LOOKS[font]
+  local t = ns.Kit.Text(parent, { size = look.size, color = look.color, justify = justify })
+  if t.SetSpacing then
+    t:SetSpacing(3)
+  end
+  return t
+end
+
 local function row(parent, y, left, right, leftW)
-  local a = W.Text(parent, "GameFontHighlightSmall")
+  local a = words(parent, "GameFontHighlightSmall")
   a:SetPoint("TOPLEFT", 10, y)
   a:SetWidth(leftW or 120)
   a:SetText(left)
-  local b = W.Text(parent, "GameFontHighlightSmall")
+  local b = words(parent, "GameFontHighlightSmall")
   b:SetPoint("TOPLEFT", 10 + (leftW or 120) + 8, y)
   b:SetPoint("RIGHT", parent, "RIGHT", -10, 0)
   b:SetWordWrap(true)
@@ -2387,10 +2403,10 @@ end
 
 -- a label / value line like the sidebar cards
 local function pair(parent, y, label, value)
-  local a = W.Text(parent, "GameFontDisableSmall")
+  local a = words(parent, "GameFontDisableSmall")
   a:SetPoint("TOPLEFT", 10, y)
   a:SetText(label)
-  local b = W.Text(parent, "GameFontHighlightSmall", "RIGHT")
+  local b = words(parent, "GameFontHighlightSmall", "RIGHT")
   b:SetPoint("TOPRIGHT", -10, y)
   b:SetText(value)
 end
@@ -2466,14 +2482,14 @@ Help.EXAMPLES = {
       line:SetHeight(1)
       line:SetPoint("TOPLEFT", f, "TOPLEFT", xOf(1) + bw / 2 + 3, -y)
       line:SetPoint("RIGHT", f, "TOPLEFT", 150, 0)
-      local t = W.Text(f, "GameFontHighlightSmall")
+      local t = words(f, "GameFontHighlightSmall")
       t:SetPoint("LEFT", f, "TOPLEFT", 156, -y)
       t:SetPoint("RIGHT", f, "RIGHT", -10, 0)
       t:SetWordWrap(true)
       t:SetText(l[2])
     end
     for i, word in ipairs({ W.Color("good", L["Up"]), W.Color("bad", L["Down"]) }) do
-      local t = W.Text(f, "GameFontDisableSmall", "CENTER")
+      local t = words(f, "GameFontDisableSmall", "CENTER")
       t:SetPoint("TOP", f, "TOPLEFT", xOf(i), -158)
       t:SetText(word)
     end
@@ -2518,13 +2534,13 @@ Help.EXAMPLES = {
     edge:SetPoint("TOPLEFT", 1, -1)
     edge:SetPoint("TOPRIGHT", -1, -1)
     W.Fill(edge, W.COLORS.accent)
-    local title = W.Text(f, "GameFontHighlightLarge")
+    local title = words(f, "GameFontHighlightLarge")
     title:SetPoint("TOPLEFT", 12, -8)
     title:SetText(L["Post at %s"]:format(W.Money(18700)))
-    local unit = W.Text(f, "GameFontDisableSmall")
+    local unit = words(f, "GameFontDisableSmall")
     unit:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 6, 1)
     unit:SetText(L["per unit"])
-    local info = W.Text(f, "GameFontDisableSmall")
+    local info = words(f, "GameFontDisableSmall")
     info:SetPoint("BOTTOMLEFT", 12, 8)
     info:SetPoint("RIGHT", -10, 0)
     info:SetWordWrap(false)
@@ -2544,6 +2560,7 @@ Help.EXAMPLES = {
       { L["Quick %s"]:format(W.Money(13800)) },
     }) do
       local btn = W.Button(f, b[1], 80, 22)
+      ns.Kit.SetFont(btn.label, "ui", 11)
       btn:SetWidth(math.ceil(btn.label:GetStringWidth() or 60) + 20)
       if i == 1 then
         W.Primary(btn) -- Market, the bar's main action
@@ -2557,7 +2574,7 @@ Help.EXAMPLES = {
       prev = btn
       buttons[i] = btn
     end
-    local conf = W.Text(f, "GameFontDisableSmall")
+    local conf = words(f, "GameFontDisableSmall")
     conf:SetPoint("RIGHT", prev, "LEFT", -12, 0)
     conf:SetText(L["Confidence"] .. " " .. W.Confidence("high"))
     -- no room for the buttons beside the price: under it, as many on a line as fit, the last one Market
@@ -2597,10 +2614,10 @@ Help.EXAMPLES = {
   verdict = function(parent)
     local f = panel(parent, 96)
     pair(f, -8, L["Verdict"], W.SignalGlyph("sell"))
-    local head = W.Text(f, "GameFontHighlight")
+    local head = words(f, "GameFontHighlight")
     head:SetPoint("TOPLEFT", 10, -28)
     head:SetText(L["Pricier than usual"])
-    local why = W.Text(f, "GameFontHighlightSmall")
+    local why = words(f, "GameFontHighlightSmall")
     why:SetPoint("TOPLEFT", 10, -48)
     why:SetPoint("RIGHT", f, "RIGHT", -10, 0)
     why:SetWordWrap(true)
@@ -2629,7 +2646,7 @@ Help.EXAMPLES = {
       sw:SetSize(r[3], r[4])
       sw:SetPoint("LEFT", f, "TOPLEFT", 12, -14 - (k - 1) * 16)
       sw:SetColorTexture(r[1][1], r[1][2], r[1][3], 1)
-      local t = W.Text(f, "GameFontHighlightSmall")
+      local t = words(f, "GameFontHighlightSmall")
       t:SetPoint("LEFT", f, "TOPLEFT", 30, -14 - (k - 1) * 16)
       t:SetText(r[2])
     end
@@ -2649,6 +2666,7 @@ Help.EXAMPLES = {
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(24)
     local btn = W.Button(f, W.SignalGlyph("buy") .. (W.ARROW_DOWN or " v"), 80, 24)
+    ns.Kit.SetFont(btn.label, "ui", 11)
     btn:SetPoint("LEFT", 0, 0)
     return f
   end,
@@ -2686,7 +2704,7 @@ for i, shape in ipairs({
     box:SetPoint("TOPLEFT", 8, -8)
     box:SetSize(120, CHART - 8)
     drawCandles(f, 12, 12, 112, CHART - 16, shape[1])
-    local t = W.Text(f, "GameFontHighlightSmall")
+    local t = words(f, "GameFontHighlightSmall")
     t:SetPoint("TOPLEFT", 138, -8)
     t:SetWordWrap(true)
     t:SetText(shape[2])

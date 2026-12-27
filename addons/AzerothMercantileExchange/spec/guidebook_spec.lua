@@ -111,5 +111,26 @@ describe("Guide book", function()
       assert.are.equal("1 of 1", f.numbers[1]:GetText())
       assert.is_false(f.next:IsShown())
     end)
+
+    it("draws every example in the Guide's own font", function()
+      local drawn = 0
+      for name, make in pairs(ns.Help.EXAMPLES) do
+        local made = {}
+        local text = ns.Kit.Text
+        ns.Kit.Text = function(...)
+          local fs = text(...)
+          made[#made + 1] = fs
+          return fs
+        end
+        local e = make(UIParent)
+        ns.Kit.Text = text
+        if e.Fit then
+          e:Fit(355)
+        end
+        assert.is_true(#made > 0 or name == "signalFilter", name)
+        drawn = drawn + 1
+      end
+      assert.is_true(drawn >= 12)
+    end)
   end)
 end)
