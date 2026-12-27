@@ -179,3 +179,26 @@ describe("Trades in the game", function()
     assert.is_false(ns.TradeLog.Told(22721, "Velise")) -- an awarded item is still said as before
   end)
 end)
+
+describe("awards waiting for a trade", function()
+  local Trades = load({ "Core/Loot/Trades.lua" }).Trades
+  local NOW = 1000000
+
+  local function item(id, player, ago)
+    return { it = { id = id, award = player and { p = player } }, t = NOW - ago }
+  end
+
+  it("are the player's own, from the last hours", function()
+    local fresh = item(18422, "Velise", 600)
+    local list = { item(277172, "Velise", 2 * 86400), item(18422, "Orwyn", 600), item(17064, nil, 600), fresh }
+    assert.same({ fresh.it }, Trades.Owed(list, "Velise", NOW))
+  end)
+
+  it("end when the item came from the boss's loot, one copy at a time", function()
+    local a, b = item(18422, "Velise", 600), item(18422, "Velise", 500)
+    Trades.Given({ a, b }, 18422, "Orwyn", NOW)
+    assert.equals(2, #Trades.Owed({ a, b }, "Velise", NOW))
+    Trades.Given({ a, b }, 18422, "Velise", NOW)
+    assert.same({ b.it }, Trades.Owed({ a, b }, "Velise", NOW))
+  end)
+end)
