@@ -93,7 +93,11 @@ Core\Overview.lua
 Core\GuildPage.lua
 Core\RecipeAsk.lua
 Core\CraftingPage.lua
+Libs\EvanionUI\Themes.lua
 Core\UI\Tokens.lua
+Libs\EvanionUI\Kit.lua
+Libs\EvanionUI\Skin.lua
+Libs\EvanionUI\Looks.lua
 Core\UI\Kit.lua
 Core\UI\Layout.lua
 Core\UI\Widgets.lua

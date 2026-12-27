@@ -67,14 +67,14 @@ function Trade.LadderLook(r)
     Kit.SetFont(r.money, "ui", sel and 13 or 12)
   elseif layout == "buttons" then
     if sel then
-      Kit.Box(r, Kit.Selected(), Kit.Accent())
+      Kit.Box(r, "on", "onLine")
     else
       Kit.Box(r, r.hot and "lineSoft" or "control", "controlLine")
     end
     Kit.SetColor(r.label, sel and "white" or "soft")
   else
     if sel then
-      Kit.Box(r, Kit.Selected(), Kit.Accent())
+      Kit.Box(r, "on", "onLine")
     else
       Kit.Box(r, r.hot and "lineSoft" or "control", "controlLine")
     end
@@ -326,7 +326,7 @@ Layout.Register("buycard", {
     f.qtyLabel = Kit.Text(f, { size = 12, color = "dim" })
     f.qtyLabel:SetText(L["Buy"])
     f.box = CreateFrame("EditBox", nil, f, "BackdropTemplate")
-    Kit.Box(f.box, "bg", "controlLine")
+    Kit.Box(f.box, "field", "controlLine")
     Kit.SetFont(f.box, "ui", 11)
     Kit.SetColor(f.box, "soft")
     f.box:SetTextInsets(6, 6, 0, 0)

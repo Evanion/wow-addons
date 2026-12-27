@@ -484,7 +484,10 @@ describe("Market", function()
 
     before_each(function()
       addon.load({
+        "Libs/EvanionUI/Themes.lua",
         "Core/UI/Tokens.lua",
+        "Libs/EvanionUI/Kit.lua",
+        "Libs/EvanionUI/Skin.lua",
         "Core/UI/Kit.lua",
         "Core/UI/Layout.lua",
         "Core/UI/Widgets.lua",

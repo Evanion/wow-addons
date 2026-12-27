@@ -5,7 +5,7 @@
 --   Kit.C("panel") -> { r, g, b, 1 }       Kit.Hex("dim") -> "9a9fa8"       Kit.Color("dim", text)
 --   Kit.Use(theme)           the theme everything is drawn in from now on ("modern" | "fantasy"); Kit.theme is its data
 --   Kit.With(theme, fn)      fn() draws in that theme; Kit.name is the theme used now, before and after
---   Kit.Accent()
+--   Kit.Accent()            Kit.SetAccent({ r, g, b })   the addon's accent, and another one
 --   Kit.Text(parent, opts)   opts.font "ui" | "display", opts.size, opts.color, opts.justify, opts.wrap
 --   Kit.SetFont(fs, font, size, bold), Kit.SetColor(fs, color)
 --   Kit.Box(frame, fill, line), Kit.Fill(tex, color), Kit.Line(frame, side, color), Kit.Chrome(frame)
@@ -63,27 +63,36 @@ local function shade(c, ratio)
   return { 0, 0, 0, 1 }
 end
 
-local accent = { T.accent[1] / 255, T.accent[2] / 255, T.accent[3] / 255, 1 }
--- what a theme may colour apart, and Modern draws in the accent and its shades
-local DERIVED = {
-  accent = Kit.Hex(accent), -- text and marks in the accent
-  pageMark = Kit.Hex(accent),
-  primary = Kit.Hex(shade(accent, T.primaryContrast)),
-  primaryHover = Kit.Hex(shade(accent, T.primaryHoverContrast)),
-  primaryLine = Kit.Hex(accent),
-  focus = Kit.Hex(accent), -- the text field being typed in
-  mark = Kit.Hex(accent), -- a check's mark
-  markLine = Kit.Hex(accent),
-  onLine = Kit.Hex(accent),
-}
-DERIVED.on = DERIVED.primary
-local BASE = {}
+local OWN = {} -- the colours before any theme
 for name, hex in pairs(T.color) do
-  BASE[name] = hex
+  OWN[name] = hex
 end
-for name, hex in pairs(DERIVED) do
-  BASE[name] = "#" .. hex
+local accent, base
+
+-- the colours without a theme: the addon's own, and those a theme may colour apart, which Modern draws in the accent
+-- and its shades
+local function setBase(rgb)
+  accent = { rgb[1] / 255, rgb[2] / 255, rgb[3] / 255, 1 }
+  local plain = "#" .. Kit.Hex(accent)
+  local primary = "#" .. Kit.Hex(shade(accent, T.primaryContrast))
+  local dark = T.selectedShade -- what is switched on: the accent this dark, or as a primary button
+  base = {
+    accent = plain, -- text and marks in the accent
+    pageMark = plain,
+    primary = primary,
+    primaryHover = "#" .. Kit.Hex(shade(accent, T.primaryHoverContrast)),
+    primaryLine = plain,
+    focus = plain, -- the text field being typed in
+    mark = plain, -- a check's mark
+    markLine = plain,
+    on = dark and "#" .. Kit.Hex({ accent[1] * dark, accent[2] * dark, accent[3] * dark }) or primary,
+    onLine = plain,
+  }
+  for name, hex in pairs(OWN) do
+    base[name] = hex
+  end
 end
+setBase(T.accent)
 
 function Kit.Accent()
   return accent
@@ -97,7 +106,7 @@ function Kit.Use(name)
   for key in pairs(T.color) do
     T.color[key] = nil
   end
-  for key, hex in pairs(BASE) do
+  for key, hex in pairs(base) do
     T.color[key] = hex
   end
   for key, hex in pairs(theme.color or {}) do
@@ -108,6 +117,12 @@ function Kit.Use(name)
   end
 end
 Kit.Use("modern")
+
+-- another accent (AME: the market you look at), { r, g, b } of 255; what is drawn already is the addon's to redraw
+function Kit.SetAccent(rgb)
+  setBase(rgb)
+  Kit.Use(Kit.name)
+end
 
 function Kit.With(name, fn)
   local was = Kit.name

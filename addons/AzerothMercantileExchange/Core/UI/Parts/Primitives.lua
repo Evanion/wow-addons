@@ -75,18 +75,17 @@ Layout.Register("text", {
 
 local VARIANT = {
   normal = { fill = "control", line = "controlLine", text = "soft" },
-  disabled = { fill = "control", line = "controlLine", text = "dim", alpha = 0.45 },
+  disabled = { fill = "off", line = "offLine", text = "offText" },
 }
 
 local function look(b)
   local v, hot = b.variant or "normal", b.hot
   if v == "primary" then
-    local p = Kit.Primary()
-    Kit.Box(b, hot and Kit.PrimaryHover() or p, Kit.Accent()) -- muted fill, the accent as its border
-    Kit.SetColor(b.label, b.color or "white")
+    Kit.Box(b, hot and "primaryHover" or "primary", "primaryLine") -- muted fill, the accent as its border
+    Kit.SetColor(b.label, b.color or "primaryText")
   elseif v == "selected" then
-    Kit.Box(b, Kit.Selected(), Kit.Accent())
-    Kit.SetColor(b.label, b.color or "white")
+    Kit.Box(b, "on", "onLine")
+    Kit.SetColor(b.label, b.color or "onText")
   else
     local s = VARIANT[v] or VARIANT.normal
     Kit.Box(b, hot and v ~= "disabled" and "lineSoft" or s.fill, s.line)
@@ -96,7 +95,7 @@ local function look(b)
     local r, g, bl = b.label:GetTextColor()
     b.icon:SetVertexColor(r or 1, g or 1, bl or 1, 1)
   end
-  b:SetAlpha(v == "disabled" and 0.45 or 1)
+  b:SetAlpha(v == "disabled" and Kit.theme.offAlpha or 1)
   if b.Snap then
     b:Snap() -- the label may have changed: back on a whole pixel
   end
@@ -260,7 +259,7 @@ local DOUBLE_CLICK = 0.4
 
 local function newInput(parent, ctx)
   local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-  Kit.Box(box, "bg", "controlLine")
+  Kit.Box(box, "field", "controlLine")
   Kit.SetFont(box, "ui", 11)
   Kit.SetColor(box, "soft")
   box:SetTextInsets(7, 7, 0, 0)
@@ -313,11 +312,11 @@ local function newInput(parent, ctx)
     end
   end)
   box:SetScript("OnEditFocusGained", function(self)
-    Kit.Box(self, "bg", Kit.Accent())
+    Kit.Box(self, "field", "focus")
     drawCoins(self)
   end)
   box:HookScript("OnEditFocusLost", function(self)
-    Kit.Box(self, "bg", "controlLine")
+    Kit.Box(self, "field", "controlLine")
     drawCoins(self)
   end)
   -- a double-click (two clicks within DOUBLE_CLICK seconds): empty the box, without sending the emptied text
@@ -443,8 +442,8 @@ Layout.Register("check", {
       dispatch(ctx, self.props, { checked = self.checked })
     end)
     function b:Draw()
-      Kit.Box(self.box, "bg", self.checked and Kit.Accent() or "controlLine")
-      Kit.Fill(self.mark, Kit.Accent())
+      Kit.Box(self.box, "field", self.checked and "markLine" or "controlLine")
+      Kit.Fill(self.mark, "mark")
       self.mark:SetShown(self.checked)
     end
     return b

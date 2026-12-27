@@ -1,5 +1,5 @@
 -- Writes docs/ux/design/tokens.css from docs/ux/design/tokens.lua: the colours and fonts as CSS variables (the
--- defaults on :root, so a component drawn alone has them), each faction theme's accent with the shades derived from
+-- defaults on :root, so a component drawn alone has them), each market's accent with the shades derived from
 -- it (.th-horde / .th-alliance / .th-goblin), and the player's own faction colour (.fa-horde / .fa-alliance).
 --   lua5.1 scripts/design-tokens.lua
 local T = dofile("docs/ux/design/tokens.lua")
@@ -54,12 +54,12 @@ for _, k in ipairs(keys) do
 end
 base[#base + 1] = "--font-ui:" .. T.font.ui
 base[#base + 1] = "--font-display:" .. T.font.display
-for _, v in ipairs(accentVars(T.themes[1])) do -- the default theme
+for _, v in ipairs(accentVars(T.markets[1])) do -- the default theme
   base[#base + 1] = v
 end
 base[#base + 1] = "--faction:" .. rgb(T.factions[1].color) -- the default faction
 out[#out + 1] = ":root{" .. table.concat(base, ";") .. "}"
-for _, theme in ipairs(T.themes) do
+for _, theme in ipairs(T.markets) do
   out[#out + 1] = ".th-" .. theme.key .. "{" .. table.concat(accentVars(theme), ";") .. "}"
 end
 
