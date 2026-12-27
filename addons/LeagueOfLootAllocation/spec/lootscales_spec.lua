@@ -21,6 +21,7 @@ describe("LootScales", function()
     "Generated/LootScales.lua",
     "Core/Items.lua",
     "Core/Procs.lua",
+    "Core/Talents.lua",
     "Core/Gear.lua",
     "Core/Usable.lua",
     "Core/Recommend.lua",
@@ -82,6 +83,21 @@ describe("LootScales", function()
     assert.is_nil(ns.LootScales.Damage(arms, -20))
     assert.is_nil(ns.LootScales.Damage(ns.LootScales.For(4, nil, D), 100)) -- a healer
     assert.is_nil(ns.LootScales.Damage(ns.LootScales.For(17, nil, D), 100)) -- a tank
+  end)
+
+  it("counts a Restoration druid's Bloom: a crit legging is no upgrade over one with more spirit", function()
+    local w = ns.LootScales.For(4, nil, D).weights
+    assert.near(2.25, w.spirit / w.healing, 0.01)
+    assert.near(0.99, w.intellect / w.healing, 0.01)
+    local swap = 12 * w.healing + 2 * w.intellect + 28 * w.crit - 19 * w.spirit
+    assert.is_true(swap < 0)
+  end)
+
+  it("counts a mage's intellect as simulated", function()
+    for tree, want in ipairs({ 0.95, 0.76, 0.45 }) do -- Arcane, Fire, Frost
+      local w = ns.LootScales.For(6, tree, D).weights
+      assert.near(want, w.intellect / w.spellDamage, 0.01)
+    end
   end)
 
   it("leaves the spec's own default scale as it is", function()

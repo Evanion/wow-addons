@@ -7,11 +7,27 @@ local _, ns = ...
 local LootScales = {}
 ns.LootScales = LootScales
 
-LootScales.VERSION = 10 -- raised with every change, and carried in every loot report
+LootScales.VERSION = 11 -- raised with every change, and carried in every loot report
 
 -- [Scales.DefaultRef] = { spec, factor, dps? }, filled in by Generated/LootScales.lua. dps: about what 1000 points are
 -- worth in damage a second, as simulated; only for specs that deal damage
 LootScales.SCALES = {}
+
+-- the talents a raider of the spec takes that its default scale leaves out (Core/Talents.lua adds the player's own to
+-- it in tooltips); the same for everyone. A Restoration druid's Bloom heals for your spirit: without it a point of
+-- spirit counts half of what it is worth (docs/research/healing.md). An Arcane or Fire mage's Arcane Blast turns
+-- intellect into damage (docs/research/scales/mage.md). The other default scales match the simulations as they are.
+LootScales.TALENTS = {
+  -- Bloom, Nature's Splendor, Living Spirit, Heart of the Wild
+  ["preset:4"] = { [1328621] = 1, [1223083] = 1, [1309631] = 3, [17003] = 5 },
+  ["preset:6:arcane"] = { [400574] = 1, [11232] = 5 }, -- Arcane Blast, Arcane Mind
+  ["preset:6:fire"] = { [400574] = 1 },
+}
+
+-- WithTalents(scale, ref) -> the default scale with those talents counted
+function LootScales.WithTalents(scale, ref)
+  return ns.Talents.Apply(scale, LootScales.TALENTS[ref])
+end
 
 -- For(spec, tree, data, build) -> the loot scale for a character of that spec whose talents are mostly in that tree
 -- (nil when not known), of that build (Scales.Build), a fresh copy; or nil. data = LOLA_Data (its scales)
@@ -32,6 +48,7 @@ function LootScales.For(spec, tree, data, build)
   if not scale then
     return nil
   end
+  scale = LootScales.WithTalents(scale, ref)
   local weights = {}
   for stat, w in pairs(scale.weights) do
     weights[stat] = w * row.factor
