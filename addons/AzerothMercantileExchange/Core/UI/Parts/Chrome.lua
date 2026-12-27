@@ -50,6 +50,8 @@ end
 
 -- ------------------------------------------------------------------------------------------------ title bar
 
+local BESIDE_PORTRAIT = 58 -- where the bar's buttons start in a window with a portrait
+
 Layout.Register("titlebar", {
   props = {
     tabs = "table",
@@ -195,6 +197,13 @@ Layout.Register("titlebar", {
     function f:Draw()
       local p = self.props
       Kit.Fill(self.mark, Kit.Accent())
+      -- in the metal frame its strip has the name and the close button, and the portrait takes the logo's place
+      local framed, card = Kit.Framed(), Kit.theme.tabs == "card"
+      for _, part in ipairs({ self.mark, self.logo, self.brand, self.close }) do
+        part:SetShown(not framed)
+      end
+      self.bell:ClearAllPoints()
+      self.bell:SetPoint("RIGHT", framed and self or self.close, framed and "RIGHT" or "LEFT", framed and -10 or -4, 0)
       -- what fits: the left side (brand, Back, Forward, market, the AH's buttons) and the tabs and icons on the
       -- right must not meet. Too full: the name folds to "AME".
       local fullName = Kit.Color(Kit.Faction(), "Azeroth") .. " Mercantile Exchange"
@@ -210,14 +219,20 @@ Layout.Register("titlebar", {
       local tf = p.tradingFor
       local forText = tf and (L["For: %s"]:format(tf.label) .. " ▾")
       local forW = tf and (width(self.tradingFor.label, forText) + 20 + 6) or 0
-      local fixedW = 14 + 16 + 8 + 12 + 26 + 4 + 26 + 6 + marketW + forW + 16
+      local fixedW = (framed and BESIDE_PORTRAIT or 14 + 16 + 8 + 12) + 26 + 4 + 26 + 6 + marketW + forW + 16
       local ahFull = p.ah and (width(self.scan.label, p.scan and p.scan.label or L["Full scan"]) + 26 + 17) or 0
       local room = (self.GetWidth and self:GetWidth() or 0) - tabsW - fixedW
       local nameW = width(self.brand, fullName)
       local short = p.compact or room > 0 and nameW + ahFull > room
       self.brand:SetText(short and "AME" or fullName)
       self.back:ClearAllPoints()
-      self.back:SetPoint("LEFT", self.brand, "RIGHT", 12, 0)
+      self.back:SetPoint(
+        "LEFT",
+        framed and self or self.brand,
+        framed and "LEFT" or "RIGHT",
+        framed and BESIDE_PORTRAIT or 12,
+        0
+      )
       self.back.variant = p.back and "normal" or "disabled"
       self.forward:ClearAllPoints()
       self.forward:SetPoint("LEFT", self.back, "RIGHT", 4, 0)
@@ -255,10 +270,10 @@ Layout.Register("titlebar", {
         local t = p.tabs[i]
         local b = self.tabs[i]
         if not b then
-          b = CreateFrame("Button", nil, self)
+          b = CreateFrame("Button", nil, self, "BackdropTemplate")
           b.text = Kit.Text(b, { font = "display", size = 13, justify = "CENTER" })
           b.text:SetPoint("CENTER", 0, 0)
-          b.line = Kit.Line(b, "BOTTOM", Kit.Accent(), 2)
+          b.line = Kit.Line(b, card and "TOP" or "BOTTOM", Kit.Accent(), 2)
           b.glow = b:CreateTexture(nil, "BACKGROUND")
           b.glow:SetAllPoints()
           b:SetScript("OnClick", function(btn)
@@ -269,14 +284,21 @@ Layout.Register("titlebar", {
         b.key = t[1]
         b.text:SetText(t[2])
         local on = t[1] == p.active
-        Kit.SetColor(b.text, on and "white" or "tab")
-        Kit.Fill(b.line, Kit.Accent())
+        Kit.SetColor(b.text, on and (card and "heading" or "white") or "tab")
+        Kit.Fill(b.line, card and "tabTop" or Kit.Accent())
         b.line:SetShown(on)
         local a = Kit.Accent()
-        b.glow:SetColorTexture(a[1], a[2], a[3], on and 0.14 or 0)
-        b:SetSize(math.ceil(b.text:GetStringWidth() or 0) + 20, 40)
+        b.glow:SetColorTexture(a[1], a[2], a[3], on and not card and 0.14 or 0)
+        if card and on then
+          Kit.Box(b, "tabOpen", "tabLine")
+        elseif card then
+          b:SetBackdrop(nil)
+        end
+        local h = card and 32 or 40 -- a card stands on the bar's lower edge
+        b:SetSize(math.ceil(b.text:GetStringWidth() or 0) + 20, h)
         b:ClearAllPoints()
-        b:SetPoint("RIGHT", anchor, "LEFT", anchor == self.cog and -8 or -2, 0)
+        local first = anchor == self.cog
+        b:SetPoint("RIGHT", anchor, "LEFT", first and -8 or -2, first and (h - 40) / 2 or 0)
         b:Show()
         anchor = b
       end
@@ -365,11 +387,16 @@ Layout.Register("ahtabs", {
     f.gameAH:SetSize(math.ceil(f.gameAH.text:GetStringWidth() or 0) + 36, 30)
     Kit.Box(f.gameAH, "chromeBottom", "frame")
     Kit.SetColor(f.gameAH.text, "tab")
+    local card = Kit.theme.tabs == "card"
     for _, b in ipairs(f.tabs) do
       local on = b.key == p.active
-      Kit.Box(b, on and "on" or "chromeBottom", on and "frameLit" or "frame")
-      Kit.SetColor(b.text, on and "white" or "tab")
-      Kit.Fill(b.line, Kit.Accent())
+      if on and card then
+        Kit.Box(b, "tabOpen", "tabLine")
+      else
+        Kit.Box(b, on and "on" or "chromeBottom", on and "frameLit" or "frame")
+      end
+      Kit.SetColor(b.text, on and (card and "heading" or "white") or "tab")
+      Kit.Fill(b.line, card and "tabTop" or Kit.Accent())
       b.line:SetShown(on)
     end
   end,

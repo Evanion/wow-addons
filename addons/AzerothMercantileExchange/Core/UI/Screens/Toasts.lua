@@ -126,7 +126,7 @@ Layout.Register("toast", {
   update = function(f, p)
     f.key = p.key
     Kit.Box(f, "panel", "frameLit")
-    Kit.Box(f.pill, "control", false)
+    Kit.Box(f.pill, "pill", false)
     Kit.Fill(f.edge, Kit.Accent())
     f.pill.text:SetText(p.pill or "")
     Kit.SetColor(f.pill.text, p.tone or "soft")

@@ -121,7 +121,8 @@ function T.Dock()
     return false
   end
   w:ClearAllPoints()
-  w:SetPoint("TOPLEFT", f, "TOPRIGHT", 6, 0)
+  local cap = ns.Kit.Cap() -- the metal edge stands around AME's window: it, not the window, goes against the game's
+  w:SetPoint("TOPLEFT", f, "TOPRIGHT", cap > 0 and 11 or 6, -cap)
   T.docked = true
   return true
 end

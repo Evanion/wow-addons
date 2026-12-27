@@ -125,6 +125,12 @@ local function newObject(kind)
     CreateTexture = function()
       return newObject("Texture")
     end,
+    SetBackdrop = function(self, backdrop)
+      self.Center = backdrop and (rawget(self, "Center") or newObject("Texture")) or nil -- its fill, as in the game
+    end,
+    CreateMaskTexture = function()
+      return newObject("MaskTexture")
+    end,
     CreateFontString = function(self, _, _, font)
       local fs = newObject("FontString")
       fs._font = font

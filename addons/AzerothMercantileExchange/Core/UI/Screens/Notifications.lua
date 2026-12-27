@@ -213,7 +213,7 @@ local function panel(app)
     return app.notifyPanel
   end
   local p = CreateFrame("Frame", nil, app.frame, "BackdropTemplate")
-  Kit.Box(p, "bg", "frame")
+  Kit.Floating(p)
   p:SetSize(Notify.W, Notify.H)
   p:SetFrameLevel((app.inner and app.inner:GetFrameLevel() or 1) + 100)
   p:EnableMouse(true)

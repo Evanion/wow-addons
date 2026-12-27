@@ -10,6 +10,7 @@ Settings.DEFAULTS = {
   tooltip = true,
   tooltipAvgDays = 7, -- average period shown in tooltips, the screener and the item page: 3 / 7 / 14 / 30
   tooltipDetail = false, -- full tooltip without holding Shift
+  look = "modern", -- how AME is drawn: "modern" | "fantasy" (Core/UI/Look.lua)
   theme = "auto", -- window colours: "auto" (follow the viewed market) | "Horde" | "Alliance" | "Neutral"
   -- open an item's chart with a modified click on items and links: "none" | "alt" | "altshift" | "ctrlalt". Off by
   -- default: loot and raid addons (Gargul, AHDB...) use modified clicks on items and item links.
@@ -81,6 +82,10 @@ function Settings:Init()
     if AME_DB.settings[k] == nil and type(v) == "table" then
       AME_DB.settings[k] = { hide = v.hide }
     end
+  end
+  if ns.Look then
+    ns.Look.Use()
+    ns.Look.Offer()
   end
   if ns.Launcher then
     ns.Launcher:Init()

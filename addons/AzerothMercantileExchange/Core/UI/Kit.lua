@@ -7,6 +7,8 @@
 --   Kit.Faction()                   your faction's colour       Kit.Row()   the picked row: the accent, see-through
 --   Kit.FontObject(font, size, bold), Kit.ApplyFonts()          one font object each, changed for all text at once
 --   Kit.Glyphs(text), Kit.Bar(tex, color)
+--   Kit.Floating(frame)             a panel beside the game's windows: a thin edge; Kit.DressPanels() after a new look
+--   Kit.PanelTitle(frame, x, y, ruleY, left)   frame.title and frame.rule under it, as the look places them
 local _, ns = ...
 
 local T, Kit = ns.Tokens, ns.Kit
@@ -206,4 +208,55 @@ function Kit.Bar(tex, color)
   tex:SetTexture(Kit.BarPath())
   local c = type(color) == "table" and color or Kit.C(color)
   tex:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+end
+
+-- ------------------------------------------------------------------------------------------------ panels
+
+local floating = {}
+function Kit.Floating(f)
+  floating[f] = true
+  Kit.Box(f, "bg", "frame")
+end
+
+function Kit.DressPanels()
+  for f in pairs(floating) do
+    Kit.Box(f, "bg", "frame")
+  end
+end
+
+-- a line of two halves that fades out at both ends
+local function fade(left, right)
+  local c = Kit.C("slotMetal")
+  local full, none = CreateColor(c[1], c[2], c[3], 1), CreateColor(c[1], c[2], c[3], 0)
+  for _, half in ipairs({ { left, none, full }, { right, full, none } }) do
+    half[1]:SetTexture(Kit.WHITE)
+    half[1]:SetGradient("HORIZONTAL", half[2], half[3])
+  end
+end
+
+function Kit.PanelTitle(f, x, y, ruleY, left)
+  local center = Kit.theme.titles == "center" and not left and CreateColor ~= nil
+  f.title:ClearAllPoints()
+  f.title:SetPoint(center and "TOP" or "TOPLEFT", center and 0 or x, y)
+  f.rule:ClearAllPoints()
+  if center then
+    f.ruleRight = f.ruleRight or Kit.Line(f, "TOP", "line")
+    f.ruleRight:ClearAllPoints()
+    f.rule:SetPoint("TOPLEFT", 24, ruleY)
+    f.rule:SetPoint("TOPRIGHT", f, "TOP", 0, ruleY)
+    f.ruleRight:SetPoint("TOPLEFT", f, "TOP", 0, ruleY)
+    f.ruleRight:SetPoint("TOPRIGHT", -24, ruleY)
+    fade(f.rule, f.ruleRight)
+  else
+    f.rule:SetPoint("TOPLEFT", 0, ruleY)
+    f.rule:SetPoint("TOPRIGHT", 0, ruleY)
+    Kit.Fill(f.rule, "line")
+    if f.ruleRight then -- it faded out before: a gradient of one colour
+      local white = CreateColor(1, 1, 1, 1)
+      f.rule:SetGradient("HORIZONTAL", white, white)
+    end
+  end
+  if f.ruleRight then
+    f.ruleRight:SetShown(center and f.rule:IsShown())
+  end
 end

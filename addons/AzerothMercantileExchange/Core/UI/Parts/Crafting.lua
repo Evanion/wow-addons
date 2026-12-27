@@ -174,7 +174,7 @@ end
 local function cardFrame(parent, frameType)
   local f = CreateFrame(frameType or "Frame", nil, parent, "BackdropTemplate")
   Kit.Box(f, "panel", "line")
-  f.top = Kit.Line(f, "TOP", "frameLit")
+  f.top = Kit.Line(f, "TOP", "cardTop")
   f.title = Kit.Text(f, { font = "display", size = 14, color = "heading" })
   f.title:SetPoint("TOPLEFT", 10, -8)
   return f

@@ -313,7 +313,7 @@ Layout.Register("buycard", {
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f.ctx = ctx
     Kit.Box(f, "panel", "line")
-    f.top = Kit.Line(f, "TOP", "frameLit")
+    f.top = Kit.Line(f, "TOP", "cardTop")
     f.title = Kit.Text(f, { font = "display", size = 14, color = "heading" })
     f.summary = Kit.Text(f, { size = 11, color = "dim" })
     f.tableHolder = CreateFrame("Frame", nil, f)

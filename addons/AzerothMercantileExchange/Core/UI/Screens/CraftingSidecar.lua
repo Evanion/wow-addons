@@ -345,7 +345,7 @@ function Side.Create()
     return Side.frame
   end
   local f = CreateFrame("Frame", "AMECraftingFrame", UIParent, "BackdropTemplate")
-  Kit.Box(f, "bg", "frame")
+  Kit.Floating(f)
   f:SetFrameStrata("HIGH")
   f:SetWidth(Side.W)
   f:SetHeight(600)

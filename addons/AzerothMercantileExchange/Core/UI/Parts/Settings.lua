@@ -639,6 +639,19 @@ Layout.Register("scrollcolumn", {
 
 local ARTICLE_W = 640 -- the longest comfortable line
 
+-- a text with its slash commands as links, dark on parchment
+local function linked(text)
+  local Help = ns.Help
+  if not (Help and Help.LinkCommands) then
+    return text
+  end
+  text = Help.LinkCommands(text)
+  if Kit.theme.pageTint then
+    text = text:gsub("|cff" .. Help.CODE_COLOR, "|cff" .. Kit.Hex("pageLink"))
+  end
+  return text
+end
+
 local function articleLayout(f)
   local p = f.props
   if not p then
@@ -648,6 +661,11 @@ local function articleLayout(f)
   local w = math.min(ARTICLE_W, math.max(200, ((f:GetWidth() or 0) > 0 and f:GetWidth() or ARTICLE_W + 36) - 36))
   page:SetWidth(w + 36)
   local x, y = 18, 14
+  if Kit.theme.pageTint then -- clear of the parchment's worn edge
+    x, y = 32, 22
+    w = math.max(200, math.min(w, (f:GetWidth() or 0) > 0 and f:GetWidth() - 2 * x or w))
+    page:SetWidth(w + 2 * x)
+  end
   local used = { p = 0, h = 0, buttons = 0, li = 0 }
   local function pooled(kind, make)
     used[kind] = used[kind] + 1
@@ -679,7 +697,7 @@ local function articleLayout(f)
   for i, b in ipairs(p.blocks) do
     if b.p or b.links then
       local fs = pooled("p", function()
-        local t = Kit.Text(page, { size = 12, color = "soft", wrap = true })
+        local t = Kit.Text(page, { size = 12, color = "pageText", wrap = true })
         if t.SetSpacing then
           t:SetSpacing(3)
         end
@@ -692,11 +710,11 @@ local function articleLayout(f)
       if b.links then
         local parts = {}
         for j, l in ipairs(b.links) do
-          parts[j] = ("|Hameguide:%s|h%s|h"):format(l.key, Kit.Color("link", l.label))
+          parts[j] = ("|Hameguide:%s|h%s|h"):format(l.key, Kit.Color("pageLink", l.label))
         end
-        text = table.concat(parts, Kit.Color("dim", "  ·  "))
+        text = table.concat(parts, Kit.Color("pageDim", "  ·  "))
       else
-        text = ns.Help and ns.Help.LinkCommands and ns.Help.LinkCommands(b.p) or b.p
+        text = linked(b.p)
       end
       fs:SetWidth(w)
       fs:SetText(text)
@@ -705,7 +723,7 @@ local function articleLayout(f)
     elseif b.li then
       -- a list entry: a small square in the heading colour, the text hanging in from it; a leading term is white
       local row = pooled("li", function()
-        local t = Kit.Text(page, { size = 12, color = "soft", wrap = true })
+        local t = Kit.Text(page, { size = 12, color = "pageText", wrap = true })
         if t.SetSpacing then
           t:SetSpacing(3)
         end
@@ -717,22 +735,19 @@ local function articleLayout(f)
         t.dot:SetPoint("TOPLEFT", t, "TOPLEFT", -11, -5)
         return t
       end)
-      Kit.Fill(row.dot, "heading")
+      Kit.Fill(row.dot, "pageHeading")
       row.dot:Show()
-      local link = ns.Help and ns.Help.LinkCommands or function(s)
-        return s
-      end
-      local text = link(b.li)
+      local text = linked(b.li)
       row:SetWidth(w - 14)
       -- a term that is a command is its link, in the command colour
-      row:SetText(b.term and (Kit.Color("white", link(b.term)) .. "  " .. text) or text)
+      row:SetText(b.term and (Kit.Color("pageStrong", linked(b.term)) .. "  " .. text) or text)
       row:SetPoint("TOPLEFT", page, "TOPLEFT", x + 14, -y)
       -- the last entry leaves a paragraph's gap under the list
       local nextBlock = p.blocks[i + 1]
       y = y + math.max(14, textHeight(row)) + ((nextBlock and nextBlock.li) and 4 or 8)
     elseif b.h then
       local fs = pooled("h", function()
-        return Kit.Text(page, { size = 13, color = "heading" })
+        return Kit.Text(page, { size = 13, color = "pageHeading" })
       end)
       y = y + 4
       fs:SetText(b.h)
@@ -809,8 +824,11 @@ Layout.Register("guidearticle", {
   props = { key = "string?", crumb = "string?", title = "string", blocks = "table", action = "string?" },
   create = function(parent, ctx)
     local holder = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    Kit.Box(holder, "panel", "line")
+    Kit.Page(holder)
     local f = CreateFrame("ScrollFrame", nil, holder)
+    if holder.page then
+      f:SetFrameLevel(holder.page:GetFrameLevel() + 1) -- over the parchment
+    end
     f:SetPoint("TOPLEFT", 1, -1)
     f:SetPoint("BOTTOMRIGHT", -1, 1)
     f.page = CreateFrame("Frame", nil, f)
@@ -825,8 +843,8 @@ Layout.Register("guidearticle", {
     f.y, f.ctx = 0, ctx
     f.pools = { p = {}, h = {}, buttons = {}, li = {} }
     f.examples = {}
-    f.crumb = Kit.Text(f.page, { size = 11, color = "dim" })
-    f.title = Kit.Text(f.page, { size = 16, color = "heading" })
+    f.crumb = Kit.Text(f.page, { size = 11, color = "pageDim" })
+    f.title = Kit.Text(f.page, { size = 16, color = "pageHeading" })
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel", function(self, delta)
       scrollTo(self, (self.y or 0) - delta * 40)

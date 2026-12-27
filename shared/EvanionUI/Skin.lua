@@ -2,8 +2,12 @@
 -- parchment. In a theme without them (Modern) each is a flat box. The art is the client's, asked for by name; a client
 -- that lacks a piece gets the plain box.
 --
---   Kit.Window(frame, portrait, keep)   a window's ground and edge; portrait: the addon's icon in its corner; keep: it
+--   Kit.Window(frame, portrait, keep, cap)
+--                                 a window's ground and edge; portrait: the addon's icon in its corner; keep: it
 --                                 stays in the theme it is made in (a preview of it)
+--                                 cap = { title, close, moved }: the metal's own strip stands above the window and
+--                                 holds the title and a close button; close() and moved() as it is clicked, dragged
+--   Kit.Cap()                     how far that strip reaches above such a window now (0 without the metal)
 --   Kit.Edge(frame)               that edge, to place what stands on it, and whether it has a portrait
 --   Kit.Framed()                  do windows have the metal edge, whose own strip is the title bar?
 --   Kit.TitleHeight()             the title bar's height in this theme
@@ -51,6 +55,7 @@ end
 
 -- The metal edge stands around the window, so nothing inside moves: its rails cover about 5 pixels of these.
 local EDGE = { left = 5, right = 5, bottom = 4 }
+local CAP, STRIP_MIDDLE = 25, -12.5 -- the strip's height, and its middle from the edge's top
 
 function Kit.Framed()
   return Kit.theme.framed == true and _G.NineSliceUtil ~= nil and _G.NineSliceUtil.GetLayout ~= nil
@@ -60,10 +65,38 @@ function Kit.TitleHeight()
   return Kit.Framed() and 26 or 36 -- the strip in the metal's top edge, down to its lower rail
 end
 
-local function metal(f, portrait)
+function Kit.Cap()
+  return Kit.Framed() and CAP or 0
+end
+
+-- the strip's title and close button; it drags the window
+local function capOf(f, edge, cap)
+  local bar = CreateFrame("Frame", nil, f)
+  bar:SetPoint("TOPLEFT", edge, "TOPLEFT", 0, 0)
+  bar:SetPoint("BOTTOMRIGHT", edge, "TOPRIGHT", 0, -CAP)
+  bar.title = Kit.Text(bar, { font = "display", size = 13, color = "heading", justify = "CENTER" })
+  bar.title:SetPoint("CENTER", edge, "TOP", 0, STRIP_MIDDLE)
+  bar.title:SetText(cap.title)
+  bar.close = CreateFrame("Button", nil, bar, "UIPanelCloseButtonNoScripts")
+  bar.close:SetSize(18, 18)
+  bar.close:SetPoint("CENTER", edge, "TOPRIGHT", -16, STRIP_MIDDLE)
+  bar.close:SetScript("OnClick", cap.close)
+  bar:EnableMouse(true)
+  bar:RegisterForDrag("LeftButton")
+  bar:SetScript("OnDragStart", function()
+    f:StartMoving()
+  end)
+  bar:SetScript("OnDragStop", function()
+    f:StopMovingOrSizing()
+    cap.moved()
+  end)
+  return bar
+end
+
+local function metal(f, portrait, cap)
   local skin = {}
   skin.edge = CreateFrame("Frame", nil, f)
-  skin.edge:SetPoint("TOPLEFT", -EDGE.left, 0)
+  skin.edge:SetPoint("TOPLEFT", -EDGE.left, cap and CAP or 0)
   skin.edge:SetPoint("BOTTOMRIGHT", EDGE.right, -EDGE.bottom)
   -- behind everything: solid, the leather, and a veil that leaves only a hint of it
   local function ground(layer)
@@ -85,6 +118,7 @@ local function metal(f, portrait)
     icon:AddMaskTexture(mask)
     skin.portrait = holder
   end
+  skin.cap = cap and capOf(f, skin.edge, cap)
   return skin
 end
 
@@ -99,7 +133,7 @@ local function dress(f)
     Kit.Box(f, "bg", "frame")
   else
     if not skin then
-      skin = metal(f, portrait)
+      skin = metal(f, portrait, w.cap)
       w.skin = skin
     end
     f:SetBackdrop(nil)
@@ -124,9 +158,12 @@ local function dress(f)
     if skin.portrait then
       skin.portrait:SetFrameLevel(level + 55)
     end
+    if skin.cap then
+      skin.cap:SetFrameLevel(level + 70)
+    end
   end
   if skin then
-    for _, part in ipairs({ "edge", "ground", "veil", "portrait" }) do
+    for _, part in ipairs({ "edge", "ground", "veil", "portrait", "cap" }) do
       if skin[part] then
         skin[part]:SetShown(framed)
       end
@@ -135,8 +172,8 @@ local function dress(f)
   end
 end
 
-function Kit.Window(f, portrait, keep)
-  windows[f] = { portrait = portrait and true or false, keep = keep }
+function Kit.Window(f, portrait, keep, cap)
+  windows[f] = { portrait = portrait and true or false, keep = keep, cap = cap }
   dress(f)
 end
 
