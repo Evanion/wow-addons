@@ -443,7 +443,6 @@ L["Remove from watchlist"] = "Убрать из списка наблюдени�
 L["Rename..."] = "Переименовать..."
 L["Requests"] = "Запросы"
 L["Results"] = "Результаты"
-L["Results get back"] = "Возврат с результатов"
 L["Right-click: open it in the Guide's glossary"] = "ПКМ: открыть в глоссарии справки"
 L["Run self-test"] = "Запустить самопроверку"
 L["SELL"] = "ПРОДАТЬ"

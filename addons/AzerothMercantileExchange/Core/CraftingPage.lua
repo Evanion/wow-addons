@@ -1267,7 +1267,7 @@ function CP.LevelingRows(plan, recipeName)
         add(res.keep, L["keep %d"], "wait")
         rows[#rows + 1] = {
           key = "lv:" .. i,
-          skill = ("%d–%d"):format(st.from, st.to),
+          skill = st.to > st.from and ("%d–%d"):format(st.from, st.to) or tostring(st.from), -- one: parts only
           item = c.recipe.product,
           label = nameWithoutItem(c.recipe, recipeName),
           crafts = "~" .. tostring(st.crafts),
@@ -1315,7 +1315,8 @@ function CP.LevelingDetail(st, skill, recipeName)
   return {
     item = c.recipe.product,
     title = nameWithoutItem(c.recipe, recipeName),
-    subtitle = L["Skill %d to %d · %s · ~%d crafts"]:format(st.from, st.to, known, st.crafts),
+    subtitle = st.to > st.from and L["Skill %d to %d · %s · ~%d crafts"]:format(st.from, st.to, known, st.crafts)
+      or L["Parts for later steps · %s · ~%d crafts"]:format(known, st.crafts),
     bar = {
       lo = lo,
       yellow = yellow,
