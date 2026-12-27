@@ -1311,6 +1311,12 @@ function Window:Refresh()
 end
 
 function Window:Show()
+  -- the first time: pick a look, then the window
+  if ns.Welcome.Ask(function()
+    Window:Show()
+  end) then
+    return
+  end
   local f = self.frame or self:Create()
   f:Show()
   self:Refresh()

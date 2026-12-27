@@ -76,6 +76,7 @@ Libs\EvanionUI\Themes.lua
 Core\UI\Tokens.lua
 Libs\EvanionUI\Kit.lua
 Libs\EvanionUI\Skin.lua
+Libs\EvanionUI\Looks.lua
 Core\UI\Layout.lua
 Core\UI\Widgets.lua
 Core\UI\Parts\Items.lua
@@ -88,6 +89,7 @@ Core\UI\Screens\Damage.lua
 Core\UI\Screens\Scales.lua
 Core\UI\Screens\NoData.lua
 Core\UI\Screens\Settings.lua
+Core\UI\Screens\Welcome.lua
 Core\UI\Screens\Guide.lua
 Core\UI\Screens\Loot.lua
 Core\UI\Screens\LootWant.lua
@@ -114,4 +116,5 @@ Game\Trades.lua
 Game\Gargul.lua
 Game\LootWindow.lua
 Game\Theme.lua
+Game\Welcome.lua
 Game\Events.lua

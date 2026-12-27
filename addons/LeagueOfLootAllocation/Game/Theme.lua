@@ -7,7 +7,7 @@ ns.Theme = Theme
 
 -- Use(): the colours and fonts for what is drawn from here on
 function Theme.Use()
-  local name = ns.Settings.Get("theme")
+  local name = Theme.trying or ns.Settings.Get("theme")
   ns.Kit.Use(name)
   local cards = ns.GroupLoot
   if cards and cards.UseTheme then
@@ -21,6 +21,13 @@ function Theme.Change()
   ns.Layout.Reset()
   ns.Kit.DressWindows()
   ns.Window:Refresh()
+  ns.Welcome.Refresh()
   ns.LootWindow.Redraw()
   ns.CharCaps.Refresh()
+end
+
+-- Try(name): LOLA in that look, without saving it (the look picker, until a look is used there)
+function Theme.Try(name)
+  Theme.trying = name
+  Theme.Change()
 end

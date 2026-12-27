@@ -1,5 +1,6 @@
 -- LOLA's settings (board "Settings"): what it adds to the game, each one on or off, and its look. Pure.
 --   Settings.Get(key) -> on?   Settings.Set(key, on)   Settings.OnChange(fn): fn(key, on) after each Set
+--   Settings.Chosen(key) -> has the player ever set it?
 --   Settings.Bind(key, get, set): a setting another part of the addon keeps itself (the roll cards: Game/Launcher.lua)
 local _, ns = ...
 
@@ -49,6 +50,12 @@ function Settings.Get(key)
     return Settings.DEFAULTS[key]
   end
   return v
+end
+
+-- Chosen(key) -> whether the player has set it, to anything
+function Settings.Chosen(key)
+  local s = store()
+  return s ~= nil and s[key] ~= nil
 end
 
 function Settings.Set(key, on)
