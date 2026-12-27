@@ -14,6 +14,7 @@ local guild = {} -- [name] = { rank, class }
 local lastBoss, lastBossAt
 local sentWeeks, helloAt = {}, 0
 local tradeWatch
+local missing = setmetatable({}, { __mode = "k" }) -- the awarded items said not to be in the bags
 
 local function now()
   return GetServerTime and GetServerTime() or time()
@@ -541,7 +542,7 @@ function Loot.Copies(id)
   local _, onBoss = Loot.LootSlot(id)
   local owed = 0
   for _, r in ipairs(ns.LootRolls.DB().rolls) do
-    if r.id == id and r.award and not r.award.traded and now() - r.t < 12 * 3600 then
+    if r.id == id and r.award and not r.award.traded and now() - r.t < ns.Trades.WAIT then
       owed = owed + 1
     end
   end
@@ -741,7 +742,24 @@ local function giveLater(id, player)
   db.give[#db.give + 1] = { id = id, p = player, t = now() }
 end
 
-local function markGiven(id)
+-- awarded() -> what this player hands out: the items of their own offers and of the rolls, for Trades.Owed
+local function awarded()
+  local out = {}
+  for _, s in ipairs(Loot.DB().sessions) do
+    if s.owner == Loot.Me() then
+      for _, it in ipairs(s.items) do
+        out[#out + 1] = { it = it, t = s.t }
+      end
+    end
+  end
+  for _, r in ipairs(ns.LootRolls.DB().rolls) do
+    out[#out + 1] = { it = r, t = r.t }
+  end
+  return out
+end
+
+local function markGiven(id, player)
+  ns.Trades.Given(awarded(), id, player, now())
   for _, h in ipairs(Loot.DB().held) do
     if h.corpse and h.id == id and not h.given then
       h.given = true
@@ -755,7 +773,7 @@ end
 -- a trade at once when they stand close enough (on the click, which the game asks for), else to come and trade
 function Loot.HandOver(player, text, clicked, id)
   if id and giveFromLoot(id, player) then
-    markGiven(id)
+    markGiven(id, player)
     pcall(SendChatMessage, (text .. " Sent to you from the loot."):sub(1, 255), "WHISPER", nil, player)
     return
   end
@@ -1116,8 +1134,11 @@ function Loot.TradeNext()
       return it
     end
     w.next = w.next + 1 -- not in the bags (traded already, or sold): the one after
-    local _, link = C_Item.GetItemInfo(it.id)
-    print(("|cff4fb477LOLA|r %s, awarded to %s, is not in your bags."):format(link or it.id, w.partner))
+    if not missing[it] then -- said once, not on each trade with them
+      missing[it] = true
+      local _, link = C_Item.GetItemInfo(it.id)
+      print(("|cff4fb477LOLA|r %s, awarded to %s, is not in your bags."):format(link or it.id, w.partner))
+    end
   end
 end
 
@@ -1142,19 +1163,7 @@ local function onTrade()
   if not partner then
     return
   end
-  local todo = {}
-  for _, s in ipairs(Loot.DB().sessions) do
-    for _, it in ipairs(s.items) do
-      if it.award and it.award.p == partner and not it.award.traded then
-        todo[#todo + 1] = it
-      end
-    end
-  end
-  for _, r in ipairs(ns.LootRolls.DB().rolls) do -- loot by rolls
-    if r.award and r.award.p == partner and not r.award.traded then
-      todo[#todo + 1] = r
-    end
-  end
+  local todo = ns.Trades.Owed(awarded(), partner, now())
   local watch = { todo = todo, next = 1, partner = partner }
   tradeWatch = watch
   local function put()
@@ -1235,7 +1244,7 @@ local function givePending()
   for _, g in ipairs(db.give or {}) do
     if now() - g.t < 2 * 3600 then
       if giveFromLoot(g.id, g.p, used) then
-        markGiven(g.id)
+        markGiven(g.id, g.p)
       else
         left[#left + 1] = g
       end

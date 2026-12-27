@@ -10,6 +10,33 @@ local _, ns = ...
 local Trades = {}
 ns.Trades = Trades
 
+-- an award waits this long for its trade: later the item has gone another way (mail), and another copy in the bags
+-- is not theirs
+Trades.WAIT = 12 * 3600
+
+-- Owed(awarded, player, now) -> the items awarded to a player and not handed over yet.
+-- awarded = { { it = { id, award }, t }, ... }
+function Trades.Owed(awarded, player, now)
+  local out = {}
+  for _, a in ipairs(awarded) do
+    local award = a.it.award
+    if award and award.p == player and not award.traded and now - a.t < Trades.WAIT then
+      out[#out + 1] = a.it
+    end
+  end
+  return out
+end
+
+-- Given(awarded, id, player, now): an item went to its winner from the boss's loot: no trade is waited for
+function Trades.Given(awarded, id, player, now)
+  for _, it in ipairs(Trades.Owed(awarded, player, now)) do
+    if it.id == id then
+      it.award.traded = true
+      return
+    end
+  end
+end
+
 Trades.QUALITY = 2 -- uncommon: water, food and reagents that change hands are not news
 Trades.MAX = 255 -- a chat message's length; a link cut in half is refused by the game
 
