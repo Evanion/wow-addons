@@ -173,6 +173,23 @@ local function inflate(bytes)
   end
 end
 
+-- a reserver whose name was typed wrong on softres.it gets their raider's; the loot master is told once
+local function relink()
+  local db = LootRolls.DB()
+  local sr = db.sr
+  if not (sr and IsInGroup()) then
+    return
+  end
+  sr.told = sr.told or {}
+  for _, m in ipairs(SoftRes.Relink(sr, Loot.Raid())) do
+    db.plus[m.name], db.plus[m.typed] = db.plus[m.name] or db.plus[m.typed], nil
+    if sr.mine and not sr.told[m.typed] then
+      sr.told[m.typed] = true
+      print(('|cff4fb477LOLA|r: the soft reserves of "%s" are %s\'s.'):format(m.typed, m.name))
+    end
+  end
+end
+
 local lastShared = 0
 local function share()
   local sr = LootRolls.DB().sr
@@ -195,6 +212,7 @@ function LootRolls.Import(text)
   sr.mine, sr.at = true, now()
   local db = LootRolls.DB()
   db.sr = sr
+  relink()
   for player, n in pairs(sr.plus) do -- +1s softres.it keeps: the larger counts
     db.plus[player] = math.max(db.plus[player] or 0, n)
   end
@@ -223,13 +241,16 @@ Comm.On("S", function(v, sender)
   db.sr = SoftRes.FromBy(v.by, v.id, v.url, v.hard)
   db.sr.class = type(v.class) == "table" and v.class or {}
   db.sr.from, db.sr.at = sender, now()
+  relink()
   changed()
 end)
 
--- TipLine(id) -> "Soft reserved by A, B" for an item's tooltip, in a group with soft reserves
+local TIP_TIME = 12 * 3600
+
+-- TipLine(id) -> "soft reserved by A, B" for an item's tooltip: in a group, or while the list is from today's raid
 function LootRolls.TipLine(id)
   local sr = LootRolls.DB().sr
-  if not (sr and IsInGroup() and id) then
+  if not (sr and id and (IsInGroup() or now() - (sr.at or 0) < TIP_TIME)) then
     return nil
   end
   local hard = sr.hard[id]
@@ -331,6 +352,7 @@ function LootRolls.Keys()
 end
 
 local function reserversInRaid(id)
+  relink()
   local sr = LootRolls.DB().sr
   local raid = {}
   for _, p in ipairs((Loot.Raid())) do
@@ -979,11 +1001,19 @@ end
 -- ------------------------------------------------------------------------------------------------- events
 
 local frame = CreateFrame("Frame")
-local rosterAt = 0
+local rosterAt, relinking = 0, false
 frame:SetScript("OnEvent", function(_, event, ...)
   if event == "CHAT_MSG_SYSTEM" then
     onSystem(...)
   elseif event == "GROUP_ROSTER_UPDATE" then
+    if not relinking then
+      relinking = true
+      C_Timer.After(2, function()
+        relinking = false
+        relink()
+        changed()
+      end)
+    end
     -- someone joined: the soft reserves again, at most once in 20 seconds
     if GetTime() - rosterAt > 20 and GetTime() - lastShared > 20 then
       rosterAt = GetTime()

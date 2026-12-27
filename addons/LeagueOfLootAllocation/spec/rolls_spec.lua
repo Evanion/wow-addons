@@ -66,6 +66,47 @@ describe("Loot by rolls", function()
       assert.are.same({ "Selka Dunn" }, SoftRes.Missing(sr, { "Brannoc Vale", "Selka Dunn", "Orwyn Hale" }))
     end)
 
+    it("gives a name typed wrong to the only raider it fits, and back when its owner comes", function()
+      local function list(...)
+        local by = {}
+        for i, name in ipairs({ ... }) do
+          by[name] = { [100 + i] = 1, [22710] = 1 }
+        end
+        return SoftRes.FromBy(by, "x")
+      end
+      local raid = { "Brannoc Vale", "Orwyn Hale", "Selka Dunn", "Tess Moor", "Tezz Moor", "Kaelith Dawn" }
+      local sr = list("Branoc Vale", "orwyn", "Selka Dunn", "Kaeltih Dawn")
+      sr.class["orwyn"], sr.plus["orwyn"] = "PALADIN", 2
+      local new = SoftRes.Relink(sr, raid, { ["Orwyn Hale"] = "PALADIN" })
+      assert.are.same({
+        { typed = "Branoc Vale", name = "Brannoc Vale" },
+        { typed = "Kaeltih Dawn", name = "Kaelith Dawn" },
+        { typed = "orwyn", name = "Orwyn Hale" },
+      }, new)
+      assert.are.same({ "Brannoc Vale", "Kaelith Dawn", "Orwyn Hale", "Selka Dunn" }, SoftRes.Who(sr, 22710))
+      assert.are.equal(1, SoftRes.Has(sr, "Orwyn Hale", 102))
+      assert.are.equal(2, sr.plus["Orwyn Hale"])
+      assert.are.same({}, SoftRes.Relink(sr, raid)) -- nothing new
+      assert.are.equal("orwyn", sr.typed["Orwyn Hale"])
+      raid[#raid + 1] = "Branoc Vale" -- so called after all
+      SoftRes.Relink(sr, raid)
+      assert.are.equal(0, SoftRes.Has(sr, "Brannoc Vale", 22710))
+      assert.are.equal(1, SoftRes.Has(sr, "Branoc Vale", 22710))
+
+      -- two fit, another class, two typed names for one raider, a short name one letter off: left alone
+      for _, case in ipairs({
+        { { "Tesz Moor" } },
+        { { "Brannoc" }, "MAGE" },
+        { { "Branoc Vale", "Brannoc Vael" } },
+        { { "Ori" } },
+      }) do
+        local s = list(unpack(case[1]))
+        s.class[case[1][1]] = case[2]
+        assert.are.same({}, SoftRes.Relink(s, raid[7] and { unpack(raid, 1, 6) }, { ["Brannoc Vale"] = "PRIEST" }))
+        assert.are.equal(1, SoftRes.Has(s, case[1][1], 22710))
+      end
+    end)
+
     it("reminds in raid chat: a heading, short rows of names, the page alone, and !sr", function()
       local sr = { names = { ["wren alder"] = true }, url = "https://softres.it/raid/abc12", mine = true }
       local raid =
