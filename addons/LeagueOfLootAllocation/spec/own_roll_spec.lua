@@ -177,6 +177,22 @@ describe("The loot master's own roll", function()
     assert.equal("soft reserved by Wren Alder", ns.LootRolls.TipLine(11))
   end)
 
+  it("tells the loot master once, at a raid's first roll, that +1s are off", function()
+    local printed, was = {}, _G.print
+    _G.print = function(text)
+      printed[#printed + 1] = text
+    end
+    ns.LootRolls.Start("a")
+    assert.equal(0, #printed)
+    ns.LootRolls.DB().plusOff = true
+    at = at + 4 * 3600
+    ns.LootRolls.Start("a")
+    ns.LootRolls.Start("a")
+    _G.print = was
+    assert.equal(1, #printed)
+    assert.truthy(printed[1]:find("+1s are off", 1, true))
+  end)
+
   it("does not open again at Open to all once you have rolled or passed", function()
     ns.LootRolls.Start("a")
     ns.LootRolls.SendPass("a", ME)

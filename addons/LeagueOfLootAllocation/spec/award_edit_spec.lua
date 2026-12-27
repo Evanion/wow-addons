@@ -186,6 +186,40 @@ describe("Correcting an award", function()
     assert.equals("Dornhelm", LR.Order(r)[1].player)
   end)
 
+  it(
+    "counts this raid's main spec wins when +1s are turned on, and says at its first roll that they are off",
+    function()
+      local printed = {}
+      _G.print = function(text)
+        printed[#printed + 1] = text
+      end
+      local function award(key, player, max)
+        local r = ns.Rolls.New(key, 9, now, now, {}, "B")
+        r.rolls = { [player] = { v = 50, max = max or 100 } }
+        db.rolls[#db.rolls + 1] = r
+        LR.Award(key, player)
+      end
+      LR.SetPlusOn(false)
+      award("old", "Aldous") -- another raid
+      now = now + 5 * 3600
+      award("p", "Dornhelm")
+      award("o", "Kaelith", 99) -- off spec
+      award("s", "Finly") -- untick by hand stays so
+      LR.TogglePlus(db.awards[#db.awards])
+      LR.TogglePlus(db.awards[#db.awards])
+      award("t", "Finly") -- taken back
+      LR.TakeBack(db.awards[#db.awards])
+      LR.SetPlusOn(true)
+      assert.same({ Velise = 1, Dornhelm = 1 }, db.plus)
+      assert.equals(1, #printed)
+      assert.truthy(printed[1]:find("count too: Dornhelm$"))
+      LR.SetPlusOn(false)
+      LR.SetPlusOn(true) -- once only
+      assert.same({ Velise = 1, Dornhelm = 1 }, db.plus)
+      assert.equals(1, #printed)
+    end
+  )
+
   it("tells Gargul of the award, its corrections and its end", function()
     assert.same({ { "award", "Velise", "ms", "k", 0 } }, told) -- the +1s from before it
     LR.TogglePlus(a) -- not in Gargul's history

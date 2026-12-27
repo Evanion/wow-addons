@@ -13,6 +13,7 @@ ns.LootRolls = LootRolls
 
 local Loot, Comm, SoftRes, Rolls = ns.Loot, ns.Comm, ns.SoftRes, ns.Rolls
 local KEEP_AWARDS = 90 * 24 * 3600
+local RAID_GAP = 3 * 3600 -- longer than this without a roll or an award: another raid
 
 local LEEWAY = 1 -- a roll made as it closes reaches chat a moment later
 
@@ -45,11 +46,6 @@ end
 -- PlusOn() -> whether +1s count: they order the rolls, and a main spec win adds one. Off, the totals are kept
 function LootRolls.PlusOn()
   return not LootRolls.DB().plusOff
-end
-
-function LootRolls.SetPlusOn(on)
-  LootRolls.DB().plusOff = not on or nil
-  changed()
 end
 
 -- Plus() -> { [player] = n }: the +1s that count now
@@ -543,15 +539,32 @@ Comm.On("X", function(v, sender)
   end
 end)
 
+-- a raid's first roll with +1s off, left so from an earlier one: the loot master is told once
+local function remindPlus(t)
+  local db = LootRolls.DB()
+  if LootRolls.PlusOn() then
+    return
+  end
+  for _, list in ipairs({ db.rolls, db.awards }) do
+    for _, x in ipairs(list) do
+      if t - x.t <= RAID_GAP then
+        return
+      end
+    end
+  end
+  print("|cff4fb477LOLA|r: +1s are off. Turn on Use +1s, under the items on the Rolls tab, if this raid uses them.")
+end
+
 -- Start(key): a roll for a held item (key: Loot.Held's), or the same item again (its rolls start over)
 function LootRolls.Start(key)
   local db = LootRolls.DB()
   local r = LootRolls.Roll(key)
   local t = now()
+  if r and r.award then
+    return
+  end
+  remindPlus(t)
   if r then
-    if r.award then
-      return
-    end
     if LootRolls.Open() == r then
       ns.Countdown.Stop() -- rolled again while the last one counted down
     end
@@ -754,6 +767,7 @@ function LootRolls.Award(key, player, kind)
     end
   end
   local record = { t = now(), p = player, id = r.id, how = award.how, v = award.v, plus = award.plus, key = key }
+  record.owed = award.how == "ms" and not award.plus or nil -- +1s are off: counted if they are turned on in this raid
   ns.GargulBridge.Award(record, r, LootRolls.Plus()) -- with the +1s they rolled with
   if award.plus then
     db.plus[player] = (db.plus[player] or 0) + 1
@@ -790,15 +804,49 @@ local function countPlus(a, player, delta)
   end
 end
 
--- Editable(award) -> whether an award can be corrected here: one from the rolls. The council's stands in its log
-function LootRolls.Editable(a)
-  return a ~= nil and not a.undone and not a.entry and not a.sid
-end
-
 -- the roll whose item the award gave, while it is still theirs
 local function rollOf(a)
   local r = a.key and LootRolls.Roll(a.key)
   return r and r.award and r.award.p == a.p and r or nil
+end
+
+-- the main spec wins of this raid made while +1s were off (award.owed) get their +1 -> who, in the order they won
+local function countOwed()
+  local db = LootRolls.DB()
+  local last, who = now(), {}
+  for i = #db.awards, 1, -1 do
+    local a = db.awards[i]
+    if last - a.t > RAID_GAP or a.t <= (db.plusCleared or 0) then
+      break
+    end
+    last = a.t
+    if a.owed and not a.undone then
+      a.owed, a.plus = nil, 1
+      countPlus(a, a.p, 1)
+      local r = rollOf(a)
+      if r then
+        r.award.plus = 1
+      end
+      table.insert(who, 1, a.p)
+    end
+  end
+  return who
+end
+
+function LootRolls.SetPlusOn(on)
+  LootRolls.DB().plusOff = not on or nil
+  local who = on and countOwed() or {}
+  if #who > 0 then
+    print(
+      "|cff4fb477LOLA|r: +1s are on. Main spec wins from earlier in this raid count too: " .. table.concat(who, ", ")
+    )
+  end
+  changed()
+end
+
+-- Editable(award) -> whether an award can be corrected here: one from the rolls. The council's stands in its log
+function LootRolls.Editable(a)
+  return a ~= nil and not a.undone and not a.entry and not a.sid
 end
 
 -- edit(a, p, how, v, plus): the award as it should have been, in the report, the +1s and its roll
@@ -822,6 +870,7 @@ local function edit(a, p, how, v, plus)
     end
   end
   a.p, a.how, a.v, a.plus = p, how, v, plus
+  a.owed = how == "ms" and not LootRolls.PlusOn() and not plus or nil
   if r then
     r.award = { p = p, how = how, v = v, plus = plus, traded = traded }
   end
@@ -865,6 +914,7 @@ end
 function LootRolls.TogglePlus(a)
   if LootRolls.Editable(a) then
     edit(a, a.p, a.how, a.v, not a.plus and 1 or nil)
+    a.owed = nil -- set by hand: it stays so
     changed()
   end
 end

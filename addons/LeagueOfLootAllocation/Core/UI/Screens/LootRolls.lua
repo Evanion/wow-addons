@@ -42,7 +42,8 @@ function LootUI.RollsBody(r)
         label = "Use +1s",
         checked = r.plusOn,
         action = "plusOn",
-        tip = "On: fewer +1s go first, and a main spec win adds one. Off: neither, and the totals are kept.",
+        tip = "On: fewer +1s go first, and a main spec win adds one, also those won earlier in this raid. "
+          .. "Off: neither, and the totals are kept.",
       },
     },
   }
