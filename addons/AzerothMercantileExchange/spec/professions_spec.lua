@@ -190,4 +190,67 @@ describe("Professions", function()
     }, P.Spellbook(getProfessions, getProfessionInfo))
     assert.are.same({}, P.Spellbook(nil, nil))
   end)
+
+  describe("an unlearned profession", function()
+    local ns, book, later, fired
+    before_each(function()
+      ns = addon.load({ "Core/Init.lua", "Core/Professions.lua" })
+      book, later, fired = { 393, 197 }, {}, 0
+      ns.Trading = {
+        CharKey = function()
+          return "R:Me"
+        end,
+      }
+      ns.Events = {
+        Fire = function()
+          fired = fired + 1
+        end,
+      }
+      _G.GetProfessions = function()
+        return book[1] and 1, book[2] and 2
+      end
+      _G.GetProfessionInfo = function(i)
+        return "P" .. book[i], nil, 50, 75, nil, nil, book[i]
+      end
+      _G.C_Timer = {
+        After = function(_, fn)
+          later[#later + 1] = fn
+        end,
+      }
+      _G.AME_DB = {
+        crafting = { chars = { ["R:Me"] = { professions = { [393] = { skill = 50 }, [197] = { skill = 50 } } } } },
+      }
+      ns.Professions:RecordSpellbook()
+      assert.are.equal(0, #later)
+    end)
+    after_each(function()
+      _G.GetProfessions, _G.GetProfessionInfo, _G.C_Timer, _G.AME_DB = nil, nil, nil, nil
+    end)
+    local function recorded(line)
+      return _G.AME_DB.crafting.chars["R:Me"].professions[line] ~= nil
+    end
+
+    it("is forgotten once the spellbook lacks it twice", function()
+      book = { 197 }
+      ns.Professions:RecordSpellbook()
+      assert.is_true(recorded(393))
+      fired = 0
+      later[1]()
+      assert.is_false(recorded(393))
+      assert.is_true(recorded(197))
+      assert.are.equal(1, fired)
+      assert.is_true(ns.Professions.changed)
+    end)
+
+    it("stays when the spellbook was only half loaded, or empty", function()
+      book = { 197 }
+      ns.Professions:RecordSpellbook()
+      book = { 393, 197 }
+      later[1]()
+      assert.is_true(recorded(393))
+      book = {}
+      ns.Professions:RecordSpellbook()
+      assert.are.equal(1, #later)
+    end)
+  end)
 end)
