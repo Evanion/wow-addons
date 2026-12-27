@@ -886,6 +886,12 @@ local function articleLayout(f)
   local last = left + per - 1 >= total
   foot(f.prev, "BOTTOMLEFT", size.x)
   foot(f.next, "BOTTOMRIGHT", width - size.x)
+  for _, b in ipairs({ f.prev, f.next }) do
+    -- measured and drawn with the page, as the article's own buttons are: made earlier, neither can be relied on
+    b:SetFrameLevel(page:GetFrameLevel() + 5)
+    b:Fit(60, 24)
+    b:Look()
+  end
   f.prev:SetShown(left > 1)
   f.next:SetShown(not last)
   for side = 0, 1 do
@@ -923,7 +929,7 @@ end
 local function turnButton(f, label, by)
   local b = Kit.Button(f.page)
   b.label:SetText(label)
-  b:SetSize(textWidth(b.label) + 24, FOOT)
+  b:SetSize(60, FOOT)
   b:SetScript("OnClick", function()
     turnPage(f, by)
   end)

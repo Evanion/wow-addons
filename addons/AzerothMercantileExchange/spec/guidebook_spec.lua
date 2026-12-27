@@ -57,6 +57,14 @@ describe("Guide book", function()
   describe("the article", function()
     local f
 
+    before_each(function()
+      local box = ns.Kit.Box
+      ns.Kit.Box = function(frame, ...)
+        frame.painted = true
+        return box(frame, ...)
+      end
+    end)
+
     local function show(width, key, n)
       local blocks = {}
       for i = 1, n or 60 do
@@ -76,6 +84,8 @@ describe("Guide book", function()
       assert.is_true(f.total > 2)
       assert.are.equal("1", f.numbers[1]:GetText())
       assert.are.same({ false, true }, { f.prev:IsShown(), f.next:IsShown() }) -- nothing to turn back to
+      assert.is_true(f.next.painted) -- a button to see, not bare text on the parchment
+      assert.is_true(f.next:GetWidth() >= 60 and f.next:GetWidth() < 120)
       f:GetScript("OnMouseWheel")(f, -1)
       assert.are.equal(3, f.left)
       assert.is_false(f.title:IsShown())
