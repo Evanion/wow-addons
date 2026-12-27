@@ -7,6 +7,7 @@ import os
 import re
 import sys
 
+import guide_book
 import roll_cards
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "design", "canvas")
@@ -1580,132 +1581,33 @@ def guide(title, points):
     )
 
 
-BOARDS["Guide.dc.html"] = (
-    "Guide (G8)",
-    W,
-    DOLL_H,
-    window(
+# The Guide is a book: two facing pages, the first one the contents, turned with the buttons or the mouse wheel
+BOOK = {
+    "per_line": 60, "line": 18, "height": 474, "contents": 23, "title": 16, "heading_size": 13, "rule": "",
+    "heading": HEADING, "text": SOFT, "dim": DIM, "number": SOFT, "link": "#8bb8ff",
+}
+
+
+def guide_board(first):
+    return window(
         "Guide",
-        f'<div style="flex: 1; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; '
-        f'gap: 8px; padding: 10px 12px; background: {PANEL}; border: 1px solid {LINE}">'
-        + guide(
-            "Scores",
-            [
-                "An item's score is each stat times its weight in the scale, added up.",
-                "Each equipment set and talent group has a spec and a scale: pick them on the Scales tab. "
-                "LOLA guesses a set's from its name, a talent group's from its points.",
-                "Scales: LOLA's own, WoWSims', or yours. Copy one to change its weights, or Import a Pawn string.",
-                "Until you pick one, a talent group gets the scale for the tree it has most points in, where a "
-                "class's trees want different stats: Combat or Subtlety Rogue, Arms or Fury Warrior, Discipline or "
-                "Holy Priest, ranged or Survival Hunter, and each Mage tree. Survival Hunters get the ranged, weave or "
-                "melee scale, by talents and weapons.",
-                "Hit, crit, haste and expertise weigh per 1%, as Pawn and Forever's tooltips count them.",
-                "Slow main hands score more for Warriors, Rogues, Retribution, Enhancement and Hunters in melee. "
-                "Off hands get nothing for it. Hunters who only shoot gain a little from a fast bow or gun.",
-                "Hit, expertise and a tank's defense count only up to the cap against a raid boss, less the hit your "
-                "talents and race give.",
-                "Talents and racials that change what a stat is worth are added to LOLA's own scales. The Scales tab "
-                "lists them under the weights. WoWSims' weights count the talents already.",
-                "Stats against a creature type count as often as this phase's raid bosses are that type: about 44% "
-                "of the fights are Humanoids.",
-            ],
-        )
-        + guide(
-            "Loadouts",
-            [
-                "LOLA builds three from the set's scale: Raid BiS (this phase), Pre-raid BiS (no raid loot) and "
-                "Low effort (quests, dungeons, vendors, crafting). WoWSims' loadouts are listed too.",
-                "Only items you can use at your level, or could after training a weapon skill. Bind-on-pickup crafts "
-                "only with the profession.",
-                "Weapons your talents fight with: daggers with Mutilate; one in each hand with a warrior's Dual "
-                "Wield Specialization or a hunter's Predator's Edge, unless the scale leaves the off hand out. No "
-                "throwing weapons for hunters.",
-                "Only your faction's items, quests and vendors. Unique-Equipped limits hold: one Watchers' signet, "
-                "two crafted tier 1 pieces.",
-                "Each slot of LOLA's loadouts gets the enchant whose stats score best on its item. Enchants that "
-                "only proc or give speed are left out. Click the small enchant slot for every enchant, ranked.",
-                "Insight counts as the spirit it doubles: your own, up about a fifth of the time.",
-                "Resistances count 0.1 a point and armor 0.02 when the scale gives them no weight, so +5 to all "
-                "resistances beats +5 to one.",
-                "Click a slot for every choice, ranked. Weapons rank as both hands. My set shows the set as it is.",
-                "With AME or Auctionator: the loadout menu's Shopping list makes a list of what you don't own and "
-                "could buy.",
-            ],
-        )
-        + guide(
-            "Equipment sets",
-            [
-                "An item is compared with each set from the game's Equipment Manager, scored with that set's scale, "
-                "even a set whose items are in your bank.",
-                "A green arrow on an item in your bags, at a vendor, in loot or the auction house: an upgrade for one "
-                "of your sets.",
-                "An off hand against a two-hander goes with your best one-hand main hand: worn, in a set, in your "
-                "bags, or in your bank as LOLA saw it the last time you opened it.",
-            ],
-        )
-        + f'<div style="color: {DIM}">More below: scroll</div>'
+        f'<div style="flex: 1; min-height: 0; box-sizing: border-box; display: flex; gap: 36px; '
+        f'padding: 14px 18px 12px; background: {PANEL}; border: 1px solid {LINE}">'
+        + guide_book.spread(first, BOOK, button)
         + "</div>",
-        STATUS_L,
+        STATUS_L if first == 1 else "",
         STATUS_R,
         h=DOLL_H,
-    ),
-)
+    )
+
+
+BOARDS["Guide.dc.html"] = ("Guide: a book, opened at its contents (G8)", W, DOLL_H, guide_board(1))
 
 BOARDS["GuideCards.dc.html"] = (
-    "Guide, scrolled down: group loot, and the commands",
+    "Guide, turned to group loot",
     W,
     DOLL_H,
-    window(
-        "Guide",
-        f'<div style="flex: 1; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; '
-        f'gap: 8px; padding: 10px 12px; background: {PANEL}; border: 1px solid {LINE}">'
-        + guide(
-            "Group loot: the roll cards",
-            [
-                "When the game asks you to roll Need, Greed or Pass, a card takes the place of its roll frame: who "
-                "chose what, who is still to choose, and the time left. Hover the counts for names.",
-                "With AME installed, the card shows what the item is worth, and whether to sell, vendor or disenchant it.",
-                "Move the cards in the game's Edit Mode. Turn them off in Settings, Group loot, or with /lola off: the "
-                "game's own roll frames come back.",
-                "Raid loot, by council or /roll, is handed out by a loot master and works apart from the cards.",
-            ],
-        )
-        + guide(
-            "Main spec and off spec on the cards",
-            [
-                "Off spec needs everyone in the group to run LOLA with its roll cards turned on. Someone who uses LOLA "
-                "for gear scores and turned the cards off does not count.",
-                "If someone is missing, Off spec is grey and its tooltip names them. Need, Greed and Pass always work.",
-                "Main spec rolls Need at once. Off spec waits: it passes if someone rolls main spec, else it rolls Need "
-                "before the time runs out.",
-                "In a raid's /roll, main spec is /roll and off spec /roll 99. That works without LOLA.",
-            ],
-        )
-        + guide(
-            "Disenchanting in group loot",
-            [
-                "The group leader names the disenchanter for group loot with /lola de, among members with Enchanting. The "
-                "loot master's disenchanter for raid loot is picked in the loot window.",
-                "Disenchant takes Greed's place when the item binds on pickup and its materials are worth more than a "
-                "vendor pays. Everyone needs the cards, and someone needs AME for the prices.",
-                "Those who chose Disenchant roll 1-1000 for the materials, by themselves. The highest gets them; "
-                "/lola de list shows the disenchanter what they owe.",
-            ],
-        )
-        + guide(
-            "Commands",
-            [
-                "/lola opens this window, /lola loot the loot window. /lola gs lists your group's GearScore in chat.",
-                "/lola status says whether the roll cards are on and how many in your group have them.",
-                "/lola on and /lola off turn the cards on and off.",
-            ],
-        )
-        + f'<div style="color: {DIM}">More above: scroll</div>'
-        + "</div>",
-        "",
-        STATUS_R,
-        h=DOLL_H,
-    ),
+    guide_board(guide_book.page_of("Group loot: the roll cards", BOOK)),
 )
 
 
