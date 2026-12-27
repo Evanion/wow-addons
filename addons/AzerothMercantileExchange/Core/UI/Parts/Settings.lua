@@ -641,7 +641,7 @@ Layout.Register("scrollcolumn", {
 -- not fit on the left page goes on at the top of the right one, and what fits neither on the pages after: turned
 -- with Previous, Next or the mouse wheel.
 local TWO_PAGES = 760 -- narrower than this: one page at a time
-local FOOT = 18 -- the page numbers' line
+local FOOT, FOOT_GAP = 24, 6 -- the line with the page numbers and the buttons, and the space over it
 
 -- BookPages(rows, height) -> how many pages; each row = { h, gap (under it), keep? (never last on a page: a heading),
 -- space? (over it, not at a page's top) } gets its page and y. A row moves to the next page whole.
@@ -666,7 +666,7 @@ end
 -- the margins and text sizes: a parchment page has worn edges and a fold
 local function bookSizes()
   if Kit.theme.pageTint then
-    return { x = 40, top = 26, bottom = 20, fold = 72, title = 20, heading = 15, text = 13, line = 5 }
+    return { x = 40, top = 26, bottom = 40, fold = 72, title = 20, heading = 15, text = 13, line = 5 }
   end
   return { x = 18, top = 14, bottom = 12, fold = 36, title = 16, heading = 13, text = 12, line = 3 }
 end
@@ -753,7 +753,12 @@ local function articleRows(f, p, w, size)
       row:SetText(b.term and (Kit.Color("pageStrong", linked(b.term)) .. "  " .. text) or text)
       -- the last entry leaves a paragraph's gap under the list
       local nextBlock = p.blocks[i + 1]
-      add(row, math.max(14, textHeight(row)), (nextBlock and nextBlock.li) and 4 or 8, { x = 14 })
+      add(
+        row,
+        math.max(14, textHeight(row)),
+        (nextBlock and nextBlock.li) and size.line + 3 or size.line + 6,
+        { x = 14 }
+      )
     elseif b.h then
       local fs = pooled("h", function()
         return Kit.Text(page, { size = size.heading, color = "pageHeading", wrap = true })
@@ -847,7 +852,7 @@ local function articleLayout(f)
     end
   end
   local rows = articleRows(f, p, w, size)
-  local total = ns.BookPages(rows, height - size.top - size.bottom - FOOT)
+  local total = ns.BookPages(rows, height - size.top - size.bottom - FOOT - FOOT_GAP)
   -- the pages that hold the row the reader was at, also after the window's size changed
   local at = rows[math.min(f.at or 1, #rows)]
   local left = math.floor((at.page - 1) / per) * per + 1
@@ -881,14 +886,15 @@ local function articleLayout(f)
   local last = left + per - 1 >= total
   foot(f.prev, "BOTTOMLEFT", size.x)
   foot(f.next, "BOTTOMRIGHT", width - size.x)
-  f.prev:Off(left == 1)
-  f.next:Off(last)
+  f.prev:SetShown(left > 1)
+  f.next:SetShown(not last)
   for side = 0, 1 do
     local n, number = left + side, f.numbers[side + 1]
     local shown = side < per and n <= total
     number:SetShown(shown)
     if shown then
       foot(number, "BOTTOM", size.x + side * (w + size.fold) + w / 2)
+      number:SetHeight(FOOT) -- level with the buttons
       -- the total stands on the last number shown
       number:SetText((side == per - 1 or n == total) and L["%d of %d"]:format(n, total) or tostring(n))
     end
@@ -913,21 +919,14 @@ local function turnPage(f, by)
   articleLayout(f)
 end
 
--- Previous and Next: links in the page's corners, dim at the ends of the article
-local function turnLink(f, label, by)
-  local b = CreateFrame("Button", nil, f.page)
-  b.label = Kit.Text(b, { size = 12, color = "pageLink", justify = by > 0 and "RIGHT" or "LEFT" })
-  b.label:SetAllPoints()
+-- Previous and Next: buttons in the page's corners, there only when there is a page to turn to
+local function turnButton(f, label, by)
+  local b = Kit.Button(f.page)
   b.label:SetText(label)
-  b:SetSize(textWidth(b.label) + 4, FOOT)
+  b:SetSize(textWidth(b.label) + 24, FOOT)
   b:SetScript("OnClick", function()
     turnPage(f, by)
   end)
-  function b:Off(off)
-    self:EnableMouse(not off)
-    Kit.SetColor(self.label, off and "pageDim" or "pageLink")
-    self:SetAlpha(off and 0.5 or 1)
-  end
   return b
 end
 
@@ -955,10 +954,11 @@ Layout.Register("guidearticle", {
     if Kit.theme.pageTint then
       Kit.Fill(f.rule, "pageMark")
     end
-    f.prev, f.next = turnLink(f, "\226\128\185 " .. L["Previous"], -1), turnLink(f, L["Next"] .. " \226\128\186", 1)
+    f.prev = turnButton(f, "\226\128\185 " .. L["Previous"], -1)
+    f.next = turnButton(f, L["Next"] .. " \226\128\186", 1)
     f.numbers = {}
     for i = 1, 2 do
-      f.numbers[i] = Kit.Text(f.page, { size = 12, color = "pageDim", justify = "CENTER" })
+      f.numbers[i] = Kit.Text(f.page, { size = 13, color = "pageText", justify = "CENTER" })
     end
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel", function(self, delta)
