@@ -57,8 +57,8 @@ for name, hex in pairs({
   pill = "#00000047",
   sideHead = "#f2cd6b",
   sideItem = "#e3d8c6",
-  pageLink = "#0a3870",
-  pageStrong = "#4c260f",
+  pageLink = "#062a5c",
+  pageStrong = "#5e1c08",
 }) do
   fantasy.color[name] = hex
 end

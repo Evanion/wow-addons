@@ -1096,7 +1096,11 @@ function Help.Articles()
               L["an hour on 2D, 3 hours on 7D, a day or more on longer ranges, and smaller as you zoom in."],
             }),
             L["A few shapes worth knowing:"],
-            EX("candlePatterns"),
+            EX("candles1"),
+            EX("candles2"),
+            EX("candles3"),
+            EX("candles4"),
+            EX("candles5"),
             L["Read candles together with the supply bars underneath: a price move on rising supply means sellers are piling in; on falling supply, it's buyers clearing the shelf. The verdict does that reading for you."],
             H(L["Under the chart"]),
             UL({
@@ -2358,6 +2362,22 @@ local function row(parent, y, left, right, leftW)
   return a, b
 end
 
+-- rows of { left, right } texts, each as high as its text at the panel's width
+local function rowsFit(f, rows, used)
+  function f:Fit(w)
+    local y = 8
+    for _, r in ipairs(rows) do
+      r[1]:ClearAllPoints()
+      r[1]:SetPoint("TOPLEFT", 10, -y)
+      r[2]:ClearAllPoints()
+      r[2]:SetPoint("TOPLEFT", used + 18, -y)
+      r[2]:SetWidth(w - used - 28)
+      y = y + math.max(14, math.ceil(r[2]:GetStringHeight() or 0)) + 8
+    end
+    self:SetHeight(y + 4)
+  end
+end
+
 local function panel(parent, height)
   local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
   W.Skin(f, W.COLORS.panel)
@@ -2449,53 +2469,13 @@ Help.EXAMPLES = {
       local t = W.Text(f, "GameFontHighlightSmall")
       t:SetPoint("LEFT", f, "TOPLEFT", 156, -y)
       t:SetPoint("RIGHT", f, "RIGHT", -10, 0)
+      t:SetWordWrap(true)
       t:SetText(l[2])
     end
     for i, word in ipairs({ W.Color("good", L["Up"]), W.Color("bad", L["Down"]) }) do
       local t = W.Text(f, "GameFontDisableSmall", "CENTER")
       t:SetPoint("TOP", f, "TOPLEFT", xOf(i), -158)
       t:SetText(word)
-    end
-    return f
-  end,
-  -- five shapes worth knowing, each a small chart beside what it means
-  candlePatterns = function(parent)
-    local patterns = {
-      {
-        chain({ 100, 104, 103, 109, 114, 120, 126, 131 }),
-        L["Climbing: green candles, each closing higher. Buyers take listings faster than sellers replace them."],
-      },
-      {
-        chain({ 100, 101, 99, 100, 102, 101, 100, 101 }, { 3, 24, 4, 28, 3, 22, 4, 26 }),
-        L["Long lower wicks, steady bodies: someone keeps listing far below the market, and those sell before the price moves. Cheap copies are worth watching for."],
-      },
-      {
-        chain({ 100, 102, 101, 103, 102, 104, 103, 104 }, nil, { 2, 2, 2, 34, 2, 2, 2, 2 }),
-        L["A tall upper wick: the price jumped once - often a scan with nothing cheap up - and didn't hold. Don't price off the spike."],
-      },
-      {
-        chain({ 100, 103, 106, 108, 110, 93, 86, 84 }),
-        L["A big red candle after a climb: sellers piled in and undercut each other. Check the supply bars below the candles before buying into it."],
-      },
-      {
-        chain({ 100, 101, 100, 101, 100, 100, 101, 100 }, { 1, 1, 1, 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1, 1, 1, 1 }),
-        L["Small bodies, short wicks: a quiet, steady market. Its market price is a safe guide."],
-      },
-    }
-    local ROW = 62
-    local f = panel(parent, #patterns * ROW + 8)
-    for k, p in ipairs(patterns) do
-      local top = 8 + (k - 1) * ROW
-      local box = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-      W.Fill(box, W.COLORS.chart.bg)
-      box:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -top)
-      box:SetSize(140, ROW - 8)
-      drawCandles(f, 14, top + 4, 132, ROW - 16, p[1])
-      local t = W.Text(f, "GameFontHighlightSmall")
-      t:SetPoint("TOPLEFT", f, "TOPLEFT", 162, -top - 4)
-      t:SetPoint("RIGHT", f, "RIGHT", -10, 0)
-      t:SetWordWrap(true)
-      t:SetText(p[2])
     end
     return f
   end,
@@ -2509,9 +2489,11 @@ Help.EXAMPLES = {
       { "vendor", L["A vendor pays more than the auction house nets after the cut and the deposit"] },
       { "disenchant", L["Its enchanting materials are worth more than it sells for: disenchant it"] },
     }
+    local texts = {}
     for k, r in ipairs(rows) do
-      row(f, -8 - (k - 1) * 22, W.SignalGlyph(r[1]), W.Dim(r[2]), 90)
+      texts[k] = { row(f, -8 - (k - 1) * 22, W.SignalGlyph(r[1]), W.Dim(r[2]), 90) }
     end
+    rowsFit(f, texts, 90)
     return f
   end,
   confidence = function(parent)
@@ -2521,9 +2503,11 @@ Help.EXAMPLES = {
       { "medium", L["some recent scans"] },
       { "low", L["few or old scans: treat with care"] },
     }
+    local texts = {}
     for k, r in ipairs(rows) do
-      row(f, -8 - (k - 1) * 22, W.Confidence(r[1]), W.Dim(r[2]), 40)
+      texts[k] = { row(f, -8 - (k - 1) * 22, W.Confidence(r[1]), W.Dim(r[2]), 40) }
     end
+    rowsFit(f, texts, 40)
     return f
   end,
   sellBar = function(parent)
@@ -2552,6 +2536,7 @@ Help.EXAMPLES = {
         .. L["you net %s after the %d%% cut"]:format(W.Money(17765), 5)
     )
     local prev
+    local buttons = {}
     for i, b in ipairs({
       { L["Market %s"]:format(W.Money(16400)) },
       { L["Patient %s"]:format(W.Money(20900)) },
@@ -2570,10 +2555,43 @@ Help.EXAMPLES = {
         btn:SetPoint("TOPRIGHT", -10, -5)
       end
       prev = btn
+      buttons[i] = btn
     end
     local conf = W.Text(f, "GameFontDisableSmall")
     conf:SetPoint("RIGHT", prev, "LEFT", -12, 0)
     conf:SetText(L["Confidence"] .. " " .. W.Confidence("high"))
+    -- no room for the buttons beside the price: under it, as many on a line as fit, the last one Market
+    function f:Fit(w)
+      local room = 24 + (title:GetStringWidth() or 0) + (unit:GetStringWidth() or 0) + (conf:GetStringWidth() or 0) + 24
+      for _, btn in ipairs(buttons) do
+        room = room + btn:GetWidth() + 6
+      end
+      local wide = w >= room
+      conf:ClearAllPoints()
+      info:ClearAllPoints()
+      info:SetPoint("RIGHT", -10, 0)
+      info:SetWordWrap(not wide)
+      if wide then
+        conf:SetPoint("RIGHT", buttons[#buttons], "LEFT", -12, 0)
+        info:SetPoint("BOTTOMLEFT", 12, 8)
+        self:SetHeight(50)
+        return
+      end
+      conf:SetPoint("TOPRIGHT", -10, -12)
+      info:SetPoint("TOPLEFT", 12, -30)
+      info:SetWidth(w - 22)
+      local x, y = 12, 30 + math.ceil(info:GetStringHeight() or 12) + 8
+      for i = #buttons, 1, -1 do
+        local btn = buttons[i]
+        if x > 12 and x + btn:GetWidth() > w - 10 then
+          x, y = 12, y + 28
+        end
+        btn:ClearAllPoints()
+        btn:SetPoint("TOPLEFT", x, -y)
+        x = x + btn:GetWidth() + 6
+      end
+      self:SetHeight(y + 30)
+    end
     return f
   end,
   verdict = function(parent)
@@ -2635,3 +2653,47 @@ Help.EXAMPLES = {
     return f
   end,
 }
+
+-- candles1 .. candles5: shapes worth knowing, each a small chart beside what it means (one example each, so a page
+-- can break between them)
+for i, shape in ipairs({
+  {
+    chain({ 100, 104, 103, 109, 114, 120, 126, 131 }),
+    L["Climbing: green candles, each closing higher. Buyers take listings faster than sellers replace them."],
+  },
+  {
+    chain({ 100, 101, 99, 100, 102, 101, 100, 101 }, { 3, 24, 4, 28, 3, 22, 4, 26 }),
+    L["Long lower wicks, steady bodies: someone keeps listing far below the market, and those sell before the price moves. Cheap copies are worth watching for."],
+  },
+  {
+    chain({ 100, 102, 101, 103, 102, 104, 103, 104 }, nil, { 2, 2, 2, 34, 2, 2, 2, 2 }),
+    L["A tall upper wick: the price jumped once - often a scan with nothing cheap up - and didn't hold. Don't price off the spike."],
+  },
+  {
+    chain({ 100, 103, 106, 108, 110, 93, 86, 84 }),
+    L["A big red candle after a climb: sellers piled in and undercut each other. Check the supply bars below the candles before buying into it."],
+  },
+  {
+    chain({ 100, 101, 100, 101, 100, 100, 101, 100 }, { 1, 1, 1, 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1, 1, 1, 1 }),
+    L["Small bodies, short wicks: a quiet, steady market. Its market price is a safe guide."],
+  },
+}) do
+  Help.EXAMPLES["candles" .. i] = function(parent)
+    local CHART = 62
+    local f = panel(parent, CHART + 8)
+    local box = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    W.Fill(box, W.COLORS.chart.bg)
+    box:SetPoint("TOPLEFT", 8, -8)
+    box:SetSize(120, CHART - 8)
+    drawCandles(f, 12, 12, 112, CHART - 16, shape[1])
+    local t = W.Text(f, "GameFontHighlightSmall")
+    t:SetPoint("TOPLEFT", 138, -8)
+    t:SetWordWrap(true)
+    t:SetText(shape[2])
+    function f:Fit(w)
+      t:SetWidth(w - 148)
+      self:SetHeight(math.max(CHART + 8, math.ceil(t:GetStringHeight() or 0) + 16))
+    end
+    return f
+  end
+end
