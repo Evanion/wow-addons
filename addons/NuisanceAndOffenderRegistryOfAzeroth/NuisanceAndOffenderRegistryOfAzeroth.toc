@@ -19,8 +19,9 @@ Core\Init.lua
 Core\Guild.lua
 Core\Comm.lua
 Core\Filter.lua
+Libs\EvanionUI\Themes.lua
 Core\UI\Tokens.lua
-Core\UI\Kit.lua
+Libs\EvanionUI\Kit.lua
 Core\UI\Layout.lua
 Core\UI\Widgets.lua
 Core\UI\Window.lua

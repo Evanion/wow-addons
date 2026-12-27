@@ -98,8 +98,8 @@ local function lookButton(b)
   if v == "ghost" then
     Kit.SetColor(b.label, b.over and not off and "white" or "dim")
   elseif v == "primary" and not off then
-    Kit.Box(b, b.over and Kit.PrimaryHover() or Kit.Primary(), Kit.Accent())
-    Kit.SetColor(b.label, "white")
+    Kit.Box(b, b.over and "primaryHover" or "primary", "primaryLine")
+    Kit.SetColor(b.label, "primaryText")
   else
     Kit.Box(b, "control", "controlLine")
     Kit.SetColor(b.label, b.over and not off and "white" or "soft")

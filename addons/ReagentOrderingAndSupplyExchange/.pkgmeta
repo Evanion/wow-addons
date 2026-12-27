@@ -1,6 +1,7 @@
 package-as: ReagentOrderingAndSupplyExchange
 
 externals:
+  Libs/EvanionUI: ../../shared/EvanionUI # in this repository: scripts/fetch-libs.sh copies it
   Libs/LibStub:
     url: https://repos.wowace.com/wow/libstub/trunk
   Libs/CallbackHandler-1.0:

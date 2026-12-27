@@ -774,7 +774,13 @@ end)
 describe("item names", function()
   it("are rare and epic in the same lighter colours on the cards, in the window and in LOLA's tooltip lines", function()
     local addon = {}
-    for _, file in ipairs({ "GroupLoot/Log.lua", "GroupLoot/UI/Tokens.lua", "Core/UI/Tokens.lua", "Core/Lines.lua" }) do
+    for _, file in ipairs({
+      "GroupLoot/Log.lua",
+      "GroupLoot/UI/Tokens.lua",
+      "Libs/EvanionUI/Themes.lua",
+      "Core/UI/Tokens.lua",
+      "Core/Lines.lua",
+    }) do
       assert(loadfile(file))("LOLA", addon)
     end
     for q = 0, 5 do

@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p Libs
+# the look the addons share, from this repository: run this again after changing it (shared/README.md)
+rm -rf Libs/EvanionUI
+cp -r ../../shared/EvanionUI Libs/EvanionUI
 clone() {
   local dir="$1" url="$2"
   if [ -d "$dir/.git" ]; then

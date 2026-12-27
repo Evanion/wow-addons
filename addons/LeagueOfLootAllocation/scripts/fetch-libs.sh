@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p Libs
+# the look the addons share, from this repository: run this again after changing it (shared/README.md)
+rm -rf Libs/EvanionUI
+cp -r ../../shared/EvanionUI Libs/EvanionUI
 if [ -d Libs/LibDataBroker-1.1/.git ]; then
   git -C Libs/LibDataBroker-1.1 pull -q --ff-only
 else

@@ -1,5 +1,8 @@
 package-as: NuisanceAndOffenderRegistryOfAzeroth
 
+externals:
+  Libs/EvanionUI: ../../shared/EvanionUI # in this repository: scripts/fetch-libs.sh copies it
+
 ignore:
   - docs
   - spec

@@ -24,6 +24,7 @@ luacheck . && busted && stylua --check .
 - **A zip to share:** `bash tools/package.sh ReagentOrderingAndSupplyExchange 0.1.0` builds it in that
   addon's `dist/` folder.
 - **CI** checks and packages the addons a pull request touches, and all of them when shared files change.
+- **The shared look** (colours, themes, drawing helpers) is in [shared](shared); `fetch-libs.sh` copies it into each addon.
 - **Releases:** see [RELEASING.md](RELEASING.md).
 
 ## Licence

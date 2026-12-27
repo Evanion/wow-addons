@@ -2,18 +2,18 @@
 -- parchment. In a theme without them (Modern) each is a flat box. The art is the client's, asked for by name; a client
 -- that lacks a piece gets the plain box.
 --
---   Kit.Window(frame, portrait)   a window's ground and edge; portrait: LOLA's icon in its corner (windows with tabs)
+--   Kit.Window(frame, portrait)   a window's ground and edge; portrait: the addon's icon in its corner
 --   Kit.Edge(frame)               that edge, to place what stands on it, and whether it has a portrait
 --   Kit.Framed()                  do windows have the metal edge, whose own strip is the title bar?
 --   Kit.TitleHeight()             the title bar's height in this theme
 --   Kit.Slot(frame, line)         an icon's box: frame.tex its icon, frame.size its width; line: the quality colour
 --   Kit.SlotOut()                 how far a slot's frame reaches outside it
 --   Kit.Page(frame)               a page to read
-local _, ns = ...
+local ADDON, ns = ...
 
 local Kit = ns.Kit
 
-local ICON = "Interface\\AddOns\\LeagueOfLootAllocation\\media\\Icon"
+local ICON = "Interface\\AddOns\\" .. ADDON .. "\\media\\Icon"
 local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- the game's round mask
 local LEATHER = "UI-Character-Info-Stat-StoneBG3"
 local PAGES = { "spellbook-Page-Left-C60", "spellbook-Page-Right-C60" }
