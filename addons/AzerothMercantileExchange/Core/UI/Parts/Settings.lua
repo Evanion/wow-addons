@@ -19,7 +19,7 @@
 --     and its menu draws each option's.
 --   scrollcolumn container { gap?, pad? }   children one under another at their natural heights; the mouse wheel
 --                                           scrolls when they are taller than the box
---   guidearticle { key?, crumb?, title, blocks, action? }     the Guide's article, scrolling when long
+--   guidearticle { key?, title, blocks, action? }     the Guide's article, on two pages that turn
 --     blocks: { p = text } | { h = text } | { example = name } (Help.EXAMPLES, drawn live) |
 --             { buttons = { { label, action, payload? }, ... } } | { links = { { label, key }, ... } }
 --     Slash commands in paragraphs are links that put the command in the chat box; an article link dispatches
@@ -637,7 +637,39 @@ Layout.Register("scrollcolumn", {
 
 -- ------------------------------------------------------------------------------------------------ guide article
 
-local ARTICLE_W = 640 -- the longest comfortable line
+-- An article is a book (boards Guide, ThemeFantasyGuide): two pages side by side, one in a narrow window. What does
+-- not fit on the left page goes on at the top of the right one, and what fits neither on the pages after: turned
+-- with Previous, Next or the mouse wheel.
+local TWO_PAGES = 760 -- narrower than this: one page at a time
+local FOOT = 18 -- the page numbers' line
+
+-- BookPages(rows, height) -> how many pages; each row = { h, gap (under it), keep? (never last on a page: a heading),
+-- space? (over it, not at a page's top) } gets its page and y. A row moves to the next page whole.
+function ns.BookPages(rows, height)
+  local page, y = 1, 0
+  for i, r in ipairs(rows) do
+    local over = y > 0 and r.space or 0
+    local need, j = over + r.h, i
+    while rows[j].keep and rows[j + 1] do -- a heading needs room for what it heads
+      need = need + rows[j].gap + (rows[j + 1].space or 0) + rows[j + 1].h
+      j = j + 1
+    end
+    if y > 0 and y + need > height then
+      page, y, over = page + 1, 0, 0
+    end
+    r.page, r.y = page, y + over
+    y = r.y + r.h + r.gap
+  end
+  return page
+end
+
+-- the margins and text sizes: a parchment page has worn edges and a fold
+local function bookSizes()
+  if Kit.theme.pageTint then
+    return { x = 40, top = 26, bottom = 20, fold = 72, title = 20, heading = 15, text = 13, line = 5 }
+  end
+  return { x = 18, top = 14, bottom = 12, fold = 36, title = 16, heading = 13, text = 12, line = 3 }
+end
 
 -- a text with its slash commands as links, dark on parchment
 local function linked(text)
@@ -652,20 +684,20 @@ local function linked(text)
   return text
 end
 
-local function articleLayout(f)
-  local p = f.props
-  if not p then
-    return
+local function pageText(page, size, spacing)
+  local t = Kit.Text(page, { size = size, color = "pageText", wrap = true })
+  if t.SetSpacing then
+    t:SetSpacing(spacing)
   end
-  local page = f.page
-  local w = math.min(ARTICLE_W, math.max(200, ((f:GetWidth() or 0) > 0 and f:GetWidth() or ARTICLE_W + 36) - 36))
-  page:SetWidth(w + 36)
-  local x, y = 18, 14
-  if Kit.theme.pageTint then -- clear of the parchment's worn edge
-    x, y = 32, 22
-    w = math.max(200, math.min(w, (f:GetWidth() or 0) > 0 and f:GetWidth() - 2 * x or w))
-    page:SetWidth(w + 2 * x)
+  if t.SetJustifyV then
+    t:SetJustifyV("TOP")
   end
+  return t
+end
+
+-- the article's rows, each object made and measured at a page's width w
+local function articleRows(f, p, w, size)
+  local page, rows = f.page, {}
   local used = { p = 0, h = 0, buttons = 0, li = 0 }
   local function pooled(kind, make)
     used[kind] = used[kind] + 1
@@ -676,35 +708,21 @@ local function articleLayout(f)
       list[used[kind]] = obj
     end
     obj:ClearAllPoints()
-    obj:Show()
     return obj
   end
-  f.crumb:SetText(p.crumb or "")
-  f.crumb:ClearAllPoints()
-  f.crumb:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
-  f.crumb:SetShown(p.crumb ~= nil)
-  if p.crumb then
-    y = y + 15
+  local function add(obj, h, gap, more)
+    local r = more or {}
+    r.obj, r.h, r.gap = obj, h, gap
+    rows[#rows + 1] = r
   end
   f.title:SetText(p.title)
-  f.title:ClearAllPoints()
-  f.title:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
   f.title:SetWidth(w)
-  y = y + 22
-  for _, e in pairs(f.examples) do
-    e:Hide()
-  end
+  local ruled = Kit.theme.pageTint and 12 or 0
+  add(f.title, math.max(size.title, textHeight(f.title)) + ruled, 8, { keep = true })
   for i, b in ipairs(p.blocks) do
     if b.p or b.links then
       local fs = pooled("p", function()
-        local t = Kit.Text(page, { size = 12, color = "pageText", wrap = true })
-        if t.SetSpacing then
-          t:SetSpacing(3)
-        end
-        if t.SetJustifyV then
-          t:SetJustifyV("TOP")
-        end
-        return t
+        return pageText(page, size.text, size.line)
       end)
       local text
       if b.links then
@@ -718,48 +736,37 @@ local function articleLayout(f)
       end
       fs:SetWidth(w)
       fs:SetText(text)
-      fs:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
-      y = y + math.max(14, textHeight(fs)) + 8
+      add(fs, math.max(14, textHeight(fs)), 8)
     elseif b.li then
-      -- a list entry: a small square in the heading colour, the text hanging in from it; a leading term is white
+      -- a list entry: a small square in the heading colour, the text hanging in from it, a leading term set off
       local row = pooled("li", function()
-        local t = Kit.Text(page, { size = 12, color = "pageText", wrap = true })
-        if t.SetSpacing then
-          t:SetSpacing(3)
-        end
-        if t.SetJustifyV then
-          t:SetJustifyV("TOP")
-        end
+        local t = pageText(page, size.text, size.line)
         t.dot = page:CreateTexture(nil, "ARTWORK")
         t.dot:SetSize(4, 4)
         t.dot:SetPoint("TOPLEFT", t, "TOPLEFT", -11, -5)
         return t
       end)
       Kit.Fill(row.dot, "pageHeading")
-      row.dot:Show()
       local text = linked(b.li)
       row:SetWidth(w - 14)
       -- a term that is a command is its link, in the command colour
       row:SetText(b.term and (Kit.Color("pageStrong", linked(b.term)) .. "  " .. text) or text)
-      row:SetPoint("TOPLEFT", page, "TOPLEFT", x + 14, -y)
       -- the last entry leaves a paragraph's gap under the list
       local nextBlock = p.blocks[i + 1]
-      y = y + math.max(14, textHeight(row)) + ((nextBlock and nextBlock.li) and 4 or 8)
+      add(row, math.max(14, textHeight(row)), (nextBlock and nextBlock.li) and 4 or 8, { x = 14 })
     elseif b.h then
       local fs = pooled("h", function()
-        return Kit.Text(page, { size = 13, color = "pageHeading" })
+        return Kit.Text(page, { size = size.heading, color = "pageHeading", wrap = true })
       end)
-      y = y + 4
+      fs:SetWidth(w)
       fs:SetText(b.h)
-      fs:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
-      y = y + 20
+      add(fs, math.max(size.heading, textHeight(fs)), 6, { keep = true, space = 4 })
     elseif b.buttons then
       local holder = pooled("buttons", function()
         local hf = CreateFrame("Frame", nil, page)
         hf.list = {}
         return hf
       end)
-      holder:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
       holder:SetSize(w, 24)
       local prev
       for j, spec in ipairs(b.buttons) do
@@ -787,7 +794,7 @@ local function articleLayout(f)
       for j = #b.buttons + 1, #holder.list do
         holder.list[j]:Hide()
       end
-      y = y + 24 + 10
+      add(holder, 24, 10)
     elseif b.example then
       local id = tostring(p.key) .. ":" .. i
       local e = f.examples[id]
@@ -799,55 +806,163 @@ local function articleLayout(f)
       end
       if e then
         e:ClearAllPoints()
-        e:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
         e:SetWidth(w)
-        e:Show()
+        if e.Fit then
+          e:Fit(w) -- its height at this width
+        end
         local eh = e.GetHeight and e:GetHeight() or 0
-        y = y + (type(eh) == "number" and eh or 0) + 10
+        add(e, type(eh) == "number" and eh or 0, 10)
       end
     end
   end
-  for kind, list in pairs(f.pools) do
-    for j = used[kind] + 1, #list do
-      list[j]:Hide()
-      if list[j].dot then
-        list[j].dot:Hide()
+  return rows
+end
+
+local function articleLayout(f)
+  local p = f.props
+  if not p then
+    return
+  end
+  local size = bookSizes()
+  local width, height = f:GetWidth() or 0, f:GetHeight() or 0
+  width, height = width > 0 and width or 860, height > 0 and height or 540
+  local per = width >= TWO_PAGES and 2 or 1
+  local w = math.floor((width - 2 * size.x - (per - 1) * size.fold) / per)
+  local page = f.page
+  page:SetSize(width, height)
+  if f.sheet and f.sheet.Pages then
+    f.sheet.Pages(per)
+  end
+  for _, list in pairs(f.pools) do
+    for _, obj in ipairs(list) do
+      obj:Hide()
+      if obj.dot then
+        obj.dot:Hide()
       end
     end
   end
-  page:SetHeight(math.max(1, y + 10))
-  f.contentH = y + 10
-  scrollTo(f, f.y)
+  for _, e in pairs(f.examples) do
+    if e then
+      e:Hide()
+    end
+  end
+  local rows = articleRows(f, p, w, size)
+  local total = ns.BookPages(rows, height - size.top - size.bottom - FOOT)
+  -- the pages that hold the row the reader was at, also after the window's size changed
+  local at = rows[math.min(f.at or 1, #rows)]
+  local left = math.floor((at.page - 1) / per) * per + 1
+  f.left, f.per, f.total, f.rows = left, per, total, rows
+  f.title:Hide()
+  f.rule:Hide()
+  for _, r in ipairs(rows) do
+    local side = r.page - left
+    if side >= 0 and side < per then
+      r.obj:ClearAllPoints()
+      r.obj:SetPoint("TOPLEFT", page, "TOPLEFT", size.x + side * (w + size.fold) + (r.x or 0), -size.top - r.y)
+      r.obj:Show()
+      if r.obj.dot then
+        r.obj.dot:Show()
+      end
+      if r.obj == f.title and Kit.theme.pageTint then
+        f.rule:ClearAllPoints()
+        f.rule:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -8)
+        f.rule:SetSize(w, 1)
+        f.rule:Show()
+      end
+    else
+      r.obj:Hide()
+    end
+  end
+  -- the foot: Previous, each page's number, Next
+  local function foot(obj, point, x)
+    obj:ClearAllPoints()
+    obj:SetPoint(point, page, "BOTTOMLEFT", x, size.bottom)
+  end
+  local last = left + per - 1 >= total
+  foot(f.prev, "BOTTOMLEFT", size.x)
+  foot(f.next, "BOTTOMRIGHT", width - size.x)
+  f.prev:Off(left == 1)
+  f.next:Off(last)
+  for side = 0, 1 do
+    local n, number = left + side, f.numbers[side + 1]
+    local shown = side < per and n <= total
+    number:SetShown(shown)
+    if shown then
+      foot(number, "BOTTOM", size.x + side * (w + size.fold) + w / 2)
+      -- the total stands on the last number shown
+      number:SetText((side == per - 1 or n == total) and L["%d of %d"]:format(n, total) or tostring(n))
+    end
+  end
+end
+
+-- by: 1 the pages after, -1 those before
+local function turnPage(f, by)
+  if not f.rows then
+    return
+  end
+  local to = f.left + by * f.per
+  if to < 1 or to > f.total then
+    return
+  end
+  for i, r in ipairs(f.rows) do
+    if r.page >= to then
+      f.at = i
+      break
+    end
+  end
+  articleLayout(f)
+end
+
+-- Previous and Next: links in the page's corners, dim at the ends of the article
+local function turnLink(f, label, by)
+  local b = CreateFrame("Button", nil, f.page)
+  b.label = Kit.Text(b, { size = 12, color = "pageLink", justify = by > 0 and "RIGHT" or "LEFT" })
+  b.label:SetAllPoints()
+  b.label:SetText(label)
+  b:SetSize(textWidth(b.label) + 4, FOOT)
+  b:SetScript("OnClick", function()
+    turnPage(f, by)
+  end)
+  function b:Off(off)
+    self:EnableMouse(not off)
+    Kit.SetColor(self.label, off and "pageDim" or "pageLink")
+    self:SetAlpha(off and 0.5 or 1)
+  end
+  return b
 end
 
 Layout.Register("guidearticle", {
-  props = { key = "string?", crumb = "string?", title = "string", blocks = "table", action = "string?" },
+  props = { key = "string?", title = "string", blocks = "table", action = "string?" },
   create = function(parent, ctx)
+    local size = bookSizes()
     local holder = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     Kit.Page(holder)
-    local f = CreateFrame("ScrollFrame", nil, holder)
+    local f = CreateFrame("Frame", nil, holder)
     if holder.page then
       f:SetFrameLevel(holder.page:GetFrameLevel() + 1) -- over the parchment
     end
     f:SetPoint("TOPLEFT", 1, -1)
     f:SetPoint("BOTTOMRIGHT", -1, 1)
+    f.sheet = holder.page
     f.page = CreateFrame("Frame", nil, f)
-    f.page:SetSize(ARTICLE_W, 1)
-    if f.SetScrollChild then
-      f:SetScrollChild(f.page)
-    end
-    f.bar = f:CreateTexture(nil, "OVERLAY")
-    f.bar:SetColorTexture(1, 1, 1, 0.25)
-    f.bar:SetWidth(4)
-    f.bar:Hide()
-    f.y, f.ctx = 0, ctx
+    f.page:SetPoint("TOPLEFT")
+    f.page:SetSize(1, 1)
+    f.at, f.ctx = 1, ctx
     f.pools = { p = {}, h = {}, buttons = {}, li = {} }
     f.examples = {}
-    f.crumb = Kit.Text(f.page, { size = 11, color = "pageDim" })
-    f.title = Kit.Text(f.page, { size = 16, color = "pageHeading" })
+    f.title = Kit.Text(f.page, { size = size.title, color = "pageHeading", wrap = true })
+    f.rule = f.page:CreateTexture(nil, "ARTWORK")
+    if Kit.theme.pageTint then
+      Kit.Fill(f.rule, "pageMark")
+    end
+    f.prev, f.next = turnLink(f, "\226\128\185 " .. L["Previous"], -1), turnLink(f, L["Next"] .. " \226\128\186", 1)
+    f.numbers = {}
+    for i = 1, 2 do
+      f.numbers[i] = Kit.Text(f.page, { size = 12, color = "pageDim", justify = "CENTER" })
+    end
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel", function(self, delta)
-      scrollTo(self, (self.y or 0) - delta * 40)
+      turnPage(self, delta > 0 and -1 or 1)
     end)
     f:SetScript("OnSizeChanged", function(self)
       articleLayout(self)
@@ -889,7 +1004,7 @@ Layout.Register("guidearticle", {
   update = function(holder, p, ctx)
     local f = holder.scroll
     if f.props and f.props.key ~= p.key then
-      f.y = 0 -- another article starts at its top
+      f.at = 1 -- another article opens at its first page
     end
     f.props, f.ctx = p, ctx
     articleLayout(f)

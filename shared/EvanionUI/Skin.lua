@@ -250,7 +250,8 @@ end
 
 -- -------------------------------------------------------------------------------------------------- a page
 
--- Parchment over two facing pages. The top twelfth of the art is the spell book's own dark bar: cut off.
+-- Parchment over two facing pages; f.page.Pages(n) shows them both (2, as it starts) or one alone (1).
+-- The top twelfth of the art is the spell book's own dark bar: cut off.
 function Kit.Page(f)
   Kit.Box(f, "page", "pageLine")
   if not Kit.theme.pageTint or f.page then
@@ -268,9 +269,17 @@ function Kit.Page(f)
     tex:SetPoint(i == 1 and "BOTTOMLEFT" or "BOTTOMRIGHT")
     sheets[i] = tex
   end
+  local pages = 2
   local function size(_, w, h)
     for _, tex in ipairs(sheets) do
-      tex:SetSize(math.max(1, w / 2), math.max(1, h * 12 / 11))
+      tex:SetSize(math.max(1, w / pages), math.max(1, h * 12 / 11))
+    end
+  end
+  function holder.Pages(n)
+    if n ~= pages then
+      pages = n
+      sheets[2]:SetAlpha(n == 2 and 1 or 0)
+      size(nil, holder:GetWidth() or 1, holder:GetHeight() or 1)
     end
   end
   holder:SetScript("OnSizeChanged", size)
