@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: Fight Review
+## Notes: Look back at your raid's boss fights: who died to what, what hit the raid, and everyone's damage and healing. /fights
+## Author: Evanion
+## Version: 0.0.1
+## SavedVariables: FightReviewDB
+## AddonCompartmentFunc: FightReview_OnAddonCompartmentClick
+## X-License: LGPL-3.0-or-later
+
+Core\Review.lua
+Core\Recorder.lua
+Libs\EvanionUI\Themes.lua
+Core\UI\Tokens.lua
+Libs\EvanionUI\Kit.lua
+Libs\EvanionUI\Skin.lua
+Core\UI\Parts.lua
+Core\UI\Window.lua

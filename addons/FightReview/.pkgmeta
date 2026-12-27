@@ -1,0 +1,13 @@
+package-as: FightReview
+
+externals:
+  Libs/EvanionUI: ../../shared/EvanionUI # in this repository: scripts/fetch-libs.sh copies it
+
+ignore:
+  - docs
+  - spec
+  - scripts
+  - .busted
+  - .luacheckrc
+  - .stylua.toml
+  - README.md
