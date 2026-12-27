@@ -1471,9 +1471,10 @@ function Help.Articles()
               L["uses what the character holds first."],
             }),
             L["For every skill point AME picks the recipe with the lowest expected cost: how many crafts a point takes (one while a recipe is orange, more as it turns yellow and green) times what a craft costs, less what its result gets back. Recipes on a cooldown are never used."],
+            L["Parts such as bolts of cloth get a step of their own when making them costs no more than buying them. They come first, as the skill they give is yours anyway. Fewest crafts always buys them."],
             H(L["The steps"]),
             UL({
-              L["Cost, Results get back, Net, Crafts"],
+              L["Cost, Results, Net, Crafts"],
               L["the cards above the steps: the whole path."],
             }, {
               L["Results"],

@@ -173,7 +173,7 @@ function Lv.Build(app, params)
     meta = { h = 42 },
     children = {
       bigCard("lv.cost", L["Cost"], { copper = plan and -(plan.cost or 0), signed = true }),
-      bigCard("lv.back", L["Results get back"], { copper = plan and plan.back or 0, signed = true }),
+      bigCard("lv.back", L["Results"], { copper = plan and plan.back or 0, signed = true }),
       bigCard("lv.net", L["Net to %d"]:format(target), { copper = plan and plan.net or 0, signed = true }),
       bigCard("lv.crafts", L["Crafts"], { text = plan and ("~" .. tostring(plan.crafts or 0)) or "—" }),
     },

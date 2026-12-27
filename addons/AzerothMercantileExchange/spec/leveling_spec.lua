@@ -87,6 +87,65 @@ describe("Leveling", function()
     assert.is_true(b.cost < 150 * b.crafts) -- the kept bandages were already paid for
   end)
 
+  -- a bolt (2 cloth, yellow 25, grey 50) known from the start, and a robe of 3 bolts
+  local BOLT, ROBE = 4, 5
+  local function tailoring()
+    return {
+      {
+        recipe = { id = 20, product = BOLT, made = 1, reagents = { { CLOTH, 2 } } },
+        yellow = 25,
+        grey = 50,
+        known = true,
+      },
+      {
+        recipe = { id = 21, product = ROBE, made = 1, reagents = { { BOLT, 3 } } },
+        yellow = 45,
+        grey = 70,
+        known = true,
+      },
+    }
+  end
+  local function tailor(boltPrice, from, goal)
+    market[BOLT] = { market = boltPrice, avg30 = boltPrice, sellRate = 0 }
+    market[ROBE] = { market = 1000, avg30 = 1000, sellRate = 1000 }
+    local list = tailoring()
+    local c = craft({
+      producers = function(id)
+        return id == BOLT and { list[1].recipe } or nil
+      end,
+    })
+    return ns.Leveling.Plan({ craft = c, recipes = list, from = from, to = 60, cap = 75, goal = goal })
+  end
+
+  it("makes the bolts its robes need first, and counts the skill they give", function()
+    local plan = tailor(300, 10, "recovery") -- 200 in cloth
+    local bolts, robes = plan.steps[1], plan.steps[2]
+    assert.are.equal(2, #plan.steps)
+    assert.are.equal(20, bolts.entry.recipe.id)
+    assert.are.equal(10, bolts.from)
+    assert.is_true(bolts.to > 30)
+    assert.are.equal(bolts.to, robes.from)
+    assert.is_true(math.abs(bolts.crafts - 3 * robes.crafts) <= 3)
+    assert.is_true(robes.cost <= 3 * 200) -- its bolts are paid for in their own step
+    assert.is_true(plan.complete)
+  end)
+
+  it("still makes the bolts when they give no skill any more", function()
+    local plan = tailor(300, 52, "recovery")
+    local bolts, robes = plan.steps[1], plan.steps[2]
+    assert.are.same({ 52, 52 }, { bolts.from, bolts.to })
+    assert.are.equal(3 * robes.crafts, bolts.crafts)
+    assert.are.equal(3 * robes.crafts, bolts.results.keep)
+    assert.are.equal(0, robes.cost)
+  end)
+
+  it("buys the bolts when that is cheaper, or for the fewest crafts", function()
+    for _, plan in ipairs({ tailor(50, 52, "recovery"), tailor(300, 52, "fewest") }) do
+      assert.are.equal(1, #plan.steps)
+      assert.are.equal(21, plan.steps[1].entry.recipe.id)
+    end
+  end)
+
   it("stops where no recipe can be used", function()
     local list = recipes()
     list[1].known, list[1].learnAt = false, 10
@@ -234,5 +293,16 @@ describe("Leveling.Candidates", function()
     assert.is_true(by[3].estimated)
     assert.is_nil(by[4])
     assert.is_nil(by[5])
+  end)
+
+  it("keeps a known grey recipe that makes a part of another", function()
+    ns.CraftingData.data.recipes[6] = { 197, 2589, 1, 20, 30, 2590, 2 } -- the others' cloth
+    local learned = { [1] = true, [4] = true, [6] = true }
+    local by = {}
+    for _, c in ipairs(ns.Leveling.Candidates(197, { skill = 40, learned = learned }, {}, 10)) do
+      by[c.recipe.id] = c
+    end
+    assert.is_true(by[6].known)
+    assert.is_nil(by[4]) -- grey, and nothing uses it
   end)
 end)
