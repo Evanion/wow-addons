@@ -1069,7 +1069,7 @@ function Help.Articles()
               L["Hover"],
               L["reads every line at that point in time."],
             }),
-            L["Your own buys and sales show as dots. A dashed line marks what a vendor pays when that's near the prices: where selling to a vendor can beat the auction house."],
+            L["Your own buys and sales show as dots, at the time their mail arrived: hover a candle to read how many and the price each. A dashed line marks what a vendor pays when that's near the prices: where selling to a vendor can beat the auction house."],
             H(L["The averages"]),
             UL({
               L["MA 20"],

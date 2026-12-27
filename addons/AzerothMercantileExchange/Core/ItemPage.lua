@@ -803,7 +803,7 @@ end
 -- The chart widget's source for an item: the points of the range picked (scan by scan on 2D and 7D, the days
 -- before the first scan filled with daily points), the 7-day average at each, your trades, the vendor price.
 -- entry: ItemPage.Get's; sum: ItemPage.Summarize's (its cleaned series); range: "2D" ... "All"; now: server time;
--- extra: { vendor, trades = { { x, y, kind } }, message }
+-- extra: { vendor, trades = { { x, y, kind, qty } }, message }
 function ItemPage.ChartData(entry, sum, range, now, extra)
   extra = extra or {}
   local data = { now = now, vendor = extra.vendor, trades = extra.trades, points = {} }
@@ -893,7 +893,7 @@ function ItemPage.Trades(entries, key, name)
   for _, e in ipairs(entries or {}) do
     local mine = e.itemID == key or (name and e.name == name)
     if mine and (e.kind == "buy" or e.kind == "sale") and (e.qty or 0) > 0 and e.amount then
-      out[#out + 1] = { x = e.t, y = e.amount / e.qty, kind = e.kind }
+      out[#out + 1] = { x = e.t, y = e.amount / e.qty, kind = e.kind, qty = e.qty }
     end
   end
   return out

@@ -105,6 +105,41 @@ describe("the chart widget", function()
     assert.is_not_nil(c.series.vendor)
   end)
 
+  it("the hover reads your trades: summed in the slot, and with their time in a gap between scans", function()
+    local pts = points(10)
+    table.remove(pts, 7) -- no scan on day 97
+    local f = draw({ kind = "item" }, {
+      points = pts,
+      now = now,
+      trades = {
+        { x = 95 * DAY + 3600, y = 900, kind = "sale", qty = 1 },
+        { x = 95 * DAY + 7200, y = 1000, kind = "sale", qty = 3 },
+        { x = 97 * DAY + 3600, y = 990, kind = "buy", qty = 2 },
+      },
+    })
+    local function hover()
+      local c, out = f.charts.item, {}
+      for i, x in ipairs(f.slots.xs) do
+        for _, line in ipairs(c.hoverFormatter(c, x, { candles = { x = x, index = i } })) do
+          local label = type(line) == "table" and line[1] or ""
+          if label:find("You ") then
+            out[#out + 1] = { day = math.floor(x / DAY), label = label, value = line[2] }
+          end
+        end
+      end
+      return out
+    end
+    local out = hover()
+    assert.equals(2, #out)
+    assert.equals(95, out[1].day)
+    assert.truthy(out[1].label:find("You sold 4, each", 1, true))
+    assert.equals(ns.Widgets.Money(975, true), out[1].value)
+    assert.equals(96, out[2].day) -- the nearest scan's slot
+    assert.truthy(out[2].label:find("You bought 2, each (", 1, true))
+    f.props.hidden = { trades = true }
+    assert.same({}, hover())
+  end)
+
   it("no points: the source's message", function()
     local f = draw({ kind = "item" }, { points = {}, message = "Loading history..." })
     assert.equals("Loading history...", f.charts.item.message:GetText())
