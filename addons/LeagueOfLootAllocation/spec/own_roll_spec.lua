@@ -23,6 +23,7 @@ describe("The loot master's own roll", function()
       end,
     })
     set("C_Item", { GetItemInfo = function() end })
+    set("IsInGroup", function() end)
     set("CreateFrame", function()
       return { SetScript = function() end, RegisterEvent = function() end }
     end)
@@ -137,6 +138,43 @@ describe("The loot master's own roll", function()
     ns.LootRolls.Start("a")
     assert.is_false(popup.others)
     assert.is_nil(sent[#sent][2].r)
+  end)
+
+  it("rolls for the raider a misspelled reserver is, and tells the loot master once", function()
+    local said = {}
+    set("print", function(line)
+      said[#said + 1] = line
+    end)
+    set("IsInGroup", function()
+      return true
+    end)
+    local db = ns.LootRolls.DB()
+    db.sr = ns.SoftRes.FromBy({ ["Wren Adler"] = { [11] = 1 } }, "x")
+    db.sr.mine, db.plus["Wren Adler"] = true, 2
+    assert.same({ WREN }, ns.LootRolls.Start("a").reserved)
+    ns.LootRolls.Start("a")
+    assert.equal(1, #said)
+    assert.truthy(said[1]:find('"Wren Adler" are Wren Alder', 1, true))
+    assert.same({ [WREN] = 2 }, db.plus)
+  end)
+
+  it("names the reservers in the tooltip in a group, and alone while the list is from today", function()
+    local group = true
+    set("IsInGroup", function()
+      return group
+    end)
+    ns.Loot.ClassOf = function() end
+    local db = ns.LootRolls.DB()
+    db.sr = ns.SoftRes.FromBy({ [WREN] = { [11] = 1 } }, "x")
+    db.sr.at = at
+    assert.equal("soft reserved by Wren Alder", ns.LootRolls.TipLine(11))
+    assert.is_nil(ns.LootRolls.TipLine(12))
+    group = false
+    assert.equal("soft reserved by Wren Alder", ns.LootRolls.TipLine(11))
+    at = at + 13 * 3600
+    assert.is_nil(ns.LootRolls.TipLine(11))
+    group = true
+    assert.equal("soft reserved by Wren Alder", ns.LootRolls.TipLine(11))
   end)
 
   it("does not open again at Open to all once you have rolled or passed", function()

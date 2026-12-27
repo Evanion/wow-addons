@@ -2710,11 +2710,12 @@ def sr_row(name, quality, boss, who):
     )
 
 
-def sr_player(name, cls, plus, n, picked=False):
+def sr_player(name, cls, plus, n, typed=None, picked=False):
     return (
         f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}; '
         f'background: {CONTROL if picked else "transparent"}; box-shadow: inset 2px 0 0 {ACCENT_HEX if picked else "transparent"}">'
-        + cell(0, f'<span style="color: {CLASS[cls] if cls else DIM}">{name}</span>', grow=True)
+        + cell(0, f'<span style="color: {CLASS[cls] if cls else DIM}">{name}</span>'
+               + (f'<span style="color: {DIM}"> (typed {typed})</span>' if typed else ""), grow=True)
         + cell(40, f"+{plus}" if plus else "0", TEXT if plus else DIM, "right")
         + cell(50, str(n) if n else "none", TEXT if n else DOWN, "right")
         + "</div>"
@@ -2725,7 +2726,7 @@ SR_RAID = [
     ("Aldous Fenn", "PALADIN", 1, 0), ("Bryn Oake", "DRUID", 0, 0), ("Corwin Ash", "ROGUE", 1, 0),
     ("Halric Moor", "WARRIOR", 0, 0), ("Maerin Dell", "PRIEST", 0, 0), ("Oswin Pike", "MAGE", 0, 0),
     ("Tessaly Roe", "WARLOCK", 0, 0), ("Velise Thorn", "SHAMAN", 2, 0), ("Brannoc Vale", "PRIEST", 0, 2),
-    ("Dornhelm Ashby", "WARRIOR", 1, 2), ("Kaelith Dawn", "MAGE", 0, 2), ("Orwyn Hale", "PALADIN", 1, 1),
+    ("Dornhelm Ashby", "WARRIOR", 1, 2), ("Kaelith Dawn", "MAGE", 0, 2, "Kaelit Dawn"), ("Orwyn Hale", "PALADIN", 1, 1),
     ("Ravi Stone", "HUNTER", 0, 2),
 ]
 SR_PASTE = (
@@ -2766,7 +2767,8 @@ SR_BODY = (
 )
 
 BOARDS["SoftRes.dc.html"] = (
-    "Loot by rolls: soft reserves: the raid, those without one first; a click on a player shows only their items",
+    "Loot by rolls: soft reserves: the raid, those without one first, a misspelled name matched to its raider; "
+    "a click on a player shows only their items",
     W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Soft reserves", SR_BODY,

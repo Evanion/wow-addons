@@ -682,6 +682,10 @@ local function srRaid(s, db)
   local all = {}
   local function add(r, color)
     r.label = Kit.Color(color, r.name)
+    local typed = sr.typed and sr.typed[r.name]
+    if typed then
+      r.label = r.label .. Kit.Color("dim", " (typed " .. typed .. ")")
+    end
     r.picked = r.name == LootWindow.srWho
     all[#all + 1] = r
   end

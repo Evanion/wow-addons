@@ -7,6 +7,8 @@
 --            items = { [itemId] = { player, ... } }, hard = { [itemId] = { for, note } }, plus = { [player] = n },
 --            count, players }
 --   SoftRes.Who(sr, id) -> { player, ... }, by name    SoftRes.Of(sr, player) -> { { id, times } }, by id
+--   SoftRes.Relink(sr, raid, classes) -> { { typed, name } } newly matched: a reserver who is not in the raid under the
+--                                  name they typed gets their raider's, when only one fits (sr.typed[name] = typed)
 --   SoftRes.Missing(sr, raid) -> the players in the raid with no reserve, by name
 --   SoftRes.Raid(sr, raid, plus) -> { { name, plus, n } }, those without a reserve first, and the same for those who
 --                                   reserved and are not in the raid, by name; n: how many they reserved
@@ -363,6 +365,116 @@ function SoftRes.Of(sr, player)
     return a.id < b.id
   end)
   return out
+end
+
+-- ------------------------------------------------------------------------------------- names typed wrong
+
+local function rename(sr, from, to)
+  sr.by[to], sr.by[from] = sr.by[from], nil
+  sr.names[from:lower()], sr.names[to:lower()] = nil, to
+  for _, kept in ipairs({ sr.class, sr.plus }) do
+    kept[to], kept[from] = kept[from], nil
+  end
+  for id in pairs(sr.by[to]) do
+    for i, p in ipairs(sr.items[id]) do
+      if p == from then
+        sr.items[id][i] = to
+      end
+    end
+  end
+end
+
+-- a name's words, small letters, without the realm; any accented letter is one unknown letter
+local function words(name)
+  local out = {}
+  for w in name:lower():gsub("%-.*$", ""):gsub("[\194-\244][\128-\191]+", "?"):gmatch("%S+") do
+    out[#out + 1] = w
+  end
+  return out
+end
+
+-- how many letters differ: one wrong, missing or extra, or two swapped, counts 1
+local function letters(a, b)
+  local rows = { [0] = {} }
+  for j = 0, #b do
+    rows[0][j] = j
+  end
+  for i = 1, #a do
+    rows[i] = { [0] = i }
+    for j = 1, #b do
+      local same = a:byte(i) == b:byte(j)
+      local n = math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (same and 0 or 1))
+      if i > 1 and j > 1 and a:byte(i) == b:byte(j - 1) and a:byte(i - 1) == b:byte(j) then
+        n = math.min(n, rows[i - 2][j - 2] + 1)
+      end
+      rows[i][j] = n
+    end
+  end
+  return rows[#a][#b]
+end
+
+local function close(a, b)
+  local size = math.min(#a, #b)
+  return letters(a, b) <= (size <= 3 and 0 or size <= 7 and 1 or 2)
+end
+
+-- each word close to the raider's; the first name alone will do, and a name written as one word
+local function fits(typed, real)
+  local a, b = words(typed), words(real)
+  if #a == 0 or #b == 0 then
+    return false
+  elseif #a == #b then
+    for i = 1, #a do
+      if not close(a[i], b[i]) then
+        return false
+      end
+    end
+    return true
+  end
+  return table.concat(a) == table.concat(b) or (#a == 1 and close(a[1], b[1]))
+end
+
+function SoftRes.Relink(sr, raid, classes)
+  local before, here = sr.typed or {}, {}
+  for name, typed in pairs(before) do
+    if sr.by[name] and not sr.by[typed] then
+      rename(sr, name, typed)
+    end
+  end
+  sr.typed = {}
+  for _, p in ipairs(raid) do
+    here[p:lower()] = true
+  end
+  local match, taken = {}, {}
+  for typed in pairs(sr.by) do
+    if not here[typed:lower()] then
+      local found, n = nil, 0
+      for _, p in ipairs(raid) do
+        local class, its = classes and classes[p], sr.class[typed]
+        if not sr.names[p:lower()] and not (class and its and class ~= its) and fits(typed, p) then
+          found, n = p, n + 1
+        end
+      end
+      if n == 1 then
+        match[typed] = found
+        taken[found] = (taken[found] or 0) + 1
+      end
+    end
+  end
+  local found = {}
+  for typed, name in pairs(match) do
+    if taken[name] == 1 then
+      rename(sr, typed, name)
+      sr.typed[name] = typed
+      if before[name] ~= typed then
+        found[#found + 1] = { typed = typed, name = name }
+      end
+    end
+  end
+  table.sort(found, function(a, b)
+    return a.name < b.name
+  end)
+  return found
 end
 
 function SoftRes.Missing(sr, raid)
