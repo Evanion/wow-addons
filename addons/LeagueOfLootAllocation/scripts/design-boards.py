@@ -2715,7 +2715,7 @@ def sr_player(name, cls, plus, n, typed=None, picked=False):
         f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}; '
         f'background: {CONTROL if picked else "transparent"}; box-shadow: inset 2px 0 0 {ACCENT_HEX if picked else "transparent"}">'
         + cell(0, f'<span style="color: {CLASS[cls] if cls else DIM}">{name}</span>'
-               + (f'<span style="color: {DIM}"> (typed {typed})</span>' if typed else ""), grow=True)
+               + (f'<span style="color: {DIM}">&nbsp;(typed {typed})</span>' if typed else ""), grow=True)
         + cell(40, f"+{plus}" if plus else "0", TEXT if plus else DIM, "right")
         + cell(50, str(n) if n else "none", TEXT if n else DOWN, "right")
         + "</div>"
