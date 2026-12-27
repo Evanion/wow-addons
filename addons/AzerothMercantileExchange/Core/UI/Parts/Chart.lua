@@ -216,6 +216,48 @@ local function money(v)
   return W.Money(v, true)
 end
 
+-- Pure: your trades that read at slot i, summed per kind: { { kind, qty, each, from, to, outside } }, buys first.
+-- Each trade reads at the slot nearest to it, so one in a gap between scans still shows (outside: apart from those in
+-- the slot itself, for its own date and time).
+function Chart.TradesAt(slots, i, trades)
+  local xs, half = slots.xs, slots.size / 2
+  local x, before, after = xs[i], xs[i - 1], xs[i + 1]
+  local sums = {}
+  for _, t in ipairs(trades or {}) do
+    local mine = (not before or t.x >= (before + x) / 2) and (not after or t.x < (x + after) / 2)
+    if mine then
+      local outside = t.x < x - half or t.x >= x + half
+      local key = t.kind .. (outside and "+" or "")
+      local s = sums[key]
+      if not s then
+        s = { kind = t.kind, qty = 0, amount = 0, from = t.x, to = t.x, outside = outside }
+        sums[key] = s
+      end
+      local qty = t.qty or 1
+      s.qty, s.amount = s.qty + qty, s.amount + t.y * qty
+      s.from, s.to = math.min(s.from, t.x), math.max(s.to, t.x)
+    end
+  end
+  local out = {}
+  for _, key in ipairs({ "buy", "sale", "buy+", "sale+" }) do
+    local s = sums[key]
+    if s then
+      s.each = s.amount / s.qty
+      out[#out + 1] = s
+    end
+  end
+  return out
+end
+
+-- "Dec 25, 14:20", or the days when several trades lie apart
+local function tradeTime(s)
+  local first, last = date("%b %d", s.from), date("%b %d", s.to)
+  if first ~= last then
+    return first .. " - " .. last
+  end
+  return first .. ", " .. date("%H:%M", s.from)
+end
+
 local function itemHover(f)
   return function(_, x, rows)
     local size = f.size or DAY
@@ -251,6 +293,16 @@ local function itemHover(f)
     end
     if f.vendorLine then
       lines[#lines + 1] = { W.Dim(L["Vendor price"]), money(f.vendorLine) }
+    end
+    local hidden = f.props and f.props.hidden
+    if rows.candles and rows.candles.x == x and s and f.data and not (hidden and hidden.trades) then
+      for _, t in ipairs(Chart.TradesAt(s, rows.candles.index, f.data.trades)) do
+        local label = (t.kind == "buy" and L["You bought %s, each"] or L["You sold %s, each"]):format(W.Count(t.qty))
+        if t.outside then
+          label = label .. " (" .. tradeTime(t) .. ")"
+        end
+        lines[#lines + 1] = { W.Dim(label), money(t.each) }
+      end
     end
     return lines
   end
