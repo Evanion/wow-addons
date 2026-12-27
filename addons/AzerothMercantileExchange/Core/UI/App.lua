@@ -619,6 +619,15 @@ if ns.Events and ns.Events.On then
   end
 end
 
+-- item names the window was waiting for arrived (or ones a list on it is still filtered without)
+if ns.ItemCache and ns.ItemCache.OnNamesChanged then
+  ns.ItemCache.OnNamesChanged(function(shown)
+    if (shown or ns.ItemCache.partial) and App.frame and App.frame:IsShown() and App.state then
+      App:Redraw()
+    end
+  end)
+end
+
 function App:Render()
   if not (self.frame and self.frame:IsShown()) then
     return

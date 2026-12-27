@@ -147,8 +147,7 @@ end
 -- what a notice says, in one line
 local function noticeLine(e)
   if e.kind == "alert" then
-    local link = e.itemID and ns.ItemCache.Link(e.itemID)
-    return (link or ("item:" .. tostring(e.itemID))) .. " " .. (e.text or "")
+    return (e.itemID and ns.ItemCache.Label(e.itemID) or "") .. " " .. (e.text or "")
   elseif e.kind == "request" then
     return L["%s wants to share auction prices with you"]:format(e.who or "?")
   elseif e.kind == "update" then

@@ -20,11 +20,11 @@ function AME:CheckAlerts(index)
   end
   local fired = self.watch:Check(index.items)
   for _, a in ipairs(fired) do
-    local link = ns.ItemCache.Link(a.itemID)
+    local label = ns.ItemCache.Label(a.itemID)
     local what = ALERT_TEXT[a.kind]:format(money(a.market), a.threshold and money(a.threshold) or "")
-    say(ns.Color("warn", L["Alert:"]) .. " %s %s", link or ("item:" .. a.itemID), what)
+    say(ns.Color("warn", L["Alert:"]) .. " %s %s", label, what)
     if UIErrorsFrame then
-      UIErrorsFrame:AddMessage(L["AME alert: %s %s"]:format(link or a.itemID, what), 1, 0.82, 0)
+      UIErrorsFrame:AddMessage(L["AME alert: %s %s"]:format(label, what), 1, 0.82, 0)
     end
     if self.notices then -- kept for the notification center
       self.notices:Add({ kind = "alert", text = what, itemID = a.itemID }, GetServerTime())
@@ -385,7 +385,8 @@ function AME:RestoreIndexes()
 end
 
 -- ItemCache facts (class, name, quality) for every item in the index, a few per frame, so the first Market screen
--- doesn't look them all up at once. Run a few seconds after login and whenever an index is built or restored.
+-- doesn't look them all up at once. It reads what is known and asks the game for nothing right away: an item AME never
+-- met is queued (ItemCache.Queue). Run a few seconds after login and whenever an index is built or restored.
 function AME:WarmItemFacts()
   self.factsWarming = true -- from the first call on (after login's rush), each new index is warmed too
   local index = self:CachedIndex(self:CurrentShard())
