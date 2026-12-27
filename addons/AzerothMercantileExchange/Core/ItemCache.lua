@@ -1,6 +1,7 @@
 -- Item facts for every module, by item key (see ns.ItemKey): class/subclass come from GetItemInfoInstant (always
--- available); name, link and quality from GetItemInfo once the client has the item cached. Warm() asks the client to
--- load names for many items in small batches so name search and quality filters cover the whole market.
+-- available); name, quality, levels and vendor price from the client once it has the item, and from what AME kept of
+-- earlier sessions (see "facts and requests" below). Get never asks the server; Name, Info and Link are for showing an
+-- item, and ask for one that isn't known.
 --
 -- Random-suffix variants (keyed by the auction house's item key suffix, see ns.ItemKey): class, quality, icon and
 -- vendor price are the base item's. The client's GetItemInfo gives the base name, so a variant's full name ("Raider
@@ -18,6 +19,234 @@ ns.ItemCache = C
 
 local function api(name)
   return (C_Item and C_Item[name]) or _G[name]
+end
+
+-- ------------------------------------------------------------------------------------------------ facts and requests
+
+-- What the client says about a plain item (name, quality, item level, required level, bind type, vendor price) is
+-- kept across sessions: C.saved[itemID] = "quality:level:required:bind:sell:name" (saved packed, Core/Packed.lua).
+-- An item AME has met is known at once at the next login; what the client has loaded itself (a scan, your bags, a
+-- tooltip) is read and kept without asking for it. Only the rest is asked for, as the game's own auction house does:
+-- what is on screen (Ask), the newest first. An item something only counts with (a search, the vendor and disenchant
+-- signals) is asked for once (Queue), a few at a time and never while a name on screen is waiting: asking for the
+-- whole market at login put the names you were looking at behind thousands of others.
+C.saved, C.facts = {}, {}
+C.ASK_MAX = 60 -- requests out at once for what's on screen
+C.QUEUE_MAX = 20 -- and for the rest
+C.LOST = 5 -- seconds without an answer: the request counts as lost
+C.TRIES = 2 -- how often a session asks for an item that isn't on screen
+C.PUMP = 0.2
+local asked, waiting, tries, listed = {}, {}, {}, {}
+local out = 0 -- requests without an answer yet (asked)
+local late = {} -- [itemID] = since: on screen, not answered for so long that it holds up the rest no longer
+local front, back, backFirst, backLast = {}, {}, 1, 0
+local pumping, scheduled = false, false
+C.stats = { shown = 0, answered = 0, seconds = 0, longest = 0, queued = 0 }
+
+local function seconds()
+  return GetTime and GetTime() or 0
+end
+
+-- does the client have the item's data? GetItemInfo asks the server for an item it doesn't have, so look first
+local function clientHas(id)
+  local has = C_Item and C_Item.IsItemDataCachedByID
+  return not has or has(id) and true or false
+end
+
+local function pack(f)
+  local function n(v)
+    return type(v) == "number" and ("%d"):format(v) or ""
+  end
+  return table.concat({ n(f.quality), n(f.level), n(f.minLevel), n(f.bind), n(f.sellPrice), f.name }, ":")
+end
+
+local function unpackFacts(s)
+  local quality, level, minLevel, bind, sell, name = s:match("^(%d*):(%d*):(%d*):(%d*):(%d*):(.+)$")
+  return name
+    and {
+      name = name,
+      quality = tonumber(quality),
+      level = tonumber(level),
+      minLevel = tonumber(minLevel),
+      bind = tonumber(bind),
+      sellPrice = tonumber(sell),
+    }
+end
+
+-- the client's facts for an item it has loaded, kept for the next session; nil when it has not
+local function read(id)
+  local getInfo = api("GetItemInfo")
+  if not (getInfo and clientHas(id)) then
+    return nil
+  end
+  local name, _, quality, level, minLevel, _, _, _, _, icon, sell, _, _, bind = getInfo(id)
+  if not name or name == "" then
+    return nil
+  end
+  local f = { name = name, quality = quality, level = level, minLevel = minLevel, icon = icon, bind = bind }
+  f.sellPrice, f.live = sell, true
+  C.facts[id] = f
+  local s = pack(f)
+  if C.saved[id] ~= s then
+    C.saved[id] = s
+    if ns.Packed then
+      ns.Packed.Touch("itemFacts", C.saved)
+    end
+  end
+  return f
+end
+
+-- Facts(itemID) -> what's known of a plain item, from the client or the last sessions; nil: not yet. Asks nothing.
+function C.Facts(id)
+  local f = C.facts[id]
+  if f then
+    return f
+  end
+  f = read(id)
+  if f then
+    return f
+  end
+  if C.saved[id] == nil and ns.Packed and ns.Packed.Pending("itemFacts") then
+    ns.Packed.Ready("itemFacts")
+  end
+  f = C.saved[id] and unpackFacts(C.saved[id]) or nil
+  C.facts[id] = f
+  if f and C.stale then
+    C.Queue(id) -- kept from another game version: looked up again, in the background
+  end
+  return f
+end
+
+local function mayQueue()
+  local AME = ns.AME
+  return not (AME and AME.JobsMayRun) or AME:JobsMayRun()
+end
+
+local function request(id)
+  asked[id], out = seconds(), out + 1
+  local ask = api("RequestLoadItemDataByID") or api("GetItemInfo")
+  if ask then
+    pcall(ask, id)
+  end
+end
+
+local function settle(id)
+  if asked[id] then
+    asked[id], out = nil, out - 1
+  end
+end
+
+local pump
+local function pumpSoon()
+  if not scheduled and C_Timer and C_Timer.After then
+    scheduled = true
+    C_Timer.After(C.PUMP, function()
+      scheduled = false
+      pump()
+    end)
+  end
+end
+
+function pump()
+  if pumping then
+    return
+  end
+  pumping = true
+  local now = seconds()
+  for id, at in pairs(asked) do
+    if now - at >= C.LOST then
+      settle(id)
+    end
+  end
+  while #front > 0 and out < C.ASK_MAX do
+    local id = table.remove(front)
+    if (waiting[id] or late[id]) and not asked[id] then
+      request(id)
+    end
+  end
+  local busy = false
+  for id, at in pairs(waiting) do
+    if now - at < C.LOST * 3 then
+      busy = true
+    elseif not asked[id] then
+      waiting[id], late[id] = nil, at
+    end
+  end
+  if not busy and back[backFirst] and mayQueue() then
+    while back[backFirst] and out < C.QUEUE_MAX do
+      local id = back[backFirst]
+      back[backFirst], backFirst = nil, backFirst + 1
+      listed[id] = nil
+      if not asked[id] and not (C.facts[id] and C.facts[id].live) then
+        tries[id] = (tries[id] or 0) + 1
+        C.stats.queued = C.stats.queued + 1
+        request(id)
+      end
+    end
+  end
+  pumping = false
+  if out > 0 or #front > 0 or back[backFirst] or next(waiting) then
+    pumpSoon()
+  end
+end
+
+-- Ask(itemID): it's on screen, so it goes before everything else
+function C.Ask(id)
+  if not waiting[id] and not late[id] then
+    waiting[id] = seconds()
+    C.stats.shown = C.stats.shown + 1
+  end
+  if not asked[id] then
+    front[#front + 1] = id
+    pump()
+  end
+end
+
+-- Queue(itemID): something wants to know it, nobody is looking at it
+function C.Queue(id)
+  if listed[id] or asked[id] or waiting[id] or (tries[id] or 0) >= C.TRIES then
+    return
+  end
+  listed[id], backLast = true, backLast + 1
+  back[backLast] = id
+  pumpSoon()
+end
+
+-- the client has loaded an item, asked for by AME or not: its facts are read once. -> facts when they're new, and
+-- whether its name was waited for on screen
+local function arrived(id)
+  settle(id)
+  local since = waiting[id] or late[id]
+  local known = C.facts[id]
+  if known and known.live then
+    return nil, false
+  end
+  local f = read(id)
+  if f and since then
+    waiting[id], late[id] = nil, nil
+    local took = seconds() - since
+    local s = C.stats
+    s.answered, s.seconds, s.longest = s.answered + 1, s.seconds + took, math.max(s.longest, took)
+  end
+  return f, f ~= nil and since ~= nil
+end
+
+-- the saved facts, at ADDON_LOADED: text (packed), and the language and game version they are from. Another language's
+-- names are dropped; another version's are used and looked up again.
+function C.InitFacts(text, from, locale, version)
+  C.saved, C.facts = {}, {}
+  from = type(from) == "table" and from or {}
+  if from.locale ~= locale then
+    text = nil
+  end
+  C.stale = text ~= nil and from.version ~= version
+  ns.Packed.Keep("itemFacts", text, C.saved)
+  ns.Packed.Later("itemFacts", text, C.saved)
+  return { locale = locale, version = version }
+end
+
+function C.PackFacts()
+  return ns.Packed.Text("itemFacts", C.saved, "itemFacts")
 end
 
 -- saved variant names { [key] = "name" }, suffix map (see ns.suffixMap) and variant item strings
@@ -169,12 +398,12 @@ end
 function C.Derive(key, base)
   local id, suffix = ns.SplitKey(key)
   local getInfo = api("GetItemInfo")
-  base = base or (getInfo and getInfo(id))
+  base = base or (C.Facts(id) or {}).name
   if not base then
     return nil
   end
   local name = C.tails[suffix] and base .. C.tails[suffix]
-  if not name and getInfo then
+  if not name and getInfo and clientHas(id) then
     local s = ns.SuffixString(id, suffix)
     name = s and getInfo(s)
   end
@@ -211,8 +440,7 @@ function C.FromAuction(itemKey)
 end
 
 function C.setName(key, name)
-  local getInfo = api("GetItemInfo")
-  local base = getInfo and getInfo(ns.BaseID(key))
+  local base = (C.Facts(ns.BaseID(key)) or {}).name
   if name == base then
     return false -- the plain item's name: whoever gave it doesn't know the suffix
   end
@@ -238,9 +466,8 @@ function C.Resolve(key)
   end
   C.tried[key] = true -- once per session (it can return nothing until the item's data is loaded: see OnItemData)
   local itemID, suffix = ns.SplitKey(key)
-  local getInfo = api("GetItemInfo")
-  local level = getInfo and select(4, getInfo(itemID)) or 0
-  local ok, data = pcall(tip, itemID, level or 0, suffix)
+  local base = C.Facts(itemID) or {}
+  local ok, data = pcall(tip, itemID, base.level or 0, suffix)
   data = ok and type(data) == "table" and data or nil
   local line = data and data.lines and data.lines[1]
   local link = line and line.hyperlink or data and data.hyperlink
@@ -251,7 +478,7 @@ function C.Resolve(key)
   -- no link (WoW Forever's item key tooltips carry none): the first line still names the variant
   -- (only a real one: the base name plus a suffix, not "Retrieving item information" while it loads)
   local name = line and line.leftText
-  local baseName = getInfo and getInfo(itemID)
+  local baseName = base.name
   if
     type(name) == "string"
     and not (_G.issecretvalue and _G.issecretvalue(name))
@@ -411,8 +638,8 @@ function C.Get(key)
     e = {}
     local instant = api("GetItemInfoInstant")
     if instant then
-      local _, _, _, equipLoc, _, classID, subClassID = instant(ns.BaseID(key))
-      e.classID, e.subClassID = classID, subClassID
+      local _, _, _, equipLoc, icon, classID, subClassID = instant(ns.BaseID(key))
+      e.classID, e.subClassID, e.icon = classID, subClassID, icon
       e.equipLoc = equipLoc ~= "" and equipLoc or nil -- where it's worn ("INVTYPE_HEAD"), for armour's slots
     end
     C.info[key] = e
@@ -423,74 +650,112 @@ function C.Get(key)
       list[#list + 1] = key
     end
   end
-  -- read until the client has it: a variant's name can arrive first (setName), its facts with GetItemInfo
+  -- read until it's known: a variant's name can arrive first (setName), its facts with the base item's
   if not e.name or e.quality == nil then
-    local getInfo = api("GetItemInfo")
-    local name, quality, level, minLevel, icon, bind
-    if getInfo then
-      local n, _, q, lvl, req, _, _, _, _, tex, sell, _, _, b = getInfo(ns.BaseID(key))
-      name, quality, level, minLevel, icon, bind = n, q, lvl, req, tex, b
-      e.sellPrice = sell
-    end
-    learnTails(ns.BaseID(key), name)
-    if name and ns.IsVariant(key) then
-      if not C.variants[key] and (unpacking() or not C.Derive(key, name)) then
-        C.ResolveSoon(key) -- ask the game for the variant's link and name
-      end
-      -- the base name until the variant's own is known
-      name = C.variants[key] or name
-    end
-    if name then
-      -- the client's facts, read once with the name: quality, item level, required level, icon, bind type (1: binds
-      -- when picked up)
-      e.name, e.quality, e.level, e.minLevel, e.icon, e.bind = name, quality, level, minLevel or 0, icon, bind
+    local id = ns.BaseID(key)
+    local f = C.Facts(id)
+    if f then
+      C.fill(e, key, f)
+    else
+      C.Queue(id)
     end
   end
   return e
 end
 
--- name, link, quality, icon of an item key straight from the client (nil until it has it cached); a variant has its
--- own name and link, the rest is its base item's
-function C.Info(key)
-  local itemID = ns.BaseID(key)
-  local getInfo = api("GetItemInfo")
-  if not getInfo then
-    return nil
+-- an entry's facts from its (base) item's: quality, item level, required level, icon, bind type (1: binds when
+-- picked up), vendor price
+function C.fill(e, key, f)
+  local name = f.name
+  learnTails(ns.BaseID(key), name)
+  if ns.IsVariant(key) then
+    if not C.variants[key] and (unpacking() or not C.Derive(key, name)) then
+      C.ResolveSoon(key) -- ask the game for the variant's link and name
+    end
+    -- the base name until the variant's own is known
+    name = C.variants[key] or name
   end
-  local name, link, quality, _, _, _, _, _, _, icon = getInfo(itemID)
-  if not icon and C_Item and C_Item.GetItemIconByID then
-    icon = C_Item.GetItemIconByID(itemID)
-  end
-  if name and ns.IsVariant(key) then
-    name, link = C.Name(key) or name, C.Link(key) or link
-  end
-  return name, link, quality, icon
+  e.name, e.quality, e.level, e.minLevel, e.bind = name, f.quality, f.level, f.minLevel or 0, f.bind
+  e.sellPrice, e.icon = f.sellPrice, f.icon or e.icon
 end
 
--- name / link straight from the client: nil until it has the item cached (one lookup for every module)
+-- the client's own link of a plain item, nil (and asked for) until it has loaded it
+local function clientLink(id)
+  if not clientHas(id) then
+    C.Ask(id)
+    return nil
+  end
+  local getInfo = api("GetItemInfo")
+  return getInfo and (select(2, getInfo(id))) or nil
+end
+
+-- to show an item: its name, link, quality, icon. The name is nil until it's known, and asked for; the link is the
+-- client's own, nil until it has loaded the item (hovering it does). A variant has its own name and link, the rest is
+-- its base item's.
+function C.Info(key)
+  local id = ns.BaseID(key)
+  local f = C.Facts(id)
+  local icon = f and f.icon
+  if not icon and C_Item and C_Item.GetItemIconByID then
+    icon = C_Item.GetItemIconByID(id)
+  end
+  if not f then
+    if id and id > 0 then
+      C.Ask(id)
+    end
+    return nil, nil, nil, icon
+  end
+  local name, link = f.name, nil
+  if clientHas(id) then
+    link = clientLink(id)
+  end
+  if ns.IsVariant(key) then
+    name, link = C.Get(key).name or name, link and C.Link(key) or link
+  end
+  return name, link, f.quality, icon
+end
+
+-- an item's name to show: nil until it's known, and asked for (one lookup for every module)
 function C.Name(key)
   if not key then
     return nil
   end
+  if type(key) ~= "number" then
+    local f = api("GetItemInfo")
+    return f and (f(key)) or nil
+  end
+  local id = ns.BaseID(key)
+  local f = C.Facts(id)
+  if not f then
+    C.Ask(id)
+  end
   if ns.IsVariant(key) then
     return C.Get(key).name
   end
-  local f = api("GetItemInfo")
-  return f and (f(key)) or nil
+  return f and f.name or nil
 end
 
 -- the base item's link, with the variant's item string and name for a variant
 function C.Link(key)
-  local f = api("GetItemInfo")
-  if not (f and key) then
+  if not key then
     return nil
   end
-  local _, link = f(ns.BaseID(key))
+  local link = clientLink(ns.BaseID(key))
   if link and ns.IsVariant(key) then
     local name = C.Get(key).name or ""
     link = link:gsub("|H.-|h%[.-%]|h", "|H" .. ns.ItemString(key) .. "|h[" .. name:gsub("%%", "%%%%") .. "]|h", 1)
   end
   return link
+end
+
+-- an item in a line of text (chat, a notice): its link, else its name in its quality's colour, else "item:<id>"
+function C.Label(key)
+  local link, name = C.Link(key), C.Name(key)
+  if link or not name then
+    return link or ("item:" .. tostring(key))
+  end
+  local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[C.Get(key).quality]
+  return color and color.hex and color.hex .. name .. "|r" or name
 end
 
 function C.ClassName(classID)
@@ -503,28 +768,31 @@ function C.SubClassName(classID, subClassID)
   return f and f(classID, subClassID) or L["Type %d"]:format(subClassID)
 end
 
--- fn() runs (debounced) after names arrive
+-- fn(shown) runs (debounced) after names arrive; shown: one of them was waited for on screen
 function C.OnNamesChanged(fn)
   C.listeners[#C.listeners + 1] = fn
 end
 
-local pendingNotify = false
-local function notify()
-  if pendingNotify then
+C.rev = 0 -- goes up when names arrived: a list filtered or sorted by them is built again
+C.SOON, C.LATER = 0.5, 3 -- seconds: names on screen; the others, which come for as long as the queue lasts
+local pendingNotify = {}
+local function notify(shown)
+  if pendingNotify[shown] then
     return
   end
-  pendingNotify = true
-  C_Timer.After(0.5, function()
-    pendingNotify = false
+  pendingNotify[shown] = true
+  C_Timer.After(shown and C.SOON or C.LATER, function()
+    pendingNotify[shown] = nil
+    C.rev = C.rev + 1
     for _, fn in ipairs(C.listeners) do
-      fn()
+      fn(shown)
     end
   end)
 end
 
 -- names learned in the background (queued variant tooltips): the window refreshes as for item data
 function C.NamesArrived()
-  notify()
+  notify(true)
 end
 
 -- GET_ITEM_INFO_RECEIVED / ITEM_DATA_LOAD_RESULT: the payload is a base item ID; its variants fill in too
@@ -532,55 +800,25 @@ function C.OnItemData(itemID)
   if not itemID then
     return
   end
-  local got = false
+  local f, shown = arrived(itemID)
+  if not f then
+    return
+  end
   local function fill(key)
     local e = C.info[key]
-    if e and ns.IsVariant(key) and not C.variants[key] then
+    if not e then
+      return
+    end
+    if ns.IsVariant(key) and not C.variants[key] then
       C.tried[key] = nil -- the base item's data is here: its variants' tooltips can resolve now
-      e.name = nil
     end
-    if e and not e.name then
-      C.Get(key)
-      got = got or e.name ~= nil
-    end
+    C.fill(e, key, f)
   end
   fill(itemID)
   for _, key in ipairs(C.keysOf[itemID] or {}) do
     fill(key)
   end
-  if got then
-    notify()
-  end
-end
-
--- request names for keys (array) in batches; C.warmDone / C.warmTotal track progress
-function C.Warm(ids)
-  local request = api("RequestLoadItemDataByID")
-  local i = 0
-  C.warmTotal, C.warmDone = #ids, 0
-  local gen = (C.warmGen or 0) + 1
-  C.warmGen = gen
-  local function step()
-    if gen ~= C.warmGen then
-      return
-    end
-    local n = 0
-    while i < #ids and n < 150 do
-      i = i + 1
-      local e = C.Get(ids[i])
-      if not e.name and request then
-        request(ns.BaseID(ids[i]))
-      end
-      n = n + 1
-    end
-    C.warmDone = i
-    if i < #ids then
-      C_Timer.After(0.1, step)
-    else
-      notify()
-    end
-  end
-  step()
+  notify(shown)
 end
 
 -- ------------------------------------------------------------------------------------------------ usable by you
@@ -628,6 +866,10 @@ function C.Usable(key)
   local mine = UnitLevel and UnitLevel("player") or 0
   local ok = e.minLevel <= mine
   if ok and CHECK_TOOLTIP[e.classID] then
+    if not clientHas(itemID) then
+      C.Queue(itemID) -- its tooltip needs the client's own data
+      return nil
+    end
     local isRed = redLine(itemID)
     if isRed == nil then
       return nil

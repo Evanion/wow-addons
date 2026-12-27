@@ -201,7 +201,6 @@ end
 -- dispatches the box's action with { item = itemID }, Enter dispatches { text } as before (the screen opens the
 -- best match). The list follows the typing 150 ms after the last key.
 local SUGGEST_DELAY, SUGGEST_MAX = 0.15, 10
-local warmedIndex
 
 local function itemSuggestions(text)
   if #text < 2 or (ns.ItemIDFrom and ns.ItemIDFrom(text)) then
@@ -211,15 +210,6 @@ local function itemSuggestions(text)
   local index = AME and AME.CachedIndex and app and app.Shard and AME:CachedIndex(app:Shard())
   if not (index and ns.MarketFilter and ns.MarketFilter.FindByName) then
     return {}
-  end
-  if warmedIndex ~= index and ns.ItemCache and ns.ItemCache.Warm then
-    -- the names load from the game in the background: matches grow as they arrive
-    warmedIndex = index
-    local ids = {}
-    for id in pairs(index.items or {}) do
-      ids[#ids + 1] = id
-    end
-    pcall(ns.ItemCache.Warm, ids)
   end
   local ok, hits = pcall(ns.MarketFilter.FindByName, index, text, function(id)
     return ns.ItemCache.Get(id)

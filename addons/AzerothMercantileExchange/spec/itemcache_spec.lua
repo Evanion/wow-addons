@@ -402,3 +402,150 @@ describe("ItemCache: usable by you", function()
     assert.is_true(C.Usable(1))
   end)
 end)
+
+describe("ItemCache: what it asks the game for", function()
+  local ns, C, saved, client, requests, timers, clock
+
+  local function load(text, from, version)
+    ns = addon.load({ "Core/Init.lua", "Core/Packed.lua", "Core/ItemCache.lua" })
+    C = ns.ItemCache
+    C.Init({})
+    return C.InitFacts(text, from, "enUS", version or "1")
+  end
+
+  before_each(function()
+    saved = { C_Item = _G.C_Item, CreateFrame = _G.CreateFrame, C_Timer = _G.C_Timer, GetTime = _G.GetTime }
+    client, requests, timers, clock = {}, {}, {}, 0
+    _G.C_Item = {
+      IsItemDataCachedByID = function(id)
+        return client[id] == true
+      end,
+      GetItemInfo = function(id)
+        assert.is_true(client[id], "GetItemInfo asks the server for an item the client doesn't have")
+        return "Item " .. id, "|Hitem:" .. id .. "|h[Item]|h", 2, 40, 35, nil, nil, nil, nil, 134400, 125, 2, 7, 1
+      end,
+      GetItemInfoInstant = function(id)
+        return id, "Weapon", "Swords", "", 134400, 2, 7
+      end,
+      RequestLoadItemDataByID = function(id)
+        requests[#requests + 1] = id
+      end,
+    }
+    _G.GetTime = function()
+      return clock
+    end
+    _G.CreateFrame = function()
+      return { RegisterEvent = function() end, SetScript = function() end }
+    end
+    _G.C_Timer = {
+      After = function(s, fn)
+        timers[#timers + 1] = { at = clock + s, fn = fn }
+      end,
+    }
+    load()
+  end)
+
+  after_each(function()
+    for _, k in ipairs({ "C_Item", "CreateFrame", "C_Timer", "GetTime" }) do
+      _G[k] = saved[k]
+    end
+  end)
+
+  local function advance(s)
+    clock = clock + s
+    local due = {}
+    for i = #timers, 1, -1 do
+      if timers[i].at <= clock then
+        table.insert(due, 1, table.remove(timers, i))
+      end
+    end
+    for _, t in ipairs(due) do
+      t.fn()
+    end
+  end
+
+  local function answer(id)
+    client[id] = true
+    C.OnItemData(id)
+  end
+
+  it("knows an item from an earlier session without asking, and drops another language's names", function()
+    answer(19260)
+    local text = C.PackFacts()
+    client = {}
+    local from = load(text, { locale = "enUS", version = "1" })
+    assert.are.same({ locale = "enUS", version = "1" }, from)
+    assert.are.equal("Item 19260", C.Name(19260))
+    local e = C.Get(19260)
+    assert.are.same({ 2, 40, 35, 1, 125 }, { e.quality, e.level, e.minLevel, e.bind, e.sellPrice })
+    advance(1)
+    assert.are.same({}, requests)
+    load(text, { locale = "deDE", version = "1" })
+    assert.is_nil(C.Get(19260).name)
+  end)
+
+  it("looks a kept item up again, in the background, after the game was patched", function()
+    answer(19260)
+    local text = C.PackFacts()
+    client = {}
+    load(text, { locale = "enUS", version = "1" }, "2")
+    assert.are.equal("Item 19260", C.Name(19260)) -- shown meanwhile
+    advance(1)
+    assert.are.same({ 19260 }, requests)
+  end)
+
+  it("asks for what's on screen at once, before a whole market of unknown items", function()
+    for id = 1, 7000 do
+      C.Get(id)
+    end
+    advance(1)
+    assert.are.equal(C.QUEUE_MAX, #requests)
+    assert.is_nil(C.Name(9001))
+    assert.are.equal(9001, requests[#requests])
+    local n = #requests
+    for id = 1, C.QUEUE_MAX do
+      answer(id)
+    end
+    advance(1)
+    assert.are.equal(n, #requests) -- the queue waits for the name on screen
+    answer(9001)
+    advance(1)
+    assert.are.equal(n + C.QUEUE_MAX, #requests)
+    assert.are.equal("Item 9001", C.Name(9001))
+    assert.are.equal(1, C.stats.answered)
+    assert.are.equal(1, C.stats.longest)
+  end)
+
+  it("an item the game never answers for doesn't hold up the others for good", function()
+    C.Name(404)
+    C.Get(5)
+    advance(1)
+    assert.are.same({ 404 }, requests)
+    for _ = 1, 20 do
+      advance(1)
+    end
+    assert.are.equal(5, requests[#requests])
+    for _ = 1, 40 do
+      advance(1)
+    end
+    assert.are.same({ 404, 5 }, requests)
+  end)
+
+  it("tells who shows the name once it arrives, and reads what the game loaded itself without asking", function()
+    local heard = {}
+    C.OnNamesChanged(function(shown)
+      heard[#heard + 1] = shown
+    end)
+    C.Get(7)
+    answer(7) -- loaded by the game (a scan): nobody waited for it
+    advance(C.SOON)
+    assert.are.same({}, heard)
+    advance(C.LATER)
+    assert.are.same({ false }, heard)
+    assert.are.same({}, requests)
+    C.Name(8)
+    answer(8)
+    advance(C.SOON)
+    assert.are.same({ false, true }, heard)
+  end)
+end)

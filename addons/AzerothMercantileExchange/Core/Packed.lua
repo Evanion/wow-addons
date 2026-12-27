@@ -228,14 +228,22 @@ function Packed.Touch(key, t)
   local k = kept(key)
   k.t = t or k.t
   k.gen = k.gen + 1
-  local gen = k.gen
-  if C_Timer and C_Timer.After then
+  if k.waiting or not (C_Timer and C_Timer.After) then
+    return -- one timer per table, however many entries change
+  end
+  local function wait()
+    local gen = k.gen
+    k.waiting = true
     C_Timer.After(Packed.REPACK_DELAY, function()
+      k.waiting = nil
       if k.gen == gen then
         Packed.Repack(key)
+      else
+        wait()
       end
     end)
   end
+  wait()
 end
 
 function Packed.Text(key, t, name)

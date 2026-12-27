@@ -1486,10 +1486,7 @@ end
 
 local function ask(key)
   ns.ItemCache.Get(key)
-  local request = C_Item and C_Item.RequestLoadItemDataByID
-  if request then
-    pcall(request, ns.BaseID(key))
-  end
+  ns.ItemCache.Ask(ns.BaseID(key))
 end
 
 local function poll()

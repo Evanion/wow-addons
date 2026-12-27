@@ -136,6 +136,8 @@ AME.SHARED = {
   variantStrings = true,
   variantsPacked = true,
   variantStringsPacked = true,
+  itemFacts = true,
+  itemFactsFrom = true,
   recipeSources = true,
   watch = true,
   shopping = true,
@@ -563,6 +565,18 @@ function handlers.ADDON_LOADED(name)
   AME_DB.suffixMap = AME_DB.suffixMap or {}
   AME_DB.variantStrings = AME_DB.variantStrings or {}
   ns.ItemCache.Init(AME_DB.variants, AME_DB.suffixMap, AME_DB.variantStrings)
+  local version, build = "", ""
+  if _G.GetBuildInfo then
+    version, build = _G.GetBuildInfo()
+  end
+  AME_DB.itemFactsFrom = ns.ItemCache.InitFacts(
+    AME_DB.itemFacts,
+    AME_DB.itemFactsFrom,
+    GetLocale and GetLocale() or "enUS",
+    tostring(version) .. "." .. tostring(build)
+  )
+  AME_DB.itemFacts = nil
+  AME_DB.stats.itemNames = ns.ItemCache.stats -- this session's: how long names on screen took
   -- the big ones are saved packed and unpacked after login (Core/Packed.lua): a quicker loading screen
   ns.ItemCache.UnpackLater(AME_DB.variantsPacked, AME_DB.variantStringsPacked)
   AME_DB.variantsPacked, AME_DB.variantStringsPacked = nil, nil
@@ -589,6 +603,7 @@ function handlers.PLAYER_LOGOUT()
   ns.Posting:PackForSave()
   AME_DB.variantsPacked, AME_DB.variantStringsPacked = ns.ItemCache.PackForSave()
   AME_DB.variants, AME_DB.variantStrings = nil, nil
+  AME_DB.itemFacts = ns.ItemCache.PackFacts()
 end
 
 function handlers.PLAYER_LOGIN()

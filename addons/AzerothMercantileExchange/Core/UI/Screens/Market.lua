@@ -326,7 +326,7 @@ local function screenerList(idx, q, opts)
     tostring(Market.Size(opts.alerts or q.only)),
     tostring(opts.hiddenN),
     tostring(avgDays()),
-    tostring(C.warmDone),
+    tostring(C.rev),
   }, "|")
   local c = S.cache
   if c.sig ~= sig then
@@ -335,6 +335,7 @@ local function screenerList(idx, q, opts)
     local list, unnamed = ns.MarketFilter.Apply(idx, Market.FilterQuery(q, opts), info)
     c = { sig = sig, list = list or {}, unnamed = unnamed }
     S.cache = c
+    C.partial = (unnamed or 0) > 0 or q.usable and true or false -- names still to come can change this list
   end
   return c.list, c.unnamed
 end

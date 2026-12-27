@@ -124,6 +124,18 @@ function SelfTest.Run(AME)
       )
   end)
 
+  check(L["item names"], function()
+    local s = ns.ItemCache.stats
+    return "PASS",
+      L["%d asked for on screen, %d answered: %.1f s on average, %.1f s at most; %d asked for in the background"]:format(
+        s.shown,
+        s.answered,
+        s.answered > 0 and s.seconds / s.answered or 0,
+        s.longest,
+        s.queued
+      )
+  end)
+
   check(L["history lookup (cold)"], function()
     local store = AME:Store()
     local data = AME.history.shards[AME:CurrentShard()]
