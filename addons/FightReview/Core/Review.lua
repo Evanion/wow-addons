@@ -4,6 +4,7 @@
 --   Review.Before(list, i)      the index of the earlier fight against the same boss, or nil
 --   Review.Deaths(f)            { { at, name, class, raider, hits = last hits, blow = the killing one }, ... } in order
 --   Review.Hits(f)              what hit the raid, by spell: { { spell, amount, share, perSecond }, ... }
+--   Review.Took(f, spell)       who that spell hit: { { name, class, raider, amount, share, killed = when }, ... }
 --   Review.Players(f, kind)     { { name, class, raider, amount, perSecond, alive, died, you, share }, ... }
 --   Review.Player(f, raider)    that raider: { name, class, died, DamageDone, HealingDone, DamageTaken, ... }
 --   Review.Sum(f)               { damage, perSecond, taken, first = first death's time, deaths }
@@ -103,6 +104,32 @@ function Review.Hits(f)
   end
   table.sort(out, function(a, b)
     return a.amount > b.amount or a.amount == b.amount and a.spell < b.spell
+  end)
+  return out
+end
+
+function Review.Took(f, spell)
+  local killed, out, total = {}, {}, 0
+  for _, d in ipairs(Review.Deaths(f)) do
+    local by = d.blow and (d.blow.spell or d.blow.event == "SWING_DAMAGE" and 6603)
+    if d.raider and by == spell and not killed[d.raider] then
+      killed[d.raider] = d.at
+    end
+  end
+  for _, s in ipairs(sources(f, "DamageTaken")) do
+    for _, e in ipairs(not s.creature and s.spells or {}) do
+      if e[1] == spell then
+        out[#out + 1] =
+          { name = s.name or "?", class = s.class, raider = s.raider, amount = e[2], killed = killed[s.raider] }
+        total = total + e[2]
+      end
+    end
+  end
+  for _, p in ipairs(out) do
+    p.share = p.amount / total
+  end
+  table.sort(out, function(a, b)
+    return a.amount > b.amount or a.amount == b.amount and a.name < b.name
   end)
   return out
 end

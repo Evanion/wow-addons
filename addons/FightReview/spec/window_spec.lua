@@ -173,6 +173,14 @@ describe("Fight Review", function()
     assert.equal(1, R.Pull(FightReviewDB.fights, 2))
   end)
 
+  it("says who a spell hit, how much, and whom it killed", function()
+    local R, f = ns.Review, FightReviewDB.fights[1]
+    local took = R.Took(f, 99)
+    assert.same({ "Priest", 3000, 0.75, 50 }, { took[1].name, took[1].amount, took[1].share, took[1].killed })
+    assert.is_nil(took[2].killed)
+    assert.equal(20, R.Took(f, 6603)[1].killed) -- a melee swing has no spell in the death's hits
+  end)
+
   local function shows(text)
     for _, o in ipairs(made) do
       if o.said and tostring(o.said):find(text, 1, true) then
@@ -192,6 +200,12 @@ describe("Fight Review", function()
     assert.is_true(shows("Compared with 2026-12-20"))
     W.frame.pages.happened.deaths.rows[2].click()
     assert.equal(2, #W.frame.pages.happened.last.rows)
+    local page = W.frame.pages.happened
+    page.hits.rows[1].click()
+    assert.equal(2, #page.took.rows)
+    assert.is_true(page.took.shown and not page.last.shown)
+    page.deaths.rows[1].click()
+    assert.is_true(page.last.shown and not page.took.shown)
     for _, kind in ipairs({ "HealingDone", "DamageTaken", "Interrupts", "Dispels", "DamageDone" }) do
       W.state.tab, W.state.kind = "raid", kind
       W.Draw()

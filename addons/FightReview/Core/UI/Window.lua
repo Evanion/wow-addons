@@ -51,7 +51,7 @@ local function current()
 end
 
 local function pick(f)
-  state.fight, state.death, state.player = f, nil, nil
+  state.fight, state.death, state.spell, state.player = f, nil, nil, nil
 end
 
 local function delta(now, was, moreIsGood)
@@ -197,17 +197,17 @@ function pages.happened(page)
   local half = (Window.W - 22 - 12) / 2
   page.deathsHead = heading(page, "Deaths in order")
   page.deathsHead:SetPoint("TOPLEFT", 0, -150)
-  page.deaths = Parts.Table(page, { { "Time", 13 }, { "Who", 27 }, { "Killed by", 40 }, { "Hit for", 20, "RIGHT" } })
+  page.deaths = Parts.Table(page, { { "Time", 12 }, { "Who", 34 }, { "Killed by", 37 }, { "Hit for", 17, "RIGHT" } })
   page.deaths:SetPoint("TOPLEFT", 0, -168)
   page.deaths:SetPoint("BOTTOMLEFT")
   page.deaths:SetWidth(half)
   page.hitsHead = heading(page, "What hit the raid")
   page.hitsHead:SetPoint("TOPLEFT", half + 12, -150)
   page.hits = Parts.Table(page, {
-    { "Spell", 36 },
-    { "Amount", 18, "RIGHT" },
-    { "Share", 13, "RIGHT" },
-    { "Per second", 17, "RIGHT" },
+    { "Spell", 32 },
+    { "Amount", 17, "RIGHT" },
+    { "Share", 14, "RIGHT" },
+    { "Per second", 21, "RIGHT" },
     { "Change", 16, "RIGHT" },
   })
   page.hits:SetPoint("TOPLEFT", half + 12, -168)
@@ -216,14 +216,23 @@ function pages.happened(page)
   page.lastHead = heading(page, "Last hits")
   page.lastHead:SetPoint("TOPLEFT", half + 12, -330)
   page.last = Parts.Table(page, {
-    { "Before", 15 },
-    { "Hit", 33 },
+    { "Before", 14 },
+    { "Hit", 29 },
     { "From", 24 },
-    { "Amount", 14, "RIGHT" },
-    { "Health", 14, "RIGHT" },
+    { "Amount", 17, "RIGHT" },
+    { "Health", 16, "RIGHT" },
   })
   page.last:SetPoint("TOPLEFT", half + 12, -348)
   page.last:SetPoint("BOTTOMRIGHT")
+  -- in its place while a spell is picked: who it hit
+  page.took = Parts.Table(page, {
+    { "Who", 38 },
+    { "Amount", 20, "RIGHT" },
+    { "Share", 16, "RIGHT" },
+    { "Killed them", 26, "RIGHT" },
+  })
+  page.took:SetPoint("TOPLEFT", half + 12, -348)
+  page.took:SetPoint("BOTTOMRIGHT")
 
   local function timeline(deaths, length)
     local w = Window.W - 24
@@ -303,8 +312,9 @@ function pages.happened(page)
           blow and { by, spell = blow.spell or blow.event == "SWING_DAMAGE" and 0 or nil } or Kit.Color("dim", by),
           blow and Number(blow.amount) or "-",
         },
-        picked = n == picked,
+        picked = n == picked and not state.spell,
         click = function()
+          state.spell = nil
           open("happened", { death = n })
         end,
       }
@@ -327,11 +337,39 @@ function pages.happened(page)
           before and delta(h.perSecond, old[h.spell] or 0, false) or "",
         },
         tip = spellTip(h.spell),
+        picked = h.spell == state.spell,
+        click = function()
+          open("happened", { spell = h.spell })
+        end,
       }
     end
-    page.hitsHead.note:SetText("all damage taken")
+    page.hitsHead.note:SetText("click one for who it hit")
     page.hits:Set(rows, f, "No damage taken.")
 
+    page.last:SetShown(state.spell == nil)
+    page.took:SetShown(state.spell ~= nil)
+    if state.spell then
+      rows = {}
+      for n, p in ipairs(Review.Took(f, state.spell)) do
+        rows[n] = {
+          cells = {
+            Class(p.class, p.name),
+            Number(p.amount),
+            ("%d%%"):format(p.share * 100 + 0.5),
+            p.killed and Kit.Color("down", Clock(p.killed)) or "-",
+          },
+          click = function()
+            open("player", { player = p.raider, playerName = p.name })
+          end,
+        }
+      end
+      page.lastHead:SetText("Who it hit")
+      page.lastHead.note:SetText(("%s  ·  %d players"):format((Parts.Spell(state.spell)), #rows))
+      page.took:Set(rows, f.at .. state.spell, "")
+      return "Click a death for its last hits, a player to open them",
+        "Killed them: when it was the last hit before a death"
+    end
+    page.lastHead:SetText("Last hits")
     local d = deaths[picked]
     rows = {}
     for n, e in ipairs(d and d.hits or {}) do
@@ -351,7 +389,8 @@ function pages.happened(page)
     end
     page.lastHead.note:SetText(d and Class(d.class, d.name) .. "   health before each hit, * a critical hit" or "")
     page.last:Set(rows, d, d and "The game kept no hits for this death." or "")
-    return "Click a death for its last hits", "The game keeps the last 10 hits before a death, not the heals"
+    return "Click a death for its last hits, a spell for who it hit",
+      "The game keeps the last 10 hits before a death, not the heals"
   end
 end
 
