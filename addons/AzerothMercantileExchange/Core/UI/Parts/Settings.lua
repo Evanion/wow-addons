@@ -643,34 +643,6 @@ Layout.Register("scrollcolumn", {
 local TWO_PAGES = 760 -- narrower than this: one page at a time
 local FOOT, FOOT_GAP = 24, 6 -- the line with the page numbers and the buttons, and the space over it
 
--- BookPages(rows, height) -> how many pages; each row = { h, gap (under it), keep? (never last on a page: a heading),
--- space? (over it, not at a page's top) } gets its page and y. A row moves to the next page whole.
-function ns.BookPages(rows, height)
-  local page, y = 1, 0
-  for i, r in ipairs(rows) do
-    local over = y > 0 and r.space or 0
-    local need, j = over + r.h, i
-    while rows[j].keep and rows[j + 1] do -- a heading needs room for what it heads
-      need = need + rows[j].gap + (rows[j + 1].space or 0) + rows[j + 1].h
-      j = j + 1
-    end
-    if y > 0 and y + need > height then
-      page, y, over = page + 1, 0, 0
-    end
-    r.page, r.y = page, y + over
-    y = r.y + r.h + r.gap
-  end
-  return page
-end
-
--- the margins and text sizes: a parchment page has worn edges and a fold
-local function bookSizes()
-  if Kit.theme.pageTint then
-    return { x = 40, top = 26, bottom = 40, fold = 72, title = 20, heading = 15, text = 13, line = 5 }
-  end
-  return { x = 18, top = 14, bottom = 12, fold = 36, title = 16, heading = 13, text = 12, line = 3 }
-end
-
 -- a text with its slash commands as links, dark on parchment
 local function linked(text)
   local Help = ns.Help
@@ -828,7 +800,7 @@ local function articleLayout(f)
   if not p then
     return
   end
-  local size = bookSizes()
+  local size = Kit.BookSizes()
   local width, height = f:GetWidth() or 0, f:GetHeight() or 0
   width, height = width > 0 and width or 860, height > 0 and height or 540
   local per = width >= TWO_PAGES and 2 or 1
@@ -852,7 +824,7 @@ local function articleLayout(f)
     end
   end
   local rows = articleRows(f, p, w, size)
-  local total = ns.BookPages(rows, height - size.top - size.bottom - FOOT - FOOT_GAP)
+  local total = Kit.BookPages(rows, height - size.top - size.bottom - FOOT - FOOT_GAP)
   -- the pages that hold the row the reader was at, also after the window's size changed
   local at = rows[math.min(f.at or 1, #rows)]
   local left = math.floor((at.page - 1) / per) * per + 1
@@ -939,7 +911,7 @@ end
 Layout.Register("guidearticle", {
   props = { key = "string?", title = "string", blocks = "table", action = "string?" },
   create = function(parent, ctx)
-    local size = bookSizes()
+    local size = Kit.BookSizes()
     local holder = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     Kit.Page(holder)
     local f = CreateFrame("Frame", nil, holder)

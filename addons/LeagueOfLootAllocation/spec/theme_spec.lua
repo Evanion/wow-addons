@@ -27,6 +27,13 @@ local function object(parent)
   function methods:GetStringWidth()
     return #tostring(self.text or "") * 6
   end
+  -- 6 px a letter, lines of 16 in the width it was given
+  function methods:GetStringHeight()
+    return 16 * math.ceil(#tostring(self.text or "") * 6 / (self.w or 1000))
+  end
+  function methods:SetWidth(w)
+    self.w = w
+  end
   function methods:SetText(t)
     self.text = t
   end
@@ -231,6 +238,49 @@ describe("the themes", function()
       }) do
         assert.is_table(select(2, window(body, true)).top)
       end
+    end)
+  end
+
+  for _, theme in ipairs({ "modern", "fantasy" }) do
+    it("opens the Guide at its contents and turns its pages in " .. theme, function()
+      ns.Kit.Use(theme)
+      local w = ns.Layout.Get("guidebook")
+      local holder = w.create(object())
+      local f = holder.book
+      f:SetSize(820, 530)
+      w.update(holder, ns.Guide.Tree()[1].props)
+      assert.equals(1, f.left)
+      assert.is_true(f.total > 4)
+      assert.equals(#ns.Guide.SECTIONS, #f.links)
+      assert.is_true(f.links[1]:IsShown())
+      assert.is_true(f.rows[1].fs:IsShown()) -- the first section faces the contents
+      assert.is_true(f.next:IsShown() and f.next.backdrop ~= nil)
+      assert.is_false(f.prev:IsShown())
+      assert.is_false(f.contents:IsShown())
+      local last = f.links[#f.links]
+      assert.is_true(last.page > 3 and last.page <= f.total)
+      f.scripts.OnMouseWheel(f, 1) -- nothing before the first page
+      assert.equals(1, f.left)
+      f.scripts.OnMouseWheel(f, -1)
+      assert.equals(3, f.left)
+      assert.is_false(f.links[1]:IsShown())
+      f.contents.scripts.OnClick(f.contents)
+      assert.equals(1, f.left)
+      last.scripts.OnClick(last)
+      assert.is_true(f.left == last.page or f.left + 1 == last.page)
+      assert.is_true(f.left % 2 == 1)
+      w.update(holder, ns.Guide.Tree()[1].props) -- a redraw of the window keeps the page
+      assert.is_true(f.left > 1)
+      while f.next:IsShown() do
+        f.next.scripts.OnClick(f.next)
+      end
+      assert.is_true(f.left + 1 >= f.total)
+      local size, seen = ns.Kit.BookSizes(), 0
+      for _, r in ipairs(f.rows) do
+        seen = seen + (r.fs:IsShown() and 1 or 0)
+        assert.is_true(r.y + r.h <= 530 - size.top - size.bottom - 30 or r.y == 0) -- clear of the buttons
+      end
+      assert.is_true(seen > 0)
     end)
   end
 

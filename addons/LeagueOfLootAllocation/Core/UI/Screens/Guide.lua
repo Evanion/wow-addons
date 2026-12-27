@@ -308,49 +308,14 @@ Guide.SECTIONS = {
   },
 }
 
-local PER_LINE, PER_LINE_GAME = 120, 108 -- characters on a line at the window's width; the game's font is wider
-
-Guide.HEIGHT = 520 -- the room the Guide has in the window
-
--- Tree(g): g.offset = sections scrolled past (the wheel
--- moves a section at a time). Sections that do not fit are left for the wheel.
-function Guide.Tree(g)
-  g = g or {}
-  local kids, used, more = {}, 40, false
-  local perLine = ns.Kit.theme.font == "game" and PER_LINE_GAME or PER_LINE
-  for i = (g.offset or 0) + 1, #Guide.SECTIONS do
-    local section = Guide.SECTIONS[i]
-    local h = 18
-    for _, point in ipairs(section[2]) do
-      h = h + 16 * math.ceil(#point / perLine)
-    end
-    kids[#kids + 1] = {
-      id = "guide." .. i,
-      type = "guidesection",
-      props = { title = section[1], points = section[2] },
-      meta = { h = h },
-    }
-    used = used + h + 8
-    if used > Guide.HEIGHT and #kids > 1 then
-      kids[#kids], more = nil, true
-      break
-    end
-  end
-  if more or (g.offset or 0) > 0 then
-    kids[#kids + 1] = {
-      id = "guide.more",
-      type = "text",
-      props = { text = more and "More below: scroll" or "More above: scroll", color = "pageDim" },
-      meta = { h = 16 },
-    }
-  end
+-- Tree(): the book, which keeps the page it is open at
+function Guide.Tree()
   return {
     {
       id = "guide",
-      type = "box",
-      props = { fill = "page", padX = 12, padY = 10, gap = 8, wheel = "guideScroll" },
+      type = "guidebook",
+      props = { title = "What LOLA does", sections = Guide.SECTIONS },
       meta = { grow = 1 },
-      children = kids,
     },
   }
 end

@@ -35,7 +35,7 @@ describe("Guide book", function()
   describe("BookPages", function()
     it("goes on at the top of the next page when a row does not fit", function()
       local rows = { { h = 40, gap = 10 }, { h = 40, gap = 10 }, { h = 40, gap = 10 } }
-      assert.are.equal(2, ns.BookPages(rows, 100))
+      assert.are.equal(2, ns.Kit.BookPages(rows, 100))
       assert.are.same({ 1, 0 }, { rows[1].page, rows[1].y })
       assert.are.same({ 1, 50 }, { rows[2].page, rows[2].y })
       assert.are.same({ 2, 0 }, { rows[3].page, rows[3].y })
@@ -43,14 +43,14 @@ describe("Guide book", function()
 
     it("moves a heading along with what it heads, without the space over it", function()
       local rows = { { h = 60, gap = 10 }, { h = 15, gap = 5, keep = true, space = 4 }, { h = 40, gap = 10 } }
-      assert.are.equal(2, ns.BookPages(rows, 100))
+      assert.are.equal(2, ns.Kit.BookPages(rows, 100))
       assert.are.same({ 2, 0 }, { rows[2].page, rows[2].y })
       assert.are.same({ 2, 20 }, { rows[3].page, rows[3].y })
     end)
 
     it("gives a row taller than a page a page of its own", function()
       local rows = { { h = 20, gap = 5 }, { h = 300, gap = 5 }, { h = 20, gap = 5 } }
-      assert.are.equal(3, ns.BookPages(rows, 100))
+      assert.are.equal(3, ns.Kit.BookPages(rows, 100))
     end)
   end)
 
