@@ -17,7 +17,7 @@ read_globals = {
   "strsplit", "date", "print", "CreateFrame", "C_Timer", "UIParent", "UISpecialFrames", "GameTooltip", "CreateColor",
   "GetLocale", "GetTime", "GetServerTime", "InCombatLockdown", "IsInInstance", "IsInRaid", "GetInstanceInfo",
   "GetNumGroupMembers", "GetRaidRosterInfo", "GetInventoryItemLink", "issecretvalue", "Enum", "RAID_CLASS_COLORS",
-  "UnitClass", "UnitRace", "UnitLevel", "UnitStat", "UnitPower", "UnitPowerMax", "UnitHealthMax", "UnitAttackPower",
+  "UnitClass", "UnitName", "UnitRace", "UnitLevel", "UnitStat", "UnitPower", "UnitPowerMax", "UnitHealthMax", "UnitAttackPower",
   "UnitRangedAttackPower", "UnitGroupRolesAssigned", "GetManaRegen", "GetCritChance", "GetRangedCritChance",
   "GetHitModifier", "GetSpellHitModifier", "GetSpellBonusHealing", "GetSpellBonusDamage", "GetSpellCritChance",
   "C_ChatInfo", "C_CVar", "C_DamageMeter", "C_DeathRecap", "C_Spell", "C_SpecializationInfo", "C_Traits",

@@ -257,6 +257,53 @@ describe("the recorder", function()
     assert.is_true(on)
   end)
 
+  it("lists the raid's debuffs as they come, and counts those the game hides or refuses", function()
+    local marked = {}
+    set("IsInRaid", function()
+      return true
+    end)
+    set("GetNumGroupMembers", function()
+      return 3
+    end)
+    set("UnitName", function(unit)
+      return "N" .. unit
+    end)
+    set("C_UnitAuras", {
+      GetAuraDataByIndex = function(unit, i, filter)
+        if filter ~= "HARMFUL" or i > 1 then
+          return nil
+        elseif unit == "raid2" then
+          return { spellId = SECRET }
+        elseif unit == "raid3" then
+          error("not allowed")
+        end
+        return marked[unit] and { spellId = marked[unit] }
+      end,
+    })
+    fire("ENCOUNTER_START", 663, "Lucifron", 9, 40)
+    run(5)
+    marked.raid1 = 1250387
+    run(6)
+    marked.raid1 = nil
+    run(5)
+    marked.raid1 = 1250387
+    run(3)
+    fire("ENCOUNTER_END", 663, "Lucifron", 9, 40, 1)
+    run(10)
+    local m = _G.FightReviewDB.fights[1].marks
+    assert.equal(2, #m.list) -- marked twice, not once a second
+    assert.same({ "Nraid1", 1250387 }, { m.list[1][2], m.list[1][3] })
+    assert.is_true(m.list[1][1] >= 5 and m.list[1][1] <= 6)
+    assert.equal(m.looks, m.hidden)
+    assert.equal(m.looks, m.refused)
+    assert.truthy(m.why:find("not allowed", 1, true))
+    local looks = m.looks
+    run(20)
+    assert.equal(looks, m.looks) -- no more after the fight
+    recorder.Status()
+    assert.truthy(table.concat(said, "\n"):find("hidden by the game", 1, true))
+  end)
+
   it("keeps the fight without numbers when they never come", function()
     boss()
     run(300)

@@ -3,6 +3,8 @@
 --   name, at, pulledAt, seconds, won, size, difficulty, place; mixed when trash got into the meter's fight
 --   meter[type] = { total, seconds, by = { { raider, name, class, amount, spells, ... } } } for each of TYPES. A raider
 --     is a number that holds for one fight. For each death also when, and the last hits before it (the death recap)
+--   marks: the raid's debuffs during the fight, as far as the game lets addons read them (a check: who carries a boss's
+--     mark?): { looks, read, hidden, refused = players it gave an error for, why, list = { { second, name, spell } } }
 --   you: class, level, talents, gear with enchants, buffs and stats at the pull; mana every 5 seconds
 -- Everything stays on this computer: nothing is sent to anyone.
 -- The game's own combat log (Logs\WoWCombatLog*.txt) can be started and stopped with the raid: /fights log
@@ -436,6 +438,62 @@ local function mana(f)
   end)
 end
 
+-- everyone's unit: the raid's, the party's and you, or you alone
+local function units()
+  local out, n = {}, read(GetNumGroupMembers) or 0
+  if read(IsInRaid) then
+    for i = 1, n do
+      out[i] = "raid" .. i
+    end
+    return out
+  end
+  out[1] = "player"
+  for i = 1, n - 1 do
+    out[#out + 1] = "party" .. i
+  end
+  return out
+end
+
+local MOST_DEBUFFS, MOST_MARKS = 16, 600
+
+-- marks(f) looks at everyone's debuffs once a second until the fight is over; each is listed when it first shows
+local function marks(f, on)
+  if fight ~= f then
+    return
+  end
+  local m, now = f.marks, {}
+  m.looks = m.looks + 1
+  for _, unit in ipairs(units()) do
+    local name = read(UnitName, unit) or unit
+    for i = 1, MOST_DEBUFFS do
+      local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HARMFUL")
+      if not ok then
+        m.refused, m.why = m.refused + 1, m.why or not hidden(aura) and tostring(aura) or nil
+        break
+      elseif hidden(aura) then
+        m.hidden = m.hidden + 1
+        break
+      elseif not aura then
+        break
+      end
+      local spell = plain(aura.spellId)
+      if spell then
+        m.read = m.read + 1
+        local key = name .. ":" .. spell
+        now[key] = true
+        if not on[key] and #m.list < MOST_MARKS then
+          m.list[#m.list + 1] = { math.floor(GetTime() - f.started + 0.5), name, spell }
+        end
+      else
+        m.hidden = m.hidden + 1
+      end
+    end
+  end
+  C_Timer.After(1, function()
+    marks(f, now)
+  end)
+end
+
 local function pull(id, name, difficulty, size)
   remember()
   fight = {
@@ -454,6 +512,10 @@ local function pull(id, name, difficulty, size)
     mana = {},
   }
   mana(fight)
+  if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+    fight.marks = { looks = 0, read = 0, hidden = 0, refused = 0, list = {} }
+    marks(fight, {})
+  end
 end
 
 local function over(won)
@@ -511,6 +573,17 @@ local function status()
       advanced and "on" or "off"
     )
   )
+  local list = fights()
+  local m = list[#list] and list[#list].marks
+  if m then
+    say(
+      ("the raid's debuffs in the last boss fight: %d read, %d hidden by the game, %d refused."):format(
+        m.read,
+        m.hidden,
+        m.refused
+      )
+    )
+  end
   local sum = { 0, 0, 0, 0 }
   for _, f in ipairs(fights()) do
     for i, n in ipairs({ lastHits(f.meter) }) do
