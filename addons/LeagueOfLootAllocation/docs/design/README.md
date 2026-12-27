@@ -40,7 +40,7 @@ The items on the boards are real classic items used as examples; scores and drop
 | Damage as gear improves, per build of a class (Damage): numbers from `Generated/Damage.lua` | G16 |
 | Scales: the weights, and yours (Scales) | G3 |
 | Importing a Pawn string (Import) | G3 |
-| Guide | G8 |
-| Guide, scrolled down: group loot, the commands (GuideCards) | G8 |
+| Guide: a book, opened at its contents; its text is `Core/UI/Screens/Guide.lua`, paged by `scripts/guide_book.py` | G8 |
+| Guide, turned to group loot (GuideCards) | G8 |
 | Without LOLA Data (NoData) | |
 | Roll cards for group loot (Card*): drawn by `scripts/roll_cards.py` | the cards' D1-D12 |
