@@ -160,7 +160,7 @@ Guide.SECTIONS = {
       "For guilds that run loot council with EP/GP. /lola loot opens the loot window; LOLA shows the Want window when the loot master offers items.",
       "Loot by, at the right of the loot window's tabs, switches between the loot council and rolls (below).",
       "Alt-click an item in your bags, or in a boss's loot, to add it to the loot and pick it, while you lead the raid, assist, are its loot master or sit on the council.",
-      "More items than fit? Turn the mouse wheel over the list.",
+      "More items or players than fit? Turn the mouse wheel over the list.",
       "- An item still on the boss, such as a bind-on-pickup blue, goes to the winner straight from the boss's loot (master loot). If the loot is closed when you award it, it goes the next time you open it.",
       "In a raid, the loot master's LOLA lists the epics they loot from each boss. At the end, Offer all to the raid lists them in a window, and in raid chat for players without LOLA.",
       "Raiders answer Want or Pass for the items they can use: all but those ruled out by armour or weapon type, class, race, level, faction, reputation or an untrained weapon skill. Without LOLA: !w and the numbers (!w 1 3), or !p.",
@@ -196,7 +196,7 @@ Guide.SECTIONS = {
       "- Healer? with a question mark: their raid spec isn't known, but the class can be it.",
       "- The upgrade is for the raid spec, for an off-spec roll too.",
       "- No report: the raider has no LOLA, or an older one, or LOLA can't score the item.",
-      "Give to hands an item to anyone in the raid, rolled for or not.",
+      "Give to hands an item to anyone in the raid, rolled for or not, and to those who rolled and have left.",
       "Several of the same item? Roll once. Award the first, then click the next player in the same rolls and Award again. Give to and Disenchant work for the rest too. Each copy gets its own line on the Awards tab.",
       "When the time runs out, raid chat names the highest. Click a player and Award: raid chat says who got it and how, and the trade works as the council's.",
       "Take back a roll's award on the Awards tab and its rolls stay: the player it was taken from drops to the "

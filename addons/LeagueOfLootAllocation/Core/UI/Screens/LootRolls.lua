@@ -106,7 +106,7 @@ function LootUI.RollsBody(r)
       {
         id = "r.table",
         type = "datatable",
-        props = { cols = COLS, rows = list, empty = r.none or "Nobody has rolled." },
+        props = { cols = COLS, rows = list, empty = r.none or "Nobody has rolled.", wheel = "playerScroll" },
       },
     }
     if r.tie and not r.confirm then
