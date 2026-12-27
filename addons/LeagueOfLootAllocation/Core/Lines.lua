@@ -15,7 +15,7 @@ Lines.COLOR = {
   heading = "ffd100",
 }
 
--- Link(link) -> the link with rare and epic in LOLA's lighter colours (Core/UI/Tokens.lua q3, q4), as the game
+-- Link(link) -> the link with rare and epic in LOLA's lighter colours (Tokens q3, q4), as the game
 -- writes them in either of its ways; other qualities as they are
 function Lines.Link(link)
   return (

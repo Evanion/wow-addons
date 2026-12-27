@@ -23,8 +23,10 @@ Core\Init.lua
 Core\List.lua
 Core\Items.lua
 Core\Bags.lua
+Libs\EvanionUI\Themes.lua
 Core\UI\Tokens.lua
-Core\UI\Kit.lua
+Libs\EvanionUI\Kit.lua
+Core\UI\Money.lua
 Core\Report.lua
 Core\Merchant.lua
 Core\Bank.lua

@@ -7,7 +7,7 @@ local function readToc(path)
   local files = {}
   for line in io.lines(path) do
     line = line:gsub("\r", "")
-    if line ~= "" and not line:match("^#") and not line:match("^Libs") then
+    if line ~= "" and not line:match("^#") and (not line:match("^Libs") or line:match("EvanionUI")) then
       files[#files + 1] = (line:gsub("\\", "/"))
     end
   end

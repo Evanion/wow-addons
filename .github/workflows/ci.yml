@@ -41,7 +41,7 @@ jobs:
       - name: stylua
         run: |
           failed=0
-          for dir in addons/*/; do
+          for dir in shared/ addons/*/; do
             echo "== $dir"
             (cd "$dir" && stylua --check .) || failed=1
           done
@@ -74,7 +74,7 @@ jobs:
       - name: Generate the files an addon does not commit
         run: if [ -f scripts/generate.sh ]; then bash scripts/generate.sh; fi
       - name: luacheck
-        run: luacheck .
+        run: luacheck . && (cd ../../shared && luacheck .)
       - name: busted
         run: busted
       # The zip, built as a release builds it: a file a TOC or embeds.xml loads but the zip leaves out fails here, on

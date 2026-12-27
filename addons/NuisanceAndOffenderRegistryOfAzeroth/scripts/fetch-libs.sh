@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# NORA embeds no libraries. The script exists so the steps are the same as in the sibling addons and in CI:
+# Put the embedded libraries into Libs/ for local development; tools/package.sh takes them from there.
 #   bash scripts/fetch-libs.sh && luacheck . && busted && stylua --check .
 set -euo pipefail
-echo "NORA: no libraries to fetch"
+cd "$(dirname "$0")/.."
+mkdir -p Libs
+# the look the addons share, from this repository: run this again after changing it (shared/README.md)
+rm -rf Libs/EvanionUI
+cp -r ../../shared/EvanionUI Libs/EvanionUI
+echo "Libs/EvanionUI: ok"

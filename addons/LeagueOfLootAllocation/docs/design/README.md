@@ -6,7 +6,7 @@ the same pieces: change a board there, then update the canvas from those files.
 
 LOLA uses AME's design and components: the same tokens, Kit, Layout and Widgets, and
 AME's board rules (a UI change starts on the canvas; a board uses only what the game can draw; colours and fonts
-come from `Core/UI/Tokens.lua` on both sides; a surface is done when an in-game screenshot matches its board).
+come from `shared/EvanionUI/Themes.lua` and `Core/UI/Tokens.lua` on both sides; a surface is done when an in-game screenshot matches its board).
 Every item name is a link: quality colour, icon, tooltip, Shift-click. Rare is `#3d9bff` and epic `#b866ff` wherever
 LOLA draws the name; chat, tooltip titles and the game's own windows keep the game's colours. LOLA's accent is green `#4fb477`;
 a roll card's only accent is its item's quality colour.
@@ -16,8 +16,8 @@ a roll card's only accent is its item's quality colour.
 Settings, Look: Modern (the boards here) or Fantasy. Fantasy's boards are on AME's canvas, page "Themes"
 (https://claude.ai/artifact/5nUz7o6cSbZq1BihHu6Nrj): familiar, like the game's own windows, but calmer.
 
-- A theme is data: `T.themes` in `Core/UI/Tokens.lua`, and the cards' own in `GroupLoot/UI/Tokens.lua`. Screens and
-  widgets name a colour (`Kit.Box(f, "panel", "line")`) and never ask which theme it is; `Core/UI/Skin.lua` draws what
+- A theme is data: `T.themes` in the shared `Themes.lua` (`shared/EvanionUI`), and the cards' own in `GroupLoot/UI/Tokens.lua`. Screens and
+  widgets name a colour (`Kit.Box(f, "panel", "line")`) and never ask which theme it is; `Skin.lua` beside it draws what
   needs the game's art (window edge, slot frame, parchment).
 - A theme never changes item quality, better and worse, the counts on a roll card, or LOLA's green.
 - The layouts stay: the metal edge stands around the window, and only the title bar's height differs.

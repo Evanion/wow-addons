@@ -112,8 +112,8 @@ Core/Report.lua        the chat lines
 Core/Merchant.lua      MERCHANT_SHOW: offers -> Stock.Purchases -> paced BuyMerchantItem -> report
 Core/Bank.lua          BANKFRAME_OPENED: slots -> Stock.Withdrawals -> paced moves -> report
 Core/Capital.lua       zone changes: in a capital and something low -> the notice, once per visit
-Core/UI/Tokens.lua     colours and fonts: the one source for the boards and the game
-Core/UI/Kit.lua        colour, text, box, line, and Kit.Money
+Core/UI/Tokens.lua     its accent and own colours, over the shared look (shared/EvanionUI: colours, themes, Kit)
+Core/UI/Money.lua      Kit.Money
 Core/UI/Layout.lua     layouts as data: { id, type, props, meta, children } drawn by registered widgets
 Core/UI/Widgets.lua    text, button, check, input, itemlink, dropzone, box, listrow, titlebar, statusbar
 Core/UI/Window.lua     the window's layout tree and its actions; /rose
@@ -127,8 +127,8 @@ scripts/fetch-libs.sh
 .luacheckrc, .stylua.toml, .busted, .pkgmeta, README.md, COPYING, COPYING.LESSER (LGPL-3.0-or-later)
 ```
 
-Taken from AME (same author, same licence): `Core/UI/Layout.lua` (whole, with padX / padY added), `Core/UI/Tokens.lua`
-and `Core/UI/Kit.lua` cut down (one accent, no themes), the money formatter, the launcher's shape, the vendor's offer
+Taken from AME (same author, same licence): `Core/UI/Layout.lua` (whole, with padX / padY added), the look
+(now `shared/EvanionUI`), the money formatter, the launcher's shape, the vendor's offer
 reading and call splitting (`Core/UI/VendorPanel.lua`), the bank container list (`Core/Trading.lua`), the fonts
 (Inter and Marcellus, SIL OFL), the idea of the spec stand-in, `scripts/fetch-libs.sh`, and the lint, format and test
 configuration. Nothing is loaded from AME at run time.
