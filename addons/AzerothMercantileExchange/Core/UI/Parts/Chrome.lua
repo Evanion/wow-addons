@@ -367,7 +367,7 @@ Layout.Register("ahtabs", {
     Kit.SetColor(f.gameAH.text, "tab")
     for _, b in ipairs(f.tabs) do
       local on = b.key == p.active
-      Kit.Box(b, on and Kit.Selected() or "chromeBottom", on and "frameLit" or "frame")
+      Kit.Box(b, on and "on" or "chromeBottom", on and "frameLit" or "frame")
       Kit.SetColor(b.text, on and "white" or "tab")
       Kit.Fill(b.line, Kit.Accent())
       b.line:SetShown(on)

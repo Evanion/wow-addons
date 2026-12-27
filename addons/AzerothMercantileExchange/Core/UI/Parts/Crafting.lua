@@ -182,7 +182,7 @@ end
 
 local function input(parent)
   local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-  Kit.Box(box, "bg", "controlLine")
+  Kit.Box(box, "field", "controlLine")
   Kit.SetFont(box, "ui", 11)
   Kit.SetColor(box, "soft")
   box:SetTextInsets(6, 6, 0, 0)
@@ -194,10 +194,10 @@ local function input(parent)
     self:ClearFocus()
   end)
   box:SetScript("OnEditFocusGained", function(self)
-    Kit.Box(self, "bg", Kit.Accent())
+    Kit.Box(self, "field", "focus")
   end)
   box:SetScript("OnEditFocusLost", function(self)
-    Kit.Box(self, "bg", "controlLine")
+    Kit.Box(self, "field", "controlLine")
   end)
   return box
 end

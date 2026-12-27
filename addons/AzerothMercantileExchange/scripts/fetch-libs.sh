@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p Libs
+# the look the addons share, from this repository
+rm -rf Libs/EvanionUI
+cp -r ../../shared/EvanionUI Libs/EvanionUI
 fetch() {
   local dir="$1" url="$2"
   if [ -d "Libs/$dir/.git" ]; then

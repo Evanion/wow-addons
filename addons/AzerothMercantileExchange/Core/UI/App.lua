@@ -616,7 +616,7 @@ function App:Render()
     self.state = { screen = App:TabScreen("home"), params = {} }
   end
   self.drawnStamp = self:Stamp()
-  Kit.SetTheme(themeKey(self:House()))
+  Kit.SetMarket(themeKey(self:House()))
   local tree = self:Tree()
   if ns.Dev and ns.Dev.enabled then
     for _, problem in ipairs(Layout.Validate(tree)) do
