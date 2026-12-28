@@ -643,6 +643,9 @@ function Help.Articles()
             }, {
               L["The Item page follows"],
               L["search for an item there, or put one in its sell slot, and the Item page shows that item."],
+            }, {
+              L["Pin"],
+              L["at the top of the Item page: the page stays while you search there, to buy a recipe's reagents for example. Click Pinned to let it follow again; closing the auction house unpins it too."],
             }),
             H(L["Narrow windows"]),
             L["Under 900 wide the title folds to AME and the screens switch to a compact layout: narrower sidebars, and on Market the modes and categories as dropdowns."],

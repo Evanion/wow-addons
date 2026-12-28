@@ -10,6 +10,8 @@
 --   AHTakeover.GameInUse()  whether the game's window is the auction house right now
 --   AHTakeover.Dock()       with the game's window: AME's against its right edge (Undock: back to its own place)
 --   AHTakeover.Follow(id)   with the game's window: AME's Item page shows the item the game's window is on
+--   AHTakeover.CanPin()     whether the Item page can be pinned (it stays then): beside the game's window only
+--   AHTakeover.TogglePin()  pin it, or let it follow again (AHTakeover.pinned; closing the auction house unpins)
 local _, ns = ...
 local L = ns.L
 
@@ -152,15 +154,18 @@ local function typingInAME(frame)
   return false
 end
 
+function T.CanPin()
+  return ns.Settings:Get("ahMode") == "game" and ns.AME and ns.AME.ahOpen and true or false
+end
+
+function T.TogglePin()
+  T.pinned = not T.pinned and T.CanPin() or nil
+  followGen = followGen + 1 -- a search from a moment ago doesn't move the page any more
+end
+
 local function following()
   local a = app()
-  return ns.Settings:Get("ahMode") == "game"
-    and ns.AME
-    and ns.AME.ahOpen
-    and a
-    and a.frame
-    and a.frame:IsShown()
-    and (a:Current()) == "item"
+  return T.CanPin() and not T.pinned and a and a.frame and a.frame:IsShown() and (a:Current()) == "item"
 end
 
 function T.ShowItem(itemID)
@@ -238,6 +243,7 @@ end
 function T.UseAME()
   local f, a = game(), app()
   ns.Settings:Set("ahMode", "ame")
+  T.pinned = nil
   T.Undock()
   tuck(f)
   if a then
@@ -272,6 +278,7 @@ end
 
 function T.OnClosed()
   local a = app()
+  T.pinned = nil
   untuck(game()) -- the game's window as the game left it, for the next visit
   T.Undock()
   if not T.openBefore and a.frame and a.frame:IsShown() then
