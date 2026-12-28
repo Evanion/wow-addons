@@ -153,8 +153,25 @@ function ns.Kit.Button(parent)
   return b
 end
 
+-- tip: what it does, in the game's tooltip under its label on hover
+local function buttonTip(b)
+  local p = b.props
+  if p and p.tip and GameTooltip then
+    GameTooltip:SetOwner(b, "ANCHOR_BOTTOMRIGHT")
+    W.TipText(GameTooltip, p.label, p.tip)
+    GameTooltip:Show()
+  end
+end
+
 Layout.Register("button", {
-  props = { label = "string", action = "string?", payload = "any?", variant = "string?", color = "string?" },
+  props = {
+    label = "string",
+    action = "string?",
+    payload = "any?",
+    variant = "string?",
+    color = "string?",
+    tip = "string?",
+  },
   create = function(parent, ctx)
     local b = Kit.Button(parent)
     b:SetScript("OnClick", function(self)
@@ -162,10 +179,19 @@ Layout.Register("button", {
         dispatch(ctx, self.props)
       end
     end)
+    b:HookScript("OnEnter", buttonTip)
+    b:HookScript("OnLeave", function(self)
+      if self.props and self.props.tip and GameTooltip then
+        GameTooltip:Hide()
+      end
+    end)
     return b
   end,
   update = function(b, p)
     b.props, b.variant, b.color = p, p.variant or "normal", p.color or false
+    if p.tip and b.hot then
+      buttonTip(b) -- clicked under the pointer: what it says now
+    end
     b.label:SetText(p.label)
     if b.SetEnabled then
       b:SetEnabled(p.variant ~= "disabled")

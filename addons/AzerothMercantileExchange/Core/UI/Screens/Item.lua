@@ -111,8 +111,28 @@ local function actionBar(f, atAH)
   return { id = "item.actions", type = "row", props = { gap = 6 }, meta = { h = 24 }, children = left }
 end
 
-local function header(f, compact, sub)
+-- beside the game's auction house window the page follows it; Pin keeps the page (board ItemPin)
+local function pinButton()
+  local T = ns.AHTakeover
+  if not (T and T.CanPin and T.CanPin()) then
+    return nil
+  end
   return {
+    id = "item.pin",
+    type = "button",
+    props = {
+      label = T.pinned and L["Pinned"] or L["Pin"],
+      action = "pin",
+      variant = T.pinned and "selected" or nil,
+      tip = T.pinned
+          and L["This page stays while you search or sell in the game's window. Click to let it follow again."]
+        or L["Keep this page while you search or sell in the game's window. Now it follows what you do there."],
+    },
+  }
+end
+
+local function header(f, compact, sub)
+  local head = {
     id = "item.head",
     type = "row",
     props = { gap = 10, align = "center" },
@@ -136,6 +156,11 @@ local function header(f, compact, sub)
       },
     },
   }
+  local pin = pinButton()
+  if pin then
+    table.insert(head.children, 2, pin)
+  end
+  return head
 end
 
 local function chartBar(range, compact)
@@ -699,6 +724,10 @@ S.actions = {
     elseif p.key == "clear" then
       watch:SetAlert(key, { below = false, above = false, signal = false })
     end
+    app:Render()
+  end,
+  pin = function(app)
+    ns.AHTakeover.TogglePin()
     app:Render()
   end,
   whoCan = function(app)
