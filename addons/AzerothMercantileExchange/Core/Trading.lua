@@ -22,6 +22,9 @@ end
 function Trading:Init()
   AME_DB.ledger = AME_DB.ledger or {}
   AME_DB.holdings = AME_DB.holdings or {}
+  for _, h in pairs(AME_DB.holdings) do
+    Trading.SettleEnded(h)
+  end
   self.ledger = ns.Ledger.New(AME_DB.ledger)
   ns.AME.ledger = self.ledger
   self.ledger:Prune(GetServerTime())
@@ -476,6 +479,35 @@ function Trading:ScanMailItems()
   end
   local h = mine()
   h.mail, h.inbox = items, inbox
+  Trading.SettleEnded(h)
+end
+
+Trading.LONGEST_AUCTION = 48 * 3600 -- an auction whose time left the game doesn't give has ended by then
+
+-- The auction list is only read at the auction house. An auction that has ended since was mailed: its gold, or the
+-- items back. Once the character's mailbox was read after that, the items are counted where they are now (mail, bags,
+-- bank), so the auction no longer counts. Until then it stays: nothing else says the items are yours.
+-- Pure: h, one character's holdings -> how many auctions were taken out
+function Trading.SettleEnded(h)
+  local read, from = h.inbox and h.inbox.at, h.auctionsAt
+  if not (read and from and h.auctionList) then
+    return 0
+  end
+  local running, counts, ended, value = {}, {}, 0, 0
+  for _, a in ipairs(h.auctionList) do
+    if from + (a.timeLeft or Trading.LONGEST_AUCTION) <= read then
+      ended = ended + 1
+    else
+      running[#running + 1] = a
+      counts[a.itemID] = (counts[a.itemID] or 0) + (a.qty or 1)
+      value = value + (a.total or 0)
+    end
+  end
+  if ended > 0 then -- new tables: the screens draw again when one is replaced (Trading.Same)
+    h.auctionList, h.auctions = running, counts
+    h.listed = { count = #running, value = value, house = h.listed and h.listed.house }
+  end
+  return ended
 end
 
 -- the game holds a sold auction's gold about an hour, then mails it
