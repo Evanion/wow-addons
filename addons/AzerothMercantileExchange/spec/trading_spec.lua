@@ -157,4 +157,56 @@ describe("Trading's mailbox and gold records", function()
     assert.are.same({ [2589] = 3, [2592] = 1 }, h.mail)
     assert.are.same({ at = 1000000, money = 41800, sales = 1, items = 4, firstOut = 1000000 + 2.5 * 86400 }, h.inbox)
   end)
+
+  -- one auction seen at 1000 with an hour left, one with ten hours, one the game gave no time left for
+  local function listing(readAt)
+    return {
+      auctionsAt = 1000,
+      inbox = readAt and { at = readAt } or nil,
+      bank = { [19260] = 1 },
+      auctions = { [19260] = 1, [2840] = 7 },
+      listed = { count = 3, value = 170, house = "Horde" },
+      auctionList = {
+        { itemID = 19260, qty = 1, total = 100, timeLeft = 3600 },
+        { itemID = 2840, qty = 5, total = 50, timeLeft = 36000 },
+        { itemID = 2840, qty = 2, total = 20 },
+      },
+    }
+  end
+
+  it("stops counting an auction that ended before the mailbox was read", function()
+    local h = listing(4600)
+    assert.are.equal(1, Trading.SettleEnded(h))
+    assert.are.same({ [2840] = 7 }, h.auctions)
+    assert.are.same({ count = 2, value = 70, house = "Horde" }, h.listed)
+    assert.are.equal(2, #h.auctionList)
+    assert.are.equal(1, h.bank[19260])
+    assert.are.equal(0, Trading.SettleEnded(h))
+  end)
+
+  it("keeps an ended auction until the mailbox was read after it", function()
+    for _, at in ipairs({ false, 4599 }) do
+      local h = listing(at or nil)
+      local before = h.auctions
+      assert.are.equal(0, Trading.SettleEnded(h))
+      assert.are.equal(before, h.auctions)
+    end
+  end)
+
+  it("takes 48 hours as the end where the game gives no time left", function()
+    local h = listing(1000 + 48 * 3600)
+    assert.are.equal(3, Trading.SettleEnded(h))
+    assert.are.same({}, h.auctions)
+    assert.are.same({ count = 0, value = 0, house = "Horde" }, h.listed)
+  end)
+
+  it("settles ended auctions as the mailbox is read", function()
+    _G.GetInboxNumItems = function()
+      return 0
+    end
+    _G.GetInboxItem = function() end
+    AME_DB.holdings["Realm:Tyken"] = listing()
+    Trading:ScanMailItems()
+    assert.are.same({}, AME_DB.holdings["Realm:Tyken"].auctions)
+  end)
 end)

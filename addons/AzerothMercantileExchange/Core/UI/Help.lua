@@ -245,7 +245,7 @@ Help.TERMS = {
         L["items you hid."],
       }, {
         L["As of"],
-        L["bank items and auctions count as of the last time you opened the bank or the auction house."],
+        L["bank items and auctions count as of the last time you opened the bank or the auction house. An auction that has ended stops counting once that character opens the mailbox."],
       }),
     },
   },
