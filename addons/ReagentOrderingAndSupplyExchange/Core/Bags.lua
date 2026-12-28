@@ -6,8 +6,9 @@
 --   Bags.Space(ids) -> { free = empty slots in plain bags, room = { [id] = units that fit on started stacks },
 --                        max = { [id] = stack size } }       for Stock.Withdrawals
 --   Bags.BankSlots() -> { { id, bag, slot, count } }
---   Bags.Target(id, units, claimed) -> bag, slot     where units of id can be put down: a started stack with the
---                                       room, else an empty slot (claimed: slots already promised this run)
+--   Bags.Target(id, units, claimed) -> bag, slot, held     where units of id can be put down: a started stack with
+--                                       the room, else an empty slot; held: the units in it (0 for an empty one).
+--                                       claimed: { ["bag:slot"] = the units it holds once this run's moves landed }
 --   Bags.Consumables(skip) -> { { id, count } }     reagents, consumables and ammunition in the bags, by name
 local _, ns = ...
 
@@ -103,21 +104,22 @@ end
 function Bags.Target(id, units, claimed)
   claimed = claimed or {}
   local max = ns.Items.Info(id).maxStack or 1
-  local stackBag, stackSlot, emptyBag, emptySlot
+  local stackBag, stackSlot, held, emptyBag, emptySlot
   each(0, lastBag(), function(bag, slot, info)
     local key = bag .. ":" .. slot
     if info and info.itemID == id and not info.isLocked and not stackBag then
-      if max - (info.stackCount or 1) - (claimed[key] or 0) >= units then
-        stackBag, stackSlot = bag, slot
+      local holds = math.max(info.stackCount or 1, claimed[key] or 0) -- a move may not show in the count yet
+      if max - holds >= units then
+        stackBag, stackSlot, held = bag, slot, holds
       end
     elseif not info and not emptyBag and not claimed[key] and plain(bag) then
       emptyBag, emptySlot = bag, slot
     end
   end)
   if stackBag then
-    return stackBag, stackSlot, false
+    return stackBag, stackSlot, held
   end
-  return emptyBag, emptySlot, true
+  return emptyBag, emptySlot, 0
 end
 
 -- item classes worth offering: consumables (0), reagents (5), ammunition (6), and miscellaneous reagents (15 / 1)

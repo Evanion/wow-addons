@@ -131,6 +131,31 @@ describe("at the bank", function()
     assert.is_nil(game.cursor)
   end)
 
+  it("takes a second stack of an item whose first went to an empty slot", function()
+    setup({ size = 16 }, { size = 48, { id = POTION, count = 5 }, { id = POTION, count = 5 } })
+    game.fire("BANKFRAME_OPENED")
+    game.advance(10)
+    assert.equal(10, game.count(POTION))
+    assert.same({ "ROSE: took 10 × [Item 13444] from the bank." }, game.said())
+  end)
+
+  it("fills up the stack it started, also when the bag's count comes late", function()
+    setup(
+      { size = 1 },
+      { size = 48, { id = POTION, count = 2 }, { id = POTION, count = 2 }, { id = POTION, count = 1 } }
+    )
+    game.fire("BANKFRAME_OPENED")
+    game.advance(10)
+    assert.equal(5, game.count(POTION))
+    assert.is_nil(game.cursor)
+
+    local claimed = { ["0:1"] = 5 } -- three more are on their way to a slot that still reads two
+    game.containers[0] = { size = 2, { id = POTION, count = 2 } }
+    assert.same({ 0, 2, 0 }, { ns.Bags.Target(POTION, 1, claimed) })
+    claimed["0:1"] = 4
+    assert.same({ 0, 1, 4 }, { ns.Bags.Target(POTION, 1, claimed) })
+  end)
+
   it("stops when the bags are full and says so", function()
     setup({ size = 2, { id = 1, count = 1 } }, { size = 48, { id = FEATHER, count = 20 }, { id = POTION, count = 5 } })
     game.fire("BANKFRAME_OPENED")

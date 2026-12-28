@@ -73,7 +73,7 @@ local function step(self, token, tries)
     return later(0) -- the slot changed under us (or the player holds something): leave it
   end
   local units = math.min(move.count, info.stackCount or 1)
-  local bag, slot, empty = ns.Bags.Target(move.id, units, self.claimed)
+  local bag, slot, held = ns.Bags.Target(move.id, units, self.claimed)
   if not bag then
     self.full = true
     self.queue = {}
@@ -86,8 +86,7 @@ local function step(self, token, tries)
   end
   if cursorHolds() then
     C.PickupContainerItem(bag, slot)
-    local key = bag .. ":" .. slot
-    self.claimed[key] = empty and true or ((self.claimed[key] or 0) + units)
+    self.claimed[bag .. ":" .. slot] = held + units
   end
   if cursorHolds() then
     ClearCursor() -- it would not go there: back where it came from
