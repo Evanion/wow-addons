@@ -5,6 +5,7 @@
 --     is a number that holds for one fight. For each death also when, and the last hits before it (the death recap)
 --   marks: the raid's debuffs during the fight, as far as the game lets addons read them (a check: who carries a boss's
 --     mark?): { looks, read, hidden, refused = players it gave an error for, why, list = { { second, name, spell } } }
+--   prep: what everyone had on before the pull: buffs, and oils or stones on weapons (a check: see Prep.lua)
 --   you: class, level, talents, gear with enchants, buffs and stats at the pull; mana every 5 seconds
 -- Everything stays on this computer: nothing is sent to anyone.
 -- The game's own combat log (Logs\WoWCombatLog*.txt) can be started and stopped with the raid: /fights log
@@ -438,7 +439,7 @@ local function mana(f)
   end)
 end
 
--- everyone's unit: the raid's, the party's and you, or you alone
+-- units() -> everyone's unit: the raid's, the party's and you, or you alone
 local function units()
   local out, n = {}, read(GetNumGroupMembers) or 0
   if read(IsInRaid) then
@@ -453,6 +454,8 @@ local function units()
   end
   return out
 end
+
+Recorder.Hidden, Recorder.Plain, Recorder.Read, Recorder.Units = hidden, plain, read, units
 
 local MOST_DEBUFFS, MOST_MARKS = 16, 600
 
@@ -510,6 +513,7 @@ local function pull(id, name, difficulty, size)
     raid = raid(),
     combatLog = read(LoggingCombat) or false,
     mana = {},
+    prep = ns.Prep and ns.Prep.Pull(),
   }
   mana(fight)
   if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
@@ -583,6 +587,10 @@ local function status()
         m.refused
       )
     )
+  end
+  local p = list[#list] and list[#list].prep
+  if p then
+    say(ns.Prep.Status(p))
   end
   local sum = { 0, 0, 0, 0 }
   for _, f in ipairs(fights()) do

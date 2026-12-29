@@ -21,7 +21,8 @@ read_globals = {
   "UnitRangedAttackPower", "UnitGroupRolesAssigned", "GetManaRegen", "GetCritChance", "GetRangedCritChance",
   "GetHitModifier", "GetSpellHitModifier", "GetSpellBonusHealing", "GetSpellBonusDamage", "GetSpellCritChance",
   "C_ChatInfo", "C_CVar", "C_DamageMeter", "C_DeathRecap", "C_Spell", "C_SpecializationInfo", "C_Traits",
-  "C_UnitAuras", "LoggingCombat",
+  "C_UnitAuras", "LoggingCombat", "C_Item", "C_TooltipInfo", "CanInspect", "InspectFrame", "NotifyInspect", "UnitGUID",
+  "UnitIsConnected", "UnitIsUnit", "UnitIsVisible",
 }
 
 globals = { "SlashCmdList", "FightReviewDB", "_G" }
