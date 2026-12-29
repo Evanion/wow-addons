@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/Evanion/wow-addons/compare/lola-data-v0.1.3...lola-data-v0.1.4) (2026-12-29)
+
+
+### New
+
+* **lola:** Crusader and other weapon procs are scored, and recommended where they win ([ba43d8e](https://github.com/Evanion/wow-addons/commit/ba43d8e234f28f051a356ad7b1b88055c68507db))
+
 ## [0.1.3](https://github.com/Evanion/wow-addons/compare/lola-data-v0.1.2...lola-data-v0.1.3) (2026-12-28)
 
 
