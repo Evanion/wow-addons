@@ -74,6 +74,7 @@ function P.SellState(_app, p)
     local c = s.advice and s.picked and s.advice[s.picked]
     s.price = p.price or (c and c.price) or nil
     s.deposit = P.Deposit(e, s.qty, s.duration)
+    s.bait = P.Bait(s.advice, s.price) -- a price down with a few cheap units (board SellBait)
   end
   s.cut = P.Cut()
   s.n = e.commodity and math.min(s.qty, e.qty) or 1
@@ -126,6 +127,20 @@ local function kvs(prefix, rows)
     out[i] = { id = prefix .. i, type = "keyvalue", props = r, meta = { h = 18 } }
   end
   return out
+end
+
+-- the bait warning's words and its button: a price that doesn't follow it (none when they all do)
+local function baitParts(s)
+  return {
+    id = "sell.baitText",
+    type = "text",
+    props = { text = s.bait.text, color = "warn", size = 11 },
+  },
+    s.bait.pick and {
+      id = "sell.baitUse",
+      type = "button",
+      props = { label = L["Use %s"]:format(ns.MoneyInputText(s.bait.price)), action = "pastBait", variant = "primary" },
+    } or nil
 end
 
 local function ladderCard(app, s, compact)
@@ -242,23 +257,31 @@ local function ladderCard(app, s, compact)
     meta = { h = 18 },
   }
   kids[#kids + 1] = { id = "sell.push", type = "spacer", meta = { grow = 1 } }
+  if compact and s.bait then
+    local text, use = baitParts(s)
+    text.props.wrap = true -- "... or less" and gold prices take a second line
+    text.meta = { h = 28 }
+    kids[#kids + 1] = text
+    kids[#kids + 1] = use
+      and { id = "sell.bait", type = "row", props = { gap = 6 }, meta = { h = 24 }, children = { use } }
+  end
   local canPost = app:AtAH() and (s.price or 0) > 0 and s.n > 0
   local buttons = {
     {
       id = "sell.post",
       type = "gamebutton",
       props = {
-        label = L["Post %s"]:format(count(s.n)),
+        label = (s.bait and L["Post %s anyway"] or L["Post %s"]):format(count(s.n)),
         call = "post",
         payload = { key = e.key, price = s.price, qty = s.n, duration = s.duration },
         action = "posted",
-        variant = canPost and "primary" or "disabled",
+        variant = not canPost and "disabled" or s.bait and "normal" or "primary",
       },
-      meta = { w = 80 },
+      meta = { w = s.bait and 110 or 80 },
     },
     { id = "sell.skip", type = "button", props = { label = L["Skip"], action = "skip" }, meta = { w = 50 } },
   }
-  if compact and s.next then
+  if compact and s.next and not s.bait then
     buttons[#buttons + 1] = {
       id = "sell.thenC",
       type = "text",
@@ -444,8 +467,20 @@ local function ladderWide(app, s)
     { id = "sell.push", type = "spacer", meta = { grow = 1 } },
     k["sell.buttons"],
   }
-  if k["sell.then"] then
+  if k["sell.then"] and not s.bait then
     right[#right + 1] = k["sell.then"]
+  end
+  local bait
+  if s.bait then
+    local text, use = baitParts(s)
+    text.meta = { grow = 1 }
+    bait = {
+      id = "sell.bait",
+      type = "card",
+      props = { layout = "row", gap = 8, pad = 3, align = "center", tone = "warn" },
+      meta = { h = 28 },
+      children = { { id = "sell.baitPad", type = "spacer", meta = { w = 0 } }, text, use },
+    }
   end
   return {
     headLine(s.e),
@@ -459,6 +494,7 @@ local function ladderWide(app, s)
         { id = "sell.right", type = "column", props = { gap = 6 }, meta = { w = 226 }, children = right },
       },
     },
+    bait, -- under them: the card grows by it, so Post stays where it was
   }
 end
 
@@ -621,7 +657,7 @@ local function body(app, p)
             id = "sell.top",
             type = "row",
             props = { gap = 8 },
-            meta = { h = 192 },
+            meta = { h = s.bait and 228 or 192 },
             children = { card(app, s, false), sale },
           },
           {
@@ -761,6 +797,14 @@ App.Screen("sell", {
       if key then
         p.price = nil
         app:Set({ pick = key })
+      end
+    end,
+    pastBait = function(app)
+      local p = current(app)
+      local bait = P.SellState(app, p).bait
+      if bait and bait.pick then
+        p.price = nil
+        app:Set({ pick = bait.pick })
       end
     end,
     qty = function(app, pl)

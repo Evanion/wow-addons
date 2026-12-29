@@ -13,6 +13,7 @@ describe("Portfolio page", function()
       "Core/Settings.lua",
       "Core/ItemCache.lua",
       "Core/Portfolio.lua",
+      "Core/Pricing.lua",
       "Libs/EvanionUI/Themes.lua",
       "Core/UI/Tokens.lua",
       "Libs/EvanionUI/Kit.lua",
@@ -487,6 +488,55 @@ describe("Portfolio page", function()
       App.ctx:Dispatch("asis", {})
       assert.is_true(P.SellState(App, p).ladder)
       valid()
+    end)
+
+    for _, compact in ipairs({ false, true }) do
+      it("Sell warns of a bait price, with a way past it" .. (compact and " (narrow)" or ""), function()
+        ns.AME.ahOpen = true
+        local suggest = P.Suggest
+        P.Suggest = function()
+          local a = suggest()
+          a.bait = { price = 9000, low = 9000, units = 1, next = 11401, few = true }
+          return a
+        end
+        App:Show()
+        App.compact = compact
+        App:Go("sell")
+        assert.is_nil(ns.Layout.Find(App:Tree(), "sell.bait")) -- Normal is up with the rest
+        App.ctx:Dispatch("price", { text = "89s 99c" })
+        valid()
+        local tree = App:Tree()
+        assert.truthy(ns.Layout.Find(tree, "sell.baitText").props.text:find("Only 1 at", 1, true))
+        assert.equals("Use 1g 14s", ns.Layout.Find(tree, "sell.baitUse").props.label)
+        local post = ns.Layout.Find(tree, "sell.post").props
+        assert.equals("Post 43 anyway", post.label) -- never blocked
+        assert.equals("normal", post.variant)
+        App.ctx:Dispatch("pastBait", {})
+        local _, p = App:Current()
+        assert.equals(11400, P.SellState(App, p).price)
+        assert.is_nil(ns.Layout.Find(App:Tree(), "sell.bait"))
+        assert.equals("Post 43", ns.Layout.Find(App:Tree(), "sell.post").props.label)
+        valid()
+      end)
+    end
+
+    it("a big drop with no choice past it: a warning without a button", function()
+      ns.AME.ahOpen = true
+      local suggest = P.Suggest
+      P.Suggest = function()
+        local a = suggest()
+        a.usual = 20000
+        return a
+      end
+      for _, compact in ipairs({ false, true }) do
+        App:Show()
+        App.compact = compact
+        App:Go("sell")
+        valid()
+        local text = ns.Layout.Find(App:Tree(), "sell.baitText").props.text
+        assert.truthy(text:find("41% under its usual", 1, true), text)
+        assert.is_nil(ns.Layout.Find(App:Tree(), "sell.baitUse"))
+      end
     end)
 
     it("Post runs the game's posting from the button's click", function()

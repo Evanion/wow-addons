@@ -13,7 +13,8 @@
 --   keyvalue  { label?, item?, quality-free, count?, copper?, signed?, text?, tone?, note?, noteTone?, valueItem?,
 --               action?, payload?, total?, big? }
 --   signal    { signal? }      tag { text, kind? }      spacer {}      divider {}
---   card      container: a framed block; { title?, layout? "column"|"row"|"grid"|"fill", gap?, pad?, cols?, widths? }
+--   card      container: a framed block; { title?, layout? "column"|"row"|"grid"|"fill", gap?, pad?, cols?, widths?,
+--             tone? (its frame's colour: "warn") }
 --   panel     container: a titled region with a rule under its title; same props as card
 local _, ns = ...
 
@@ -706,6 +707,7 @@ local BOX_PROPS = {
   rowH = "number?",
   align = "string?",
   note = "string?",
+  tone = "string?",
   copper = "number?", -- a sum at the title row's right (Home's gold card)
 }
 
@@ -729,6 +731,10 @@ local function box(kind)
     end,
     update = function(f, p)
       local pad = p.pad or (kind == "panel" and 12 or 10)
+      Kit.Box(f, "panel", p.tone or "line")
+      if f.top then
+        f.top:SetShown(not p.tone)
+      end
       local hasTitle = p.title and p.title ~= ""
       f.title:SetShown(hasTitle)
       f.title:SetText(p.title or "")

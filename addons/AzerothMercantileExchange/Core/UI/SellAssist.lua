@@ -192,6 +192,13 @@ function Sell.Reason(advice, price)
   return #book.prices > 0 and L["Above every listing"] or L["No listings right now"]
 end
 
+-- The big drop the price in the box follows (PortfolioPage.Bait): the game fills in the lowest price itself, so it is
+-- judged before you touch it. Without a box to read, the price the bar shows.
+function Sell:Bait(price)
+  local box = self.src and self.src.get and self.src.get()
+  return ns.PortfolioPage.Bait(self.advice, box and box > 0 and box or price, true)
+end
+
 -- your money per unit after the cut and the deposit, at the auction house you're at (Quote.PostNet)
 function Sell.Net(advice, price)
   return ns.Quote.PostNet(ns.AME:CurrentShard(), price, advice.deposit, advice.qty)
@@ -384,6 +391,13 @@ function Sell:Draw()
     bar.title:SetText(title)
     bar.unit:SetText(L["per unit"])
     bar.info:SetText(table.concat(parts, "  ·  "))
+    local bait = self:Bait(choice.price)
+    if bait then -- board SellBait: the buttons beside it are the way out
+      bar.title:SetText(W.Color("warn", bait.title))
+      bar.unit:SetText("")
+      W.Fill(bar.edge, W.RGB("warn"))
+      bar.info:SetText(bait.text)
+    end
     -- Quick / Normal / Patient fill their own prices; the extra button only when you clicked a listing: just under it
     self.vendorCase = false
     -- the three prices stay put (nothing appears or disappears as you click); ONE is highlighted: the one you
@@ -485,6 +499,7 @@ function Sell:Refresh()
     self.item, self.target, self.filled, self.seen = id, nil, nil, price
   elseif not self.seen or self.seen == 0 then
     self.seen = price -- the box got its first price only now (filled in after the item arrived)
+    self.key = nil -- drawn again: it may be a big drop
   elseif price and price > 0 and price ~= self.seen then
     self.seen = price
     if price ~= self.filled then

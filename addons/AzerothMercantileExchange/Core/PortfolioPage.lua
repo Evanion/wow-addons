@@ -1009,6 +1009,37 @@ function P.Ladder(advice, picked, dense)
   return picks, keys
 end
 
+-- The big drop a price would follow (Pricing.Follows), as the card and the sell bar say it: { text, title (the bar's),
+-- pick (the first choice that doesn't follow it, nil when they all do), price (its price) }, or nil when the price is
+-- a usual one. long: the bar's wording, with the room for it.
+function P.Bait(advice, price, long)
+  local d = ns.Pricing and ns.Pricing.Follows(advice, price)
+  if not d then
+    return nil
+  end
+  local out = { title = d.few and L["May be a bait price"] or L["A big drop in price"] }
+  if d.usual then
+    out.text = L["%d%% under its usual %s: a big drop"]:format(math.floor(d.under * 100 + 0.5), money(d.usual))
+  else
+    local at = d.low < d.price and L["%s or less"]:format(money(d.price)) or money(d.price)
+    local text = d.few and L["Only %s at %s, the next is %s"] or L["%s at %s, the next is %s"]
+    out.text = text:format(count(d.units), at, money(d.next))
+    if long then
+      out.text = out.text .. "  ·  " .. L["it may be there to pull your price down"]
+    else
+      out.text = (d.few and L["%s: may be bait"] or L["%s: a big drop"]):format(out.text)
+    end
+  end
+  for _, key in ipairs(P.PICKS) do
+    local c = advice[key]
+    local shown = c and c.price and not (key == "quick" and advice.quickSame)
+    if not out.pick and shown and not ns.Pricing.Follows(advice, c.price) then
+      out.pick, out.price = key, c.price
+    end
+  end
+  return out
+end
+
 -- what you net: the price times the units, less the cut
 function P.Net(price, qty, cut)
   if not price then
