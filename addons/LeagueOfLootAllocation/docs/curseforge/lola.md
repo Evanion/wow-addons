@@ -47,7 +47,7 @@ Prefer the game's own roll frames? Turn the cards off in Settings, or with `/lol
 
 ## Get started
 
-1. Install LOLA, and **LOLA Data** for item scores and best in slot
+1. Install LOLA. The CurseForge app installs **LOLA Data** with it; if you install by hand, get both
 2. Type `/lola`
 3. On the Scales tab, check the spec of each equipment set
 4. The roll cards appear on the next group loot roll. Move them in the game's Edit Mode
