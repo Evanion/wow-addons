@@ -511,6 +511,18 @@ function Loot.Held()
   return out
 end
 
+-- shown(v) -> the value, or nil when the game hides it from addons: a hidden one can't be a table's key or be saved
+local function shown(v)
+  if not (issecretvalue and issecretvalue(v)) then
+    return v
+  end
+end
+
+-- targetName() -> who the loot is from when no boss was killed: the target's name, or "?" when the game hides it
+local function targetName()
+  return shown(UnitName("target")) or "?"
+end
+
 local function holdItem(id, boss, corpse)
   local db = Loot.DB()
   local t = now()
@@ -561,7 +573,7 @@ function Loot.AddHeld(link)
         return false
       end
     end
-    local key = holdItem(id, lastBoss or UnitName("target") or "?", true)
+    local key = holdItem(id, lastBoss or targetName(), true)
     changed()
     return key
   end
@@ -1259,7 +1271,7 @@ local function onLootOpened()
   end
   givePending()
   local new = {}
-  local boss = lastBoss and GetTime() - (lastBossAt or 0) < 900 and lastBoss or UnitName("target") or "?"
+  local boss = lastBoss and GetTime() - (lastBossAt or 0) < 900 and lastBoss or targetName()
   local seen = Loot.DB().lootSeen or {}
   Loot.DB().lootSeen = seen
   for i = 1, GetNumLootItems() do
@@ -1268,7 +1280,9 @@ local function onLootOpened()
     local id = link and tonumber(link:match("item:(%d+)"))
     -- epics and up, each loot window once (it opens again while the loot master hands items out)
     if id and quality and quality >= 4 then
-      local key = (UnitGUID("target") or boss) .. ":" .. i .. ":" .. id
+      local source = _G.GetLootSourceInfo and _G.GetLootSourceInfo(i)
+      local from = shown(UnitGUID("target")) or shown(source) or boss
+      local key = from .. ":" .. i .. ":" .. id
       if not seen[key] then
         seen[key] = now()
         holdItem(id, boss)
@@ -1282,7 +1296,7 @@ local function onLootOpened()
     end
   end
   if #new > 0 then
-    ns.LootRolls.PostLoot(boss, new)
+    ns.LootRolls.PostLoot(boss ~= "?" and boss or nil, new)
   end
   changed()
 end
