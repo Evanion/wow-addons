@@ -39,6 +39,8 @@ damage per second over no weapon enchant (both hands enchanted alike for Fury an
 | Subtlety | 23, 28 | | 13, 13 | 22, 23 | 11, 8 | 12, 15 |
 | Feral | 13, 16 | 4, 4 | 17, 18 | 18, 20 | 22, 24 | 7, 5 |
 
+Enhancement's spell damage went from 1.38 to 1.9 with this, or Crusader would have passed Spellblasting there.
+
 For rogues, Crusader with Agility in the off hand is as good as two Crusaders (within 2). Lifestealing gives 4 to 8.
 Not scored: Crusader's and Lifestealing's healing, Icy Chill, Demonslaying (demons only) and the Grand enchants of phase
 2, whose rates are not known.

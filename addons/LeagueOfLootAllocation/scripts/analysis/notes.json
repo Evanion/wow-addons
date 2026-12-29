@@ -90,8 +90,8 @@
    "text": "Hit before its cap (1.5 against 1.2), crit (0.8 against 0.6) and nature damage (0.9 against 0.7) are worth more than LOLA counts, haste less (0.85 to 1.0 against 1.2)."
   },
   "Enhancement": {
-   "status": "Kept",
-   "text": "Intellect was counted twice and is corrected (2.4). Spell damage (1.8 to 2.1 against 1.4), and in pre-raid gear haste and crit, are worth more than LOLA counts. Correlation with simulated gear swaps is 0.47, so some upgrades are still missed."
+   "status": "Changed",
+   "text": "Intellect was counted twice and is corrected (2.4). Spell damage went from 1.38 to 1.9 on 29 December 2026: LOLA's best sets, simulated again that day, do 0 to 12 damage per second more than with 1.38. The points below were measured on 19 December, in the sets of that day. In pre-raid gear haste and crit are worth more than LOLA counts."
   },
   "Affliction": {
    "status": "To change",

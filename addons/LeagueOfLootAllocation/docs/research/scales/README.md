@@ -22,7 +22,7 @@ Each build is simulated with [WoWSims Forever](https://github.com/wowsims/foreve
 | [Combat](rogue.md) | Rogue | 1,002 | To change |
 | [Subtlety](rogue.md) | Rogue | 1,242 | To change |
 | [Elemental](shaman.md) | Shaman | 969 | To change |
-| [Enhancement](shaman.md) | Shaman | 1,117 | Kept |
+| [Enhancement](shaman.md) | Shaman | 1,131 | Changed |
 | [Affliction](warlock.md) | Warlock | 889 | To change |
 | [Demonology](warlock.md) | Warlock | 1,082 | To change |
 | [Destruction](warlock.md) | Warlock | 1,026 | To change |

@@ -205,7 +205,7 @@ Scales.DEFAULTS = {
     .. "Intellect=0.235, Spirit=0.05, Mp5=0.15, EffectDamage=1.55 )",
   -- Enhancement, Retribution and Arms: WoWSims' weights with the main hand's speed
   [13] = '( Pawn: v1: "LOLA Enhancement": Ap=1, Strength=2.2, Agility=1.54, Intellect=2.4, Spirit=0.28, '
-    .. "SpellDamage=1.38, FireSpellDamage=0.69, NatureSpellDamage=0.69, SpellPenetration=3.09, HitRating=77, "
+    .. "SpellDamage=1.9, FireSpellDamage=0.95, NatureSpellDamage=0.95, SpellPenetration=3.09, HitRating=77, "
     .. "CritRating=40.74, HasteRating=25.2, ExpertiseRating=50.2, ArmorPenetration=0.39, MeleeDps=14.44, "
     .. "Speed=130, EffectDamage=6.6 )",
   [9] = '( Pawn: v1: "LOLA Retribution": Ap=1, Strength=2.4, Agility=1.91, Intellect=1.77, SpellDamage=2.47, '
