@@ -537,6 +537,26 @@ describe("Enchants", function()
     assert.equals(0, ns.Enchants.List(scale, insight, mace, 16, who)[1].score) -- no spirit known: not scored
   end)
 
+  it("count Crusader's strength for the time it is up, by hand and by how often the spec hits", function()
+    local crusader = { [1] = { t = 13, fx = { { on = "proc", ppm = 1, dur = 15, st = { [0] = 100 } } } } }
+    local sword = { equipLoc = "INVTYPE_WEAPON" }
+    local function value(slot, specId, weights)
+      local s = { specId = specId, weights = weights or { attackPower = 1, strength = 2 } }
+      return ns.Enchants.List(s, crusader, sword, slot, who)[1].score
+    end
+    assert.near(200 * (1 - math.exp(-3 * 0.8 * 15 / 60)), value(16), 1e-9)
+    assert.near(200 * (1 - math.exp(-1.5 * 0.8 * 15 / 60)), value(17), 1e-9)
+    assert.near(200 * (1 - math.exp(-4 * 0.8 * 15 / 60)), value(16, 16), 1e-9) -- Arms strikes more
+    assert.equals(0, value(16, nil, { spellDamage = 1, strength = 1 })) -- a caster does not hit with it
+  end)
+
+  it("count Fiery Weapon as the damage it does", function()
+    local fiery = { [1] = { t = 13, fx = { { on = "proc", ppm = 6, hit = 40 } } } }
+    local s = { weights = { attackPower = 1, effectDamage = 5 } }
+    local list = ns.Enchants.List(s, fiery, { equipLoc = "INVTYPE_WEAPON" }, 16, who)
+    assert.near(40 * 3 * 0.8 * 6 / 60 * 5, list[1].score, 1e-9)
+  end)
+
   it("count armor a little when the scale does not weigh it", function()
     local armor = { [1] = { t = 4, st = { [28] = 70 } } }
     assert.near(1.4, ns.Enchants.List(scale, armor, { equipLoc = "INVTYPE_CLOAK" }, 15, who)[1].score, 1e-9)

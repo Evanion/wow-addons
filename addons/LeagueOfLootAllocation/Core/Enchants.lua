@@ -1,4 +1,4 @@
--- The best enchant for an item under a scale, from LOLA Data's enchants (WoWSims' data): the one whose stats score
+-- The best enchant for an item under a scale, from LOLA Data's enchants (WoWSims' data): the one that scores
 -- highest, among those that fit the item and that the character may use. Pure.
 local _, ns = ...
 
@@ -143,7 +143,8 @@ function Enchants.PctValue(scale, pct, who)
 end
 
 -- Value(scale, e, item, slot, who) -> the enchant's score on the item: its stats, weapon damage as damage per
--- second, and a proc that raises one of the character's stats by a share
+-- second, a proc that raises one of the character's stats by a share, and what else it does when the weapon hits
+-- (e.fx, as an item's effects)
 local DPS_STAT = { [16] = "mainHandDps", [17] = "offHandDps", [18] = "rangedDps" }
 function Enchants.Value(scale, e, item, slot, who)
   local score = ns.Scales.Score(scale, ns.Stats.FromData(e.st))
@@ -153,6 +154,9 @@ function Enchants.Value(scale, e, item, slot, who)
   local weight = e.wd and item.speed and DPS_STAT[slot] and scale.weights[DPS_STAT[slot]]
   if weight then
     score = score + e.wd / item.speed * weight
+  end
+  for _, fx in ipairs(e.fx or {}) do
+    score = score + ns.Procs.EnchantValue(scale, fx, slot)
   end
   return score
 end

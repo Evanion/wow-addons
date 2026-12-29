@@ -68,6 +68,10 @@ end
 Procs.HITS = { [16] = 3, [17] = 1.5, [18] = 3.3 }
 Procs.MAIN_HAND = { [2] = 1.4, [5] = 2.2, [16] = 4 }
 
+-- A weapon enchant's proc gives this share of what the hits above say, which were measured with weapons' own procs.
+-- Simulated with Crusader and Fiery Weapon in 9 melee builds (docs/research/enchants.md).
+Procs.ENCHANT = 0.8
+
 -- What 1 damage a second from an effect is worth, in points of spell damage, attack power or ranged attack power, for
 -- a scale without its own effectDamage weight. Simulated the same way.
 Procs.WORTH = { spellDamage = 1.6, attackPower = 4.5, rangedAttackPower = 4.4 }
@@ -92,6 +96,26 @@ local function style(weights)
   return (weights.rangedAttackPower or 0) > 0 and "ranged" or "caster"
 end
 
+-- hitsWith(scale, slot) -> how often a weapon's chance on hit comes for the scale's character, against its listed
+-- rate: 0 for those who do not hit with it
+local function hitsWith(scale, slot)
+  local how = style(scale.weights)
+  if how == "caster" or slot ~= 18 and how == "ranged" or slot == 18 and (scale.weights.rangedDps or 0) <= 0 then
+    return 0
+  end
+  return slot == 16 and Procs.MAIN_HAND[scale.specId] or slot and Procs.HITS[slot] or 0
+end
+
+-- EnchantValue(scale, effect, slot) -> the score of what a weapon enchant does when the weapon hits: damage, or stats
+-- for a time
+function Procs.EnchantValue(scale, effect, slot)
+  local rate = hitsWith(scale, slot) * Procs.ENCHANT * effect.ppm / 60 -- times a second
+  if effect.hit then
+    return effect.hit * rate * Procs.DamageWeight(scale)
+  end
+  return (1 - math.exp(-rate * effect.dur)) * ns.Scales.Score(scale, ns.Stats.FromData(effect.st))
+end
+
 -- Damage(scale, effect, slot, speed) -> the damage a second an effect adds for the scale's character, or nil when it
 -- does none. A weapon's chance on hit needs the slot it is in: nothing for those who do not hit with it.
 function Procs.Damage(scale, effect, slot, speed)
@@ -108,14 +132,7 @@ function Procs.Damage(scale, effect, slot, speed)
     end
     rate = 1 / effect.cd
   else
-    local how = style(scale.weights)
-    local hits = slot and Procs.HITS[slot] or 0
-    if slot == 16 then
-      hits = Procs.MAIN_HAND[scale.specId] or hits
-    end
-    if how == "caster" or slot ~= 18 and how == "ranged" or slot == 18 and (scale.weights.rangedDps or 0) <= 0 then
-      hits = 0
-    end
+    local hits = hitsWith(scale, slot)
     if effect.each then
       rate = speed and speed > 0 and hits / speed or 0
     else
