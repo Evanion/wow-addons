@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.4](https://github.com/Evanion/wow-addons/compare/lola-v0.1.3...lola-v0.1.4) (2026-12-29)
+
+
+### New
+
+* **lola:** +1s turned on during a raid count its earlier wins, and a reminder when they are off ([f32bb13](https://github.com/Evanion/wow-addons/commit/f32bb1322e43006b4309523c0f2de9742b36660b))
+* **lola:** pick a look the first time LOLA's window opens ([06fe484](https://github.com/Evanion/wow-addons/commit/06fe4841e9d01a0cd0c8c1018cf68997797f8e83))
+* **lola:** soft reserves typed with a wrong name go to the raider they fit ([085d38b](https://github.com/Evanion/wow-addons/commit/085d38b0415b9d48a7355e180a58b2563c4c6f3e))
+* **lola:** the Guide is a book, with a contents page ([d911a6d](https://github.com/Evanion/wow-addons/commit/d911a6d5a1a87910f6ccb4d8ee4181f42d32896a))
+* **lola:** the tooltip says which set bonus a swap breaks, and whether it is scored ([077e1d5](https://github.com/Evanion/wow-addons/commit/077e1d5f909b341569237c47b7c66add0e8d64a5))
+
+
+### Fixes
+
+* **lola-data:** six set bonuses the simulator leaves out are listed, as not scored ([219affb](https://github.com/Evanion/wow-addons/commit/219affb5d87bec6ed20992190f345524e1c70073))
+* **lola-data:** the random suffixes, and how many points each item has for one ([4823d69](https://github.com/Evanion/wow-addons/commit/4823d69ce2ddb1a15879140693f4e2288b77526b))
+* **lola:** a roll card closes when the item is won, also when the game does not say so ([3754f42](https://github.com/Evanion/wow-addons/commit/3754f42548bd4cbac810e28370cdcb2721a3d227))
+* **lola:** GearScore on nameplates shows in its colour, without an error for each player ([fe00294](https://github.com/Evanion/wow-addons/commit/fe002945a9115c310f3be71aee61cdaddba499c2))
+* **lola:** items with a random suffix, such as "of Intellect", count its stats ([b996e61](https://github.com/Evanion/wow-addons/commit/b996e61f1b009990e0b670ee09f9035ee41f6aa7))
+* **lola:** loot upgrades count the talents of Restoration druids and Arcane and Fire mages ([7b5560b](https://github.com/Evanion/wow-addons/commit/7b5560b64706b1802f6a8a1170e91ef800eb45b4))
+* **lola:** many rolls scroll above the award bar, and Give to lists those who left ([b618595](https://github.com/Evanion/wow-addons/commit/b618595affd3e85758fe926af403b73d14b6526b))
+* **lola:** old awards no longer show up in every trade ([c414a0f](https://github.com/Evanion/wow-addons/commit/c414a0fb36715461b929ea6a80d1fe3bdd111a45))
+
 ## [0.1.3](https://github.com/Evanion/wow-addons/compare/lola-v0.1.2...lola-v0.1.3) (2026-12-23)
 
 
