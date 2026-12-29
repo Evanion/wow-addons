@@ -50,6 +50,12 @@ describe("LeagueOfLootAllocation_Data", function()
     assert.same({ [25] = 12 }, D.enchants[2545].st) -- Arcanum of Protection: 1% dodge
   end)
 
+  it("has what the weapon enchants that proc do", function()
+    assert.same({ { on = "proc", ppm = 1, dur = 15, st = { [0] = 100 } } }, D.enchants[1900].fx) -- Crusader
+    assert.same({ { on = "proc", ppm = 6, hit = 40 } }, D.enchants[803].fx) -- Fiery Weapon
+    assert.same({ { on = "proc", ppm = 4, hit = 30 } }, D.enchants[1898].fx) -- Lifestealing
+  end)
+
   it("has every item a WoWSims loadout names, and its enchants", function()
     local n = 0
     for key, loadout in pairs(D.loadouts) do

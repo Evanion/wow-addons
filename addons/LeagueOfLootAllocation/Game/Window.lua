@@ -339,7 +339,7 @@ local function bisState()
       C_Item.GetItemInfo(enchItem.id) or "this item",
       ns.Specs.Name(ctx.spec)
     )
-    s.footnote = "Enchants that fit the item and your class \194\183 proc and speed enchants are not scored"
+    s.footnote = "Enchants that fit the item and your class \194\183 procs are estimated, running speed is not scored"
   elseif enchSlot then
     Window.pickedEnchant = nil
   end

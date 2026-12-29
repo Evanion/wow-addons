@@ -21,7 +21,27 @@ Greater Nature Resistance: those stay out.
 **Enchants given in percent** count as rating: 1% is 10 hit or haste, 14 crit, 12 dodge, 15 parry or 5 block (WoWSims'
 numbers for Forever). Arcanum of Rapidity hastes melee and ranged attacks only, so it has a stat of its own, worth a
 scale's haste and nothing to casters and healers. A scope's crit is for shots only: it counts for scales that weigh
-ranged attack power above melee. A scope's hit, running speed and procs such as Crusader are not scored.
+ranged attack power above melee. A scope's hit and running speed are not scored.
+
+**Weapon procs** (29 December 2026, after players asked why Crusader was never picked). Crusader, Fiery Weapon and
+Lifestealing are scored as what they give on average. WoWSims Forever v1.0.99, 3 minutes, LOLA's pre-raid and raid sets,
+damage per second over no weapon enchant (both hands enchanted alike for Fury and rogues):
+
+| Build | Crusader | Spellblasting | Strength | Agility | Superior Impact or Striking | Fiery Weapon |
+|---|---:|---:|---:|---:|---:|---:|
+| Retribution | 17, 23 | 26, 27 | 10, 12 | 7, 8 | 8, 7 | 11, 13 |
+| Retribution (Unsealed Wrath) | 16, 20 | 29, 28 | 8, 8 | 8, 8 | 6, 5 | 16, 19 |
+| Enhancement | 17, 21 | 25, 26 | 10, 12 | 7, 7 | 8, 8 | 12, 13 |
+| Arms | 30, 37 | 3, 3 | 15, 17 | 11, 12 | 14, 14 | 13, 15 |
+| Fury | 45, 63 | | 20, 23 | 15, 19 | 12, 11 | 15, 21 |
+| Combat | 18, 26 | | 10, 12 | 16, 18 | 10, 9 | 14, 16 |
+| Assassination | 19, 21 | | 9, 10 | 18, 19 | 8, 9 | 14, 14 |
+| Subtlety | 23, 28 | | 13, 13 | 22, 23 | 11, 8 | 12, 15 |
+| Feral | 13, 16 | 4, 4 | 17, 18 | 18, 20 | 22, 24 | 7, 5 |
+
+For rogues, Crusader with Agility in the off hand is as good as two Crusaders (within 2). Lifestealing gives 4 to 8.
+Not scored: Crusader's and Lifestealing's healing, Icy Chill, Demonslaying (demons only) and the Grand enchants of phase
+2, whose rates are not known.
 
 Many choices are close: Arcanum of Rapidity and Lesser Arcanum of Voracity (strength) are equal for Fury, and Minor Haste
 beats the spell power kit on gloves by less than 2 for most healers.

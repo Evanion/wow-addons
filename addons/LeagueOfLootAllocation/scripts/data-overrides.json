@@ -1430,6 +1430,39 @@
         "dur": 10
       }
     },
+    "1900": {
+      "_name": "Enchant Weapon - Crusader (spell 20007): +100 strength for 15 s",
+      "fx": [
+        {
+          "on": "proc",
+          "ppm": 1,
+          "dur": 15,
+          "st": {
+            "0": 100
+          }
+        }
+      ]
+    },
+    "803": {
+      "_name": "Enchant Weapon - Fiery Weapon (spell 13897): 40 fire damage",
+      "fx": [
+        {
+          "on": "proc",
+          "ppm": 6,
+          "hit": 40
+        }
+      ]
+    },
+    "1898": {
+      "_name": "Enchant Weapon - Lifestealing (spell 20004): 30 damage; the healing is not counted",
+      "fx": [
+        {
+          "on": "proc",
+          "ppm": 4,
+          "hit": 30
+        }
+      ]
+    },
     "1483": {
       "n": "Lesser Arcanum of Rumination"
     },

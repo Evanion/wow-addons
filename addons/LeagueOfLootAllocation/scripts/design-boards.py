@@ -717,7 +717,7 @@ ENCHANT_PICKER = (
     f'text-overflow: ellipsis; color: {DIM}">for Wildheart Bracers, by your Restoration score</span></div>'
     + "".join(enchant_choice(i + 1, *a) for i, a in enumerate(ENCHANT_CHOICES))
     + f'<div style="padding: 6px 8px; font-size: 11px; color: {DIM}">Enchants that fit the item and your class '
-    "· proc and speed enchants are not scored</div>"
+    "· procs are estimated, running speed is not scored</div>"
     + f'<div style="margin-top: auto; padding: 8px; display: flex; gap: 6px; border-top: 1px solid {LINE}">'
     + button("Back")
     + "</div>"

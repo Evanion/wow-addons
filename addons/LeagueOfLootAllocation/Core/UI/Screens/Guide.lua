@@ -72,8 +72,10 @@ Guide.SECTIONS = {
         .. "weapons for hunters.",
       "Only your faction's items, quests and vendors. Unique-Equipped limits hold: one Watchers' signet, "
         .. "two crafted tier 1 pieces.",
-      "Each slot of LOLA's loadouts gets the enchant whose stats score best on its item. Enchants that "
-        .. "only proc or give running speed are left out. Click the small enchant slot for every enchant, ranked.",
+      "Each slot of LOLA's loadouts gets the enchant that scores best on its item. Running speed is not "
+        .. "scored. Click the small enchant slot for every enchant, ranked.",
+      "Crusader, Fiery Weapon and Lifestealing count as what they give on average. Crusader's strength is up about "
+        .. "45% of the time in a main hand, for most.",
       "Insight counts as the spirit it doubles: your own, up about a fifth of the time.",
       "Resistances count 0.1 a point and armor 0.02 when the scale gives them no weight, so +5 to all "
         .. "resistances beats +5 to one.",
