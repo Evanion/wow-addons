@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/Evanion/wow-addons/compare/lola-v0.1.4...lola-v0.1.5) (2026-12-29)
+
+
+### Fixes
+
+* **lola:** the CurseForge app installs LOLA Data with LOLA ([e277d4c](https://github.com/Evanion/wow-addons/commit/e277d4cb8b1539df74a37a41685f7306ca96d5a9))
+
 ## [0.1.4](https://github.com/Evanion/wow-addons/compare/lola-v0.1.3...lola-v0.1.4) (2026-12-29)
 
 
