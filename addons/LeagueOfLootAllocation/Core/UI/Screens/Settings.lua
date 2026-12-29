@@ -11,7 +11,11 @@ SettingsTab.GROUPS = {
     {
       "Tooltips",
       {
-        { "itemTips", "LOLA's lines in item tooltips", "Score, the change for each set, effects, best in slot." },
+        {
+          "itemTips",
+          "LOLA's lines in item tooltips",
+          "Item level, and the change for each set. Hold Shift for the details.",
+        },
         { "playerTips", "GearScore in player tooltips", "Not while another GearScore addon is installed." },
       },
     },

@@ -243,7 +243,7 @@ end)
 
 local TIP_TIME = 12 * 3600
 
--- TipLine(id) -> "soft reserved by A, B" for an item's tooltip: in a group, or while the list is from today's raid
+-- TipLine(id) -> "Reserved by A, B" for an item's tooltip: in a group, or while the list is from today's raid
 function LootRolls.TipLine(id)
   local sr = LootRolls.DB().sr
   if not (sr and id and (IsInGroup() or now() - (sr.at or 0) < TIP_TIME)) then
@@ -251,7 +251,7 @@ function LootRolls.TipLine(id)
   end
   local hard = sr.hard[id]
   if hard then
-    return "hard reserved" .. (hard["for"] and hard["for"] ~= "" and (" for " .. hard["for"]) or "")
+    return "Hard reserved" .. (hard["for"] and hard["for"] ~= "" and (" for " .. hard["for"]) or "")
   end
   local who = SoftRes.Who(sr, id)
   if #who == 0 then
@@ -264,7 +264,7 @@ function LootRolls.TipLine(id)
     local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     names[i] = c and ("|c%s%s|r"):format(c.colorStr or "ffffffff", p) or p
   end
-  return "soft reserved by " .. table.concat(names, ", ")
+  return "Reserved by " .. table.concat(names, ", ")
 end
 
 local WHISPER = { ["!sr"] = true, ["!softres"] = true, ["!softreserve"] = true }

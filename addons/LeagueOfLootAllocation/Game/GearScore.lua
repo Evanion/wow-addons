@@ -292,8 +292,8 @@ end
 local pendingTip -- the GUID of the player on GameTooltip whose score is still being read
 
 local function tipLines(tooltip, e)
-  tooltip:AddDoubleLine("GearScore", colored(e.score), 0.81, 0.8, 0.78)
-  tooltip:AddDoubleLine("Item level", tostring(e.ilvl), 0.81, 0.8, 0.78, 1, 1, 1)
+  tooltip:AddLine((_G.ITEM_LEVEL or "Item Level %d"):format(e.ilvl), 1, 0.82, 0)
+  tooltip:AddLine("GearScore " .. colored(e.score), 1, 0.82, 0)
 end
 
 -- tipPlayer(tooltip, data) -> the unit and GUID of the player a tooltip shows, as far as the game tells. A world
