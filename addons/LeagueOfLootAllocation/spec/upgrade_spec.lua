@@ -24,8 +24,17 @@ local function item(id, equipLoc, stats, extra)
   return out
 end
 
-local function plain(text)
-  return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+-- the lines as the tooltip shows them, a note indented
+local function texts(lines)
+  local out = {}
+  for i, line in ipairs(lines) do
+    out[i] = (line.indent and "  " or "") .. line.text
+  end
+  return out
+end
+
+local function nameOf(it)
+  return "item " .. it.id
 end
 
 describe("Specs", function()
@@ -78,24 +87,29 @@ describe("Upgrade", function()
     assert.is_nil(ns.Upgrade.IsUpgrade(item(9, "INVTYPE_BAG"), { resto, bear }))
   end)
 
-  it("writes the tooltip lines: head, each set's change, a bank note", function()
+  it("writes a line for each set, and what it replaces while Shift is held", function()
     local tankPiece = item(3, "INVTYPE_SHOULDER", { stamina = 19 })
     local rows = ns.Upgrade.Evaluate(tankPiece, { resto, bear })
-    local lines = ns.Lines.Build(tankPiece, rows, {
-      linkOf = function(it)
-        return "[item " .. it.id .. "]"
-      end,
-    })
-    local text = {}
-    for _, line in ipairs(lines) do
-      text[#text + 1] = plain(line.left) .. (line.right and (" | " .. line.right) or "")
-    end
-    assert.same({
-      "LOLA · your equipment sets",
-      "Set Bear: [item 2] | |A:bags-greenarrow:12:12|a +9.0 (90%)",
-      "Its [item 2] is in your bank",
-      "Set Resto: [item 1] | -20.0",
-    }, text)
+    local lines = ns.Lines.Build(tankPiece, rows, { nameOf = nameOf })
+    assert.same({ "When Equipped", "+9.0 Bear (90%)", "-20.0 Resto" }, texts(lines))
+    local COLOR = ns.Lines.COLOR
+    assert.same({ COLOR.yellow, COLOR.green, COLOR.red }, { lines[1].color, lines[2].color, lines[3].color })
+    assert.same(
+      {
+        "When Equipped",
+        "+9.0 Bear (90%)",
+        "  Replaces item 2 (in your bank)",
+        "-20.0 Resto",
+        "  Replaces item 1",
+        "Score 19.0 for " .. ns.Specs.Name(3),
+        "Upper Blackrock Spire, Gyth",
+      },
+      texts(ns.Lines.Build(tankPiece, rows, {
+        nameOf = nameOf,
+        detail = true,
+        source = "Upper Blackrock Spire \194\183 Gyth",
+      }))
+    )
   end)
 
   describe("the set bonuses a swap breaks", function()
@@ -113,51 +127,47 @@ describe("Upgrade", function()
       end
       return { name = "", spec = 4, scale = healer, worn = true, gear = gear, bonuses = bonuses }
     end
-    local function lines(it, context)
-      local out = {}
-      for _, line in
-        ipairs(ns.Lines.Build(it, ns.Upgrade.Evaluate(it, { context }), {
-          linkOf = function()
-            return "[x]"
-          end,
-          setName = function()
-            return "Raiment"
-          end,
-          lost = function(row)
-            return ns.Gear.Lost(context, it, row, rows)
-          end,
-        }))
-      do
-        out[#out + 1] = plain(line.left) .. (line.right and (" | " .. plain(line.right)) or "")
-      end
-      return { unpack(out, 3) } -- without the head and the score
+    local function lines(it, context, detail)
+      return {
+        unpack(
+          texts(ns.Lines.Build(it, ns.Upgrade.Evaluate(it, { context }), {
+            nameOf = nameOf,
+            detail = detail,
+            setName = function()
+              return "Raiment"
+            end,
+            setSize = function()
+              return 8
+            end,
+            lost = function(row)
+              return ns.Gear.Lost(context, it, row, rows)
+            end,
+          })),
+          2 -- without the heading
+        ),
+      }
     end
     local gloves = item(50, "INVTYPE_HAND", { healing = 20 })
 
-    it("says a bonus is not scored, and names no bonus that stays", function()
-      local up = plain(ns.Lines.UP_MARK)
-      assert.same(
-        { "Wearing: [x] | " .. up .. " +19.0 (1900%)", "Loses 3-piece Raiment | not scored" },
-        lines(gloves, wearing(3, 7, 10))
-      )
+    it("says a bonus is not counted, and names no bonus that stays", function()
+      assert.same({ "+19.0 Restoration", "  Breaks Raiment (3), not counted" }, lines(gloves, wearing(3, 7, 10)))
     end)
 
-    it("says how much of the change is the bonus, or that part of it is not scored", function()
-      local up = plain(ns.Lines.UP_MARK)
-      assert.same(
-        { "Wearing: [x] | " .. up .. " +14.0 (1400%)", "of which 2-piece Raiment | -5.0" },
-        lines(gloves, wearing(3, 10))
-      )
-      assert.same(
-        { "Wearing: [x] | " .. up .. " +12.0 (1200%)", "Loses 4-piece Raiment | partly scored" },
-        lines(gloves, wearing(3, 5, 7, 10))
-      )
+    it("says the change has the bonus in it, or only a part of it", function()
+      assert.same({ "+14.0 Restoration", "  Breaks Raiment (2), counted above" }, lines(gloves, wearing(3, 10)))
+      assert.same({ "+12.0 Restoration", "  Breaks Raiment (4), partly counted" }, lines(gloves, wearing(3, 5, 7, 10)))
     end)
 
-    it("says nothing when no bonus goes", function()
+    it("says nothing when no bonus goes; how far its set is, while Shift is held", function()
       assert.equal(1, #lines(item(51, "INVTYPE_HEAD", { healing = 20 }), wearing(3, 7, 10))) -- an empty slot
-      local other = lines(piece(52, "INVTYPE_HAND"), wearing(3, 7, 10)) -- the same set
-      assert.same({ "Wearing: [x] | =", "Raiment, 3 with it" }, other)
+      local same = piece(52, "INVTYPE_HAND")
+      assert.same({ "Restoration: no change" }, lines(same, wearing(3, 7, 10)))
+      assert.same({
+        "Restoration: no change",
+        "  Replaces item 10",
+        "  Raiment (3/8)",
+        "Score 1.0 for Restoration",
+      }, lines(same, wearing(3, 7, 10), true))
     end)
 
     it("scores a bonus's effect for the builds it was measured for only", function()
@@ -240,45 +250,31 @@ describe("Upgrade", function()
 
     it("writes it under the change in the tooltip", function()
       local function last(answer)
-        local lines = ns.Lines.Build(gloves, ns.Upgrade.Evaluate(gloves, { context }), {
-          linkOf = function()
-            return "[x]"
+        local lines = texts(ns.Lines.Build(gloves, ns.Upgrade.Evaluate(gloves, { context }), {
+          nameOf = nameOf,
+          setName = function()
+            return "Raiment"
           end,
           needs = function()
             return answer
           end,
-        })
-        local line = lines[#lines]
-        return line.left, line.right
+        }))
+        return lines[#lines]
       end
-      local left, right = last({ pieces = 3, more = 2, delta = 17 })
-      assert.equals("Needs 3 pieces: 2 more", left)
-      assert.equals("then |A:bags-greenarrow:12:12|a +17.0", right)
-      assert.equals("Needs the Weaponmaster talent", (last({ talent = "Weaponmaster", delta = 5 })))
-      assert.equals("Its 3-piece bonus makes it an upgrade", (last({ because = 3 })))
+      assert.equals("  +17.0 with 2 more Raiment", last({ pieces = 3, more = 2, delta = 17 }))
+      assert.equals("  +5.0 with the Weaponmaster talent", last({ talent = "Weaponmaster", delta = 5 }))
+      assert.equals("  Thanks to Raiment (3)", last({ because = 3 }))
     end)
   end)
 
-  it("shows one scale's score, and an empty off hand for a one-hander against a staff", function()
+  it("says an effect is not counted, and an empty off hand for a one-hander against a staff", function()
     local staff = item(1, "INVTYPE_2HWEAPON", { healing = 40 })
     local context = { name = "", spec = 4, scale = healer, worn = true, gear = { [16] = staff } }
     local dirk = item(2, "INVTYPE_WEAPON", { healing = 17 }, { effects = { { on = "proc", chance = 0.05 } } })
-    local lines = ns.Lines.Build(dirk, ns.Upgrade.Evaluate(dirk, { context }), {
-      linkOf = function(it)
-        return "[item " .. it.id .. "]"
-      end,
-    })
-    local text = {}
-    for _, line in ipairs(lines) do
-      text[#text + 1] = plain(line.left) .. (line.right and (" | " .. line.right) or "")
-    end
-    assert.same({
-      "LOLA · Restoration",
-      "Score | 17.0",
-      "Wearing: [item 1] | -23.0",
-      "With an empty off hand",
-      "Its effect is not scored",
-    }, text)
+    assert.same(
+      { "When Equipped", "-23.0 Restoration", "  With an empty off hand", "Its effect is not counted" },
+      texts(ns.Lines.Build(dirk, ns.Upgrade.Evaluate(dirk, { context }), { nameOf = nameOf }))
+    )
   end)
 
   it("puts an off hand against a two-hander with the best main hand owned, or says it needs one", function()
@@ -288,28 +284,10 @@ describe("Upgrade", function()
     local wand = item(4, "INVTYPE_WEAPONMAINHAND", { healing = 10 })
     local function show(mains)
       local context = { name = "Resto", spec = 4, scale = healer, gear = { [16] = staff }, mains = mains }
-      local lines = ns.Lines.Build(rose, ns.Upgrade.Evaluate(rose, { context }), {
-        linkOf = function(it)
-          return "[item " .. it.id .. "]"
-        end,
-      })
-      local text = {}
-      for _, line in ipairs(lines) do
-        text[#text + 1] = plain(line.left) .. (line.right and (" | " .. line.right) or "")
-      end
-      return text
+      return texts(ns.Lines.Build(rose, ns.Upgrade.Evaluate(rose, { context }), { nameOf = nameOf }))
     end
-    assert.same({
-      "LOLA · Restoration",
-      "Score | 22.0",
-      "Set Resto: [item 1] | " .. plain(ns.Lines.UP_MARK) .. " +12.0 (30%)",
-      "With your [item 3] in the main hand",
-    }, show({ wand, mace }))
-    assert.same({
-      "LOLA · Restoration",
-      "Score | 22.0",
-      "Set Resto: [item 1] | needs a main hand",
-    }, show({}))
+    assert.same({ "When Equipped", "+12.0 Resto (30%)", "  With item 3 in the main hand" }, show({ wand, mace }))
+    assert.same({ "When Equipped", "Resto: needs a main hand" }, show({}))
   end)
 
   it("says why a weapon the build does not fight with is no upgrade", function()
@@ -325,12 +303,8 @@ describe("Upgrade", function()
     assert.is_true(ns.Upgrade.IsUpgrade(sword, { rogue }))
     rogue.weapons = "daggers"
     assert.is_false(ns.Upgrade.IsUpgrade(sword, { rogue }))
-    local lines = ns.Lines.Build(sword, ns.Upgrade.Evaluate(sword, { rogue }), {
-      linkOf = function()
-        return "[item]"
-      end,
-    })
-    assert.equals("Mutilate needs daggers", plain(lines[3].right))
+    local lines = ns.Lines.Build(sword, ns.Upgrade.Evaluate(sword, { rogue }), { nameOf = nameOf })
+    assert.same({ "When Equipped", "Raid: Mutilate needs daggers" }, texts(lines))
   end)
 
   it("still compares two-handers while one is worn, though the talents are for two weapons", function()

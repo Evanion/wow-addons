@@ -1,128 +1,96 @@
--- LOLA's tooltip lines, as on the Tooltip board: a head, the score, each set's change, set pieces, best in slot,
--- notes. Pure: returns { left, right?, leftColor, rightColor } rows; the game layer adds them to the tooltip.
+-- LOLA's lines on an item's tooltip, as on the Tooltip board: written like the game's own. A heading, then one
+-- statement a line in one of the game's colours: the change for each set, and what to know about that number. How it
+-- came about is for Shift (opts.detail). Pure: returns { text, color, indent? } rows; the game layer adds them.
 local _, ns = ...
 
 local Lines = {}
 ns.Lines = Lines
 
+-- the game's tooltip colours, the same in every theme
 Lines.COLOR = {
-  accent = "4fb477",
-  up = "5fd068",
-  down = "e0584a",
-  soft = "cfcdc7",
-  dim = "9a9fa8",
+  yellow = "ffd100",
+  green = "00ff00",
+  red = "ff2020",
+  gray = "808080",
   white = "ffffff",
-  heading = "ffd100",
 }
-
--- Link(link) -> the link with rare and epic in LOLA's lighter colours (Tokens q3, q4), as the game
--- writes them in either of its ways; other qualities as they are
-function Lines.Link(link)
-  return (
-    link
-      :gsub("^|cff0070dd", "|cff3d9bff")
-      :gsub("^|cffa335ee", "|cffb866ff")
-      :gsub("^|cnIQ3:", "|cff3d9bff")
-      :gsub("^|cnIQ4:", "|cffb866ff")
-  )
-end
-
-local function color(hex, text)
-  return "|cff" .. hex .. text .. "|r"
-end
+Lines.INDENT = 10
 
 local function number(n)
   return ("%.1f"):format(n)
 end
 
--- the game font has no triangles: an upgrade gets the bag's own green arrow, a loss only its red number
-Lines.UP_MARK = "|A:bags-greenarrow:12:12|a"
-
-local function change(row)
+local function change(row, who)
   if row.misfit then
-    return row.misfit, Lines.COLOR.dim
+    return ("%s: %s"):format(who, row.misfit), Lines.COLOR.gray
   elseif row.needsMain then
-    return "needs a main hand", Lines.COLOR.dim
+    return who .. ": needs a main hand", Lines.COLOR.gray
   elseif row.delta > 0.05 then
-    local text = Lines.UP_MARK .. " +" .. number(row.delta)
-    if row.pct then
+    local text = ("+%s %s"):format(number(row.delta), who)
+    -- a share of next to nothing says nothing
+    if row.pct and row.pct <= 100 then
       text = text .. (" (%d%%)"):format(math.floor(row.pct + 0.5))
     end
-    return text, Lines.COLOR.up
+    return text, Lines.COLOR.green
   elseif row.delta < -0.05 then
-    return "-" .. number(-row.delta), Lines.COLOR.down
+    return ("-%s %s"):format(number(-row.delta), who), Lines.COLOR.red
   end
-  return "=", Lines.COLOR.dim
-end
-
-local function add(out, left, right, leftColor, rightColor)
-  out[#out + 1] = { left = left, right = right, leftColor = leftColor, rightColor = rightColor or leftColor }
+  return who .. ": no change", Lines.COLOR.gray
 end
 
 -- Build(item, rows, opts) -> lines
--- opts = { linkOf = function(item) -> link, setName = function(setId) -> name?, setSize = function(setId) -> n?,
+-- opts = { nameOf = function(item) -> name, setName = function(setId) -> name?, setSize = function(setId) -> n?,
 --          needs = function(row) -> Upgrade.Needs' answer?, lost = function(row) -> Gear.Lost's answer?,
---          bis = { spec, slotName, rank }?, source = text?, single = context? (one scale: show its score) }
+--          source = text?, detail = whether Shift is held }
 function Lines.Build(item, rows, opts)
   local out = {}
-  local single = #rows == 1 and rows[1].context or opts.single
-  local head = single and ns.Specs.Name(single.spec) or "your equipment sets"
-  add(out, color(Lines.COLOR.accent, "LOLA") .. " \194\183 " .. head, nil, Lines.COLOR.white)
-  if single then
-    local score, effects = ns.Gear.ItemScore(single.scale, item, rows[1] and rows[1].slot or 0)
-    add(out, "Score", number(score), Lines.COLOR.soft, Lines.COLOR.white)
-    if effects > 0 then
-      add(out, "of which its effect, estimated", number(effects), Lines.COLOR.soft, Lines.COLOR.dim)
+  local function add(text, color, indent)
+    out[#out + 1] = { text = text, color = Lines.COLOR[color] or color, indent = indent and Lines.INDENT or nil }
+  end
+  local function setName(setId)
+    return opts.setName and opts.setName(setId)
+  end
+
+  -- what goes, and how far the set is with it
+  local function detail(row)
+    local slots, names = {}, {}
+    for slot in pairs(row.replaced) do
+      slots[#slots + 1] = slot
+    end
+    table.sort(slots)
+    for i, slot in ipairs(slots) do
+      local away = row.context.away and row.context.away[slot]
+      names[i] = opts.nameOf(row.replaced[slot]) .. (away and " (in your bank)" or "")
+    end
+    add(#names > 0 and "Replaces " .. table.concat(names, " and ") or "Fills an empty slot", "gray", true)
+    local set = row.setWith and row.setWith >= 2 and setName(item.setId)
+    if set then
+      local size = opts.setSize and opts.setSize(item.setId)
+      add(size and ("%s (%d/%d)"):format(set, row.setWith, size) or ("%s (%d)"):format(set, row.setWith), "gray", true)
     end
   end
-  for _, row in ipairs(rows) do
-    local replaced = {}
-    for slot, worn in pairs(row.replaced) do
-      replaced[#replaced + 1] = { slot = slot, link = opts.linkOf(worn) }
-    end
-    table.sort(replaced, function(a, b)
-      return a.slot < b.slot
-    end)
-    local links = {}
-    for _, r in ipairs(replaced) do
-      links[#links + 1] = r.link
-    end
-    local label = row.context.name ~= "" and ("Set " .. row.context.name) or "Wearing"
-    local what = #links > 0 and table.concat(links, " + ") or "empty slot"
-    local text, hex = change(row)
-    add(out, label .. ": " .. what, text, Lines.COLOR.soft, hex)
-    -- the set bonuses it breaks (board "SetLost"): in the change above, or left out of it
+
+  -- what to know about the number: a bonus that goes, what the item needs, what it is held with
+  local function notes(row)
     for _, lost in ipairs(opts.lost and not row.misfit and not row.needsMain and opts.lost(row) or {}) do
-      local name = opts.setName and opts.setName(lost.setId)
-      if name and lost.unscored then
-        local scored = math.abs(lost.value) > 0.05 and "partly scored" or "not scored"
-        add(out, ("Loses %d-piece %s"):format(lost.pieces, name), scored, Lines.COLOR.heading)
-      elseif name then
-        add(out, ("of which %d-piece %s"):format(lost.pieces, name), number(-lost.value), Lines.COLOR.dim)
-      end
-    end
-    if row.setWith and row.setWith >= 2 and opts.setName then
-      local name = opts.setName(item.setId)
-      local size = opts.setSize and opts.setSize(item.setId)
+      local name = setName(lost.setId)
       if name then
-        add(out, ("%s, %d%s with it"):format(name, row.setWith, size and (" of " .. size) or ""), nil, Lines.COLOR.soft)
+        local how = not lost.unscored and "counted above"
+          or math.abs(lost.value) > 0.05 and "partly counted"
+          or "not counted"
+        add(("Breaks %s (%d), %s"):format(name, lost.pieces, how), lost.unscored and "yellow" or "gray", true)
       end
     end
     local needs = opts.needs and opts.needs(row)
     if needs and needs.because then
-      add(out, ("Its %d-piece bonus makes it an upgrade"):format(needs.because), nil, Lines.COLOR.dim)
+      add(("Thanks to %s (%d)"):format(setName(item.setId) or "its set", needs.because), "gray", true)
     elseif needs then
-      local needed = needs.talent and ("Needs the %s talent"):format(needs.talent)
-        or ("Needs %d pieces: %d more"):format(needs.pieces, needs.more)
-      add(out, needed, "then " .. Lines.UP_MARK .. " +" .. number(needs.delta), Lines.COLOR.heading, Lines.COLOR.up)
-    end
-    for slot in pairs(row.replaced) do
-      if row.context.away and row.context.away[slot] then
-        add(out, ("Its %s is in your bank"):format(opts.linkOf(row.replaced[slot])), nil, Lines.COLOR.dim)
-      end
+      local with = needs.talent and ("the %s talent"):format(needs.talent)
+        or ("%d more %s"):format(needs.more, setName(item.setId) or "of its set")
+      add(("+%s with %s"):format(number(needs.delta), with), "yellow", true)
     end
     if row.with then
-      add(out, ("With your %s in the main hand"):format(opts.linkOf(row.with)), nil, Lines.COLOR.dim)
+      add(("With %s in the main hand"):format(opts.nameOf(row.with)), "gray", true)
     end
     local main = row.replaced[16]
     if
@@ -132,26 +100,35 @@ function Lines.Build(item, rows, opts)
       and main
       and main.equipLoc == "INVTYPE_2HWEAPON"
     then
-      add(out, "With an empty off hand", nil, Lines.COLOR.dim)
+      add("With an empty off hand", "gray", true)
     end
+  end
+
+  add("When Equipped", "yellow")
+  for _, row in ipairs(rows) do
+    local context = row.context
+    add(change(row, context.name ~= "" and context.name or ns.Specs.Name(context.spec)))
+    if opts.detail then
+      detail(row)
+    end
+    notes(row)
   end
   for _, effect in ipairs(item.effects or {}) do
     if not ns.Procs.Value({ weights = {} }, effect) then
-      add(out, "Its effect is not scored", nil, Lines.COLOR.dim)
+      add("Its effect is not counted", "gray")
       break
     end
   end
-  if opts.bis then
-    add(
-      out,
-      "Best in slot for " .. ns.Specs.Name(opts.bis.spec),
-      ("%s #%d"):format(opts.bis.slotName, opts.bis.rank),
-      Lines.COLOR.soft,
-      Lines.COLOR.heading
-    )
-  end
-  if opts.source then
-    add(out, opts.source, nil, Lines.COLOR.dim)
+  if opts.detail and rows[1] then
+    local context = rows[1].context
+    local score, effects = ns.Gear.ItemScore(context.scale, item, rows[1].slot or 0)
+    add(("Score %s for %s"):format(number(score), ns.Specs.Name(context.spec)), "white")
+    if effects > 0 then
+      add(("%s of it from its effect, estimated"):format(number(effects)), "gray", true)
+    end
+    if opts.source then
+      add((opts.source:gsub(" \194\183 ", ", ")), "white")
+    end
   end
   return out
 end

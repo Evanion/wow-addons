@@ -73,8 +73,8 @@ describe("GearScore on a player's tooltip", function()
     function tip.GetUnit(t)
       return nil, t.unit
     end
-    function tip.AddDoubleLine(t, left)
-      t.lines[#t.lines + 1] = left
+    function tip.AddLine(t, text)
+      t.lines[#t.lines + 1] = text:match("^%a[%a ]*%a")
     end
     function tip.IsShown()
       return true
@@ -193,7 +193,7 @@ describe("GearScore on a player's tooltip", function()
     end
   end)
 
-  local LINES = { "GearScore", "Item level" }
+  local LINES = { "Item Level", "GearScore" }
 
   it("adds the lines when the inspect answers, and at once the next time", function()
     hover("mouseover", ANNA)

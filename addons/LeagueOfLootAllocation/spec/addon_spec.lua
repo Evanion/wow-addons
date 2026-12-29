@@ -797,22 +797,12 @@ describe("item names", function()
       "GroupLoot/UI/Tokens.lua",
       "Libs/EvanionUI/Themes.lua",
       "Core/UI/Tokens.lua",
-      "Core/Lines.lua",
     }) do
       assert(loadfile(file))("LOLA", addon)
     end
     for q = 0, 5 do
       assert.equal(addon.GroupLoot.Tokens.quality[q], addon.Tokens.color["q" .. q])
     end
-    local rest = "|Hitem:1|h[X]|h|r"
-    for q, codes in pairs({ [3] = { "|cff0070dd", "|cnIQ3:" }, [4] = { "|cffa335ee", "|cnIQ4:" } }) do
-      local want = "|cff" .. addon.Tokens.color["q" .. q]:sub(2) .. rest
-      for _, code in ipairs(codes) do
-        assert.equal(want, addon.Lines.Link(code .. rest))
-      end
-    end
-    assert.equal("|cff1eff00" .. rest, addon.Lines.Link("|cff1eff00" .. rest))
-    assert.equal("item 5", addon.Lines.Link("item 5"))
   end)
 end)
 

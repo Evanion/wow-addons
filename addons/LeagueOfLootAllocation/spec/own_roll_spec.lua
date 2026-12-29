@@ -167,14 +167,14 @@ describe("The loot master's own roll", function()
     local db = ns.LootRolls.DB()
     db.sr = ns.SoftRes.FromBy({ [WREN] = { [11] = 1 } }, "x")
     db.sr.at = at
-    assert.equal("soft reserved by Wren Alder", ns.LootRolls.TipLine(11))
+    assert.equal("Reserved by Wren Alder", ns.LootRolls.TipLine(11))
     assert.is_nil(ns.LootRolls.TipLine(12))
     group = false
-    assert.equal("soft reserved by Wren Alder", ns.LootRolls.TipLine(11))
+    assert.equal("Reserved by Wren Alder", ns.LootRolls.TipLine(11))
     at = at + 13 * 3600
     assert.is_nil(ns.LootRolls.TipLine(11))
     group = true
-    assert.equal("soft reserved by Wren Alder", ns.LootRolls.TipLine(11))
+    assert.equal("Reserved by Wren Alder", ns.LootRolls.TipLine(11))
   end)
 
   it("tells the loot master once, at a raid's first roll, that +1s are off", function()

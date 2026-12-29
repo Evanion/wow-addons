@@ -89,6 +89,8 @@ Guide.SECTIONS = {
         .. "even a set whose items are in your bank.",
       "A green arrow on an item in your bags, at a vendor, in loot or the auction house: an upgrade for one of "
         .. "your sets.",
+      "An item's tooltip shows the change for each set. Hold Shift to see what it replaces, its score and where it "
+        .. "drops.",
       "An off hand against a two-hander goes with your best one-hand main hand: worn, in a set, in your bags, or "
         .. "in your bank as LOLA saw it the last time you opened it.",
     },
@@ -102,8 +104,8 @@ Guide.SECTIONS = {
       "An item that is only worth it with something else says what it needs, in its tooltip and on the Compare tab: "
         .. "more pieces of its set, or the Weaponmaster talent. The number beside it is what the item adds once you "
         .. "have that, with what the other pieces replace counted.",
-      'When a swap breaks a set bonus, the tooltip names it. "of which" is the part of the change that comes from '
-        .. 'the bonus. "Loses ... not scored" is a bonus LOLA has no number for, so the change leaves it out: '
+      'When a swap breaks a set bonus, the tooltip names it. "Counted above" means the change already has it in. '
+        .. '"Not counted" is a bonus LOLA has no number for, so the change leaves it out: '
         .. "weigh that one yourself.",
       "For healers and tanks, a bonus that changes a spell, such as Grovekeeper's Swiftmend, counts as an estimate "
         .. "in the spec's main stat: about 15 healing per 1%. Survival and utility bonuses count nothing.",

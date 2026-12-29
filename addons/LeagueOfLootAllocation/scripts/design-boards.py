@@ -762,19 +762,6 @@ def tip_line(left, right="", color=WHITE, rcolor=None):
     )
 
 
-def game_tip(name, quality, ada, w=300):
-    """The game's own tooltip, sketched; its own lines are summarised, LOLA's lines are drawn exactly."""
-    return (
-        f'<div style="width: {w}px; flex: none; align-self: flex-start; box-sizing: border-box; padding: 8px 10px; '
-        f'font-size: 12px; background: {TIP_BG}; border: 1px solid {TIP_EDGE}; border-radius: 4px">'
-        f'<div style="font-size: 14px; line-height: 18px; color: {GAME_Q[quality]}">{name}</div>'
-        f'<div style="margin: 4px 0 6px; padding: 6px 8px; line-height: 16px; color: {DIM}; '
-        f'border: 1px dashed #3a3d50">The game\'s own lines: binding, slot, stats, effects, set, durability</div>'
-        + ada
-        + "</div>"
-    )
-
-
 # A caps row under the mouse: the game's own tooltip with what the number is made of; the row gets the control fill.
 def caps_tip(title, lines):
     return (
@@ -831,116 +818,122 @@ BOARDS["CapsTip.dc.html"] = (
 )
 
 
-def ada_head(scale):
-    return tip_line(
-        f'<span><span style="color: {ACCENT_HEX}">LOLA</span> · {scale}</span>', "", WHITE
+# LOLA's block reads like the game's own lines: a blank line, a heading in the game's yellow, then one statement a
+# line, left-aligned, in one of the game's own colours. How the number came about shows while Shift is held.
+G_YELLOW, G_GREEN, G_RED, G_GRAY = "#ffd100", "#00ff00", "#ff2020", "#808080"
+
+
+def tip_text(text, color=WHITE, indent=0):
+    return f'<div style="line-height: 16px; padding-left: {indent}px; color: {color}">{text}</div>'
+
+
+def lola_tip(name, quality, ilvl, game, lines, w=262):
+    """The game's tooltip as it draws it: the name, LOLA's item level under it, the game's lines, LOLA's block."""
+    return (
+        f'<div style="width: {w}px; flex: none; align-self: flex-start; box-sizing: border-box; padding: 8px 10px; '
+        f'font-size: 12px; background: {TIP_BG}; border: 1px solid {TIP_EDGE}; border-radius: 4px">'
+        f'<div style="font-size: 14px; line-height: 18px; color: {GAME_Q[quality]}">{name}</div>'
+        + tip_text(f"Item Level {ilvl}", G_YELLOW)
+        + "".join(tip_line(*g) if isinstance(g, tuple) else tip_text(g) for g in game)
+        + (('<div style="height: 12px"></div>' + "".join(lines)) if lines else "")
+        + "</div>"
     )
 
 
-TIP_UPGRADE = game_tip(
-    "Wildheart Spaulders",
-    "rare",
-    ada_head("Restoration")
-    + tip_line("Score", "24.0", SOFT, WHITE)
-    + tip_line(
-        f'<span>Set Resto: <span style="color: {Q["uncommon"]}">[Living Shoulders]</span></span>',
-        UP_ARROW + "+6.8 (28%)",
-        SOFT,
-        UP,
-    )
-    + tip_line("Wildheart Raiment, 4 of 8 with it", "+2.5", SOFT, UP)
-    + tip_line("Set Cat (Feral, cat)", "-4.1", SOFT, DOWN)
-    + tip_line("Best in slot for Restoration", "Shoulder #1", SOFT, HEADING)
-    + tip_line("Upper Blackrock Spire · Gyth", "", DIM),
-)
+HEAD_TIP = tip_text("When Equipped", G_YELLOW)
+LEATHER = ["Binds when picked up", ("Shoulder", "Leather")]
 
-TIP_PROC = game_tip(
-    "Hand of Justice",
-    "rare",
-    ada_head("Feral (cat)")
-    + tip_line("Score", "22.4", SOFT, WHITE)
-    + tip_line("of which the extra attack, estimated", "4.1", SOFT, DIM)
-    + tip_line(
-        f'<span>Set Cat: <span style="color: {Q["epic"]}">[Blackhand\'s Breadth]</span></span>',
-        UP_ARROW + "+2.4",
-        SOFT,
-        UP,
-    )
-    + tip_line("Best in slot for Feral (cat)", "Trinket #1", SOFT, HEADING)
-    + tip_line("Blackrock Depths · any trash", "", DIM),
-)
-
-TIP_WORSE = game_tip(
-    "Lifeforce Dirk",
-    "rare",
-    ada_head("Restoration")
-    + tip_line("Score", "12.9", SOFT, WHITE)
-    + tip_line(
-        f'<span>Set Resto: <span style="color: {Q["rare"]}">[Rod of the Ogre Magi]</span></span>',
-        "-22.8",
-        SOFT,
-        DOWN,
-    )
-    + tip_line("With an empty off hand", "", DIM)
-    + tip_line("Its healing effect is not scored", "", DIM),
-)
-
-TIP_OTHER_SET = game_tip(
-    "Warden Staff",
-    "epic",
-    tip_line(f'<span><span style="color: {ACCENT_HEX}">LOLA</span> · your equipment sets</span>', "", WHITE)
-    + tip_line(
-        f'<span>Set Bear: <span style="color: {Q["rare"]}">[Staff of Jordan]</span></span>',
-        UP_ARROW + "+9.3",
-        SOFT,
-        UP,
-    )
-    + tip_line("Its Staff of Jordan is in your bank", "", DIM)
-    + tip_line(
-        f'<span>Set Resto: <span style="color: {Q["rare"]}">[Rod of the Ogre Magi]</span></span>',
-        "-11.0",
-        SOFT,
-        DOWN,
-    )
-    + tip_line("Wearing now: Resto. The Bear set counts anyway.", "", DIM),
-)
-
-TIP_OFF_HAND = game_tip(
-    "Penelope's Rose",
-    "rare",
-    tip_line(f'<span><span style="color: {ACCENT_HEX}">LOLA</span> · your equipment sets</span>', "", WHITE)
-    + tip_line(
-        f'<span>Set Resto: <span style="color: {Q["rare"]}">[Rod of the Ogre Magi]</span></span>',
-        UP_ARROW + "+14.2",
-        SOFT,
-        UP,
-    )
-    + tip_line(
-        f'<span>With your <span style="color: {Q["rare"]}">[Lifeforce Dirk]</span> in the main hand</span>',
-        "",
-        DIM,
-    )
-    + tip_line(
-        f'<span>Set Bear: <span style="color: {Q["rare"]}">[Staff of Jordan]</span></span>',
-        "needs a main hand",
-        SOFT,
-        DIM,
+TIP_NOW = [
+    (
+        "One line for each of your sets",
+        lola_tip(
+            "Wildheart Spaulders", "rare", 63, LEATHER,
+            [HEAD_TIP, tip_text("+6.8 Resto (28%)", G_GREEN), tip_text("-4.1 Cat", G_RED)],
+        ),
     ),
-)
-
-# a weapon the build does not fight with: why, where the change would be (Core/Usable.lua, Misfit)
-TIP_MISFIT = game_tip(
-    "Thrash Blade",
-    "rare",
-    ada_head("Rogue")
-    + tip_line("Score", "412.6", SOFT, WHITE)
-    + tip_line(
-        f'<span>Set Raid: <span style="color: {Q["rare"]}">[Barman Shanker]</span></span>',
-        "Mutilate needs daggers",
-        SOFT,
-        DIM,
+    (
+        "The same, while Shift is held",
+        lola_tip(
+            "Wildheart Spaulders", "rare", 63, LEATHER,
+            [
+                HEAD_TIP,
+                tip_text("+6.8 Resto (28%)", G_GREEN),
+                tip_text("Replaces Living Shoulders", G_GRAY, 10),
+                tip_text("Wildheart Raiment (4/8)", G_GRAY, 10),
+                tip_text("-4.1 Cat", G_RED),
+                tip_text("Replaces Truestrike Shoulders", G_GRAY, 10),
+                tip_text("Score 24.0 for Restoration"),
+                tip_text("Upper Blackrock Spire, Gyth"),
+            ],
+        ),
     ),
-)
+    (
+        "What it needs, or breaks",
+        lola_tip(
+            "Stormshroud Gloves", "rare", 62, ["Binds when equipped", ("Hands", "Leather")],
+            [
+                HEAD_TIP,
+                tip_text("-61.2 Raid", G_RED),
+                tip_text("Breaks Devilsaur Armor (2), counted above", G_GRAY, 10),
+                tip_text("+42.0 with 2 more Stormshroud Armor", G_YELLOW, 10),
+            ],
+        ),
+    ),
+    (
+        "A bonus LOLA can't score",
+        lola_tip(
+            "Blight Gloves", "uncommon", 45, ["Binds when picked up", ("Hands", "Cloth")],
+            [
+                HEAD_TIP,
+                tip_text("+4.6 Shadow", G_GREEN),
+                tip_text("Breaks Rotmender's Raiment (5), not counted", G_YELLOW, 10),
+            ],
+            w=300,
+        ),
+    ),
+    (
+        "No change, or no use for it",
+        lola_tip(
+            "Thrash Blade", "rare", 53, ["Binds when picked up", ("One-Hand", "Sword")],
+            [
+                HEAD_TIP,
+                tip_text("Raid: Mutilate needs daggers", G_GRAY),
+                tip_text("Resto: no change", G_GRAY),
+                tip_text("Its effect is not counted", G_GRAY),
+            ],
+        ),
+    ),
+    (
+        "Reserved in a raid",
+        lola_tip(
+            "Wildheart Spaulders", "rare", 63, LEATHER,
+            [
+                tip_text('Reserved by <span style="color: #ff7c0a">Druidone</span>, <span style="color: #fff468">Roguetwo</span>', G_YELLOW),
+                HEAD_TIP,
+                tip_text("+6.8 Resto (28%)", G_GREEN),
+                tip_text("-4.1 Cat", G_RED),
+            ],
+        ),
+    ),
+    (
+        "A player's tooltip",
+        f'<div style="width: 190px; flex: none; align-self: flex-start; box-sizing: border-box; padding: 8px 10px; '
+        f'font-size: 12px; background: {TIP_BG}; border: 1px solid {TIP_EDGE}; border-radius: 4px">'
+        '<div style="font-size: 14px; line-height: 18px; color: #ff7c0a">Druidone</div>'
+        + tip_text("Level 60 Tauren Druid (Player)")
+        + tip_text("Item Level 61", G_YELLOW)
+        + tip_text(f'GearScore <span style="color: {gs_color(MY_GS)}">{MY_GS}</span>', G_YELLOW)
+        + "</div>",
+    ),
+]
+
+
+def tip_board(tips):
+    return '<div style="display: flex; gap: 16px; padding: 16px">' + "".join(
+        f'<div style="display: flex; flex-direction: column; gap: 8px"><div style="color: {SOFT}">{label}</div>{tip}</div>'
+        for label, tip in tips
+    ) + "</div>"
+
 
 BOARDS["Rename.dc.html"] = (
     "Naming a loadout of yours (G11)",
@@ -956,17 +949,10 @@ BOARDS["Rename.dc.html"] = (
 )
 
 BOARDS["Tooltip.dc.html"] = (
-    "Tooltip lines: score, change, sets, proc, BiS, an off hand against a two-hander, a weapon the build has no use for (G1, G4, G5, G7, G12)",
-    6 * 300 + 7 * 16,
-    280,
-    '<div style="display: flex; gap: 16px; padding: 16px">'
-    + TIP_UPGRADE
-    + TIP_PROC
-    + TIP_WORSE
-    + TIP_OTHER_SET
-    + TIP_OFF_HAND
-    + TIP_MISFIT
-    + "</div>",
+    "Item tooltips: the item level under the name, and LOLA's lines written like the game's own (G1, G4, G5, G7, G12)",
+    5 * 262 + 300 + 190 + 8 * 16,
+    290,
+    tip_board(TIP_NOW),
 )
 
 
@@ -1162,42 +1148,19 @@ BOARDS["Compare.dc.html"] = (
 
 # --- What an item needs to be worth it: more pieces of its set, or a talent ------------------------------------------
 # Only where it changes the answer: a downgrade now that would be an upgrade with what is named, or the other way round.
-def tip_needs(text, then=""):
-    """The note: what it needs in the heading colour, and the change once it has that."""
-    return tip_line(text, then, HEADING, UP)
-
-
-def tip_worn(name, quality):
-    return f'<span>Set Raid: <span style="color: {Q[quality]}">[{name}]</span></span>'
-
-
-NEEDS_FIRST = game_tip(
-    "Stormshroud Gloves",
-    "rare",
-    ada_head("Rogue")
-    + tip_line("Score", "58.8", SOFT, WHITE)
-    + tip_line(tip_worn("Devilsaur Gauntlets", "rare"), "-61.2", SOFT, DOWN)
-    + tip_line("Stormshroud Armor, 1 of 4 with it", "", SOFT)
-    + tip_needs("Needs 3 pieces: 2 more", "then " + UP_ARROW + "+42.0"),
+NEEDS_FIRST = lola_tip(
+    "Stormshroud Gloves", "rare", 62, ["Binds when equipped", ("Hands", "Leather")],
+    [HEAD_TIP, tip_text("-61.2 Raid", G_RED), tip_text("+42.0 with 2 more Stormshroud Armor", G_YELLOW, 10)],
+    w=300,
 )
-
-NEEDS_LAST = game_tip(
-    "Stormshroud Shoulders",
-    "rare",
-    ada_head("Rogue")
-    + tip_line("Score", "71.4", SOFT, WHITE)
-    + tip_line(tip_worn("Truestrike Shoulders", "rare"), UP_ARROW + "+88.0 (9%)", SOFT, UP)
-    + tip_line("Stormshroud Armor, 3 of 4 with it", "", SOFT)
-    + tip_line("Its 3-piece bonus makes it an upgrade", "", DIM),
+NEEDS_LAST = lola_tip(
+    "Stormshroud Shoulders", "rare", 60, ["Binds when equipped", ("Shoulder", "Leather")],
+    [HEAD_TIP, tip_text("+88.0 Raid (9%)", G_GREEN), tip_text("Thanks to Stormshroud Armor (3)", G_GRAY, 10)],
+    w=300,
 )
-
-NEEDS_TALENT = game_tip(
-    "Destiny",
-    "epic",
-    ada_head("Fury and Arms")
-    + tip_line("Score", "1262.0", SOFT, WHITE)
-    + tip_line(tip_worn("The Unstoppable Force", "epic"), "-47.0", SOFT, DOWN)
-    + tip_needs("Needs the Weaponmaster talent", "then " + UP_ARROW + "+187.0"),
+NEEDS_TALENT = lola_tip(
+    "Destiny", "epic", 57, ["Binds when equipped", ("Two-Hand", "Sword")],
+    [HEAD_TIP, tip_text("-47.0 Raid", G_RED), tip_text("+187.0 with the Weaponmaster talent", G_YELLOW, 10)],
     w=340,
 )
 
@@ -1240,31 +1203,19 @@ NEEDS_COMPARE = (
 # --- A swap that breaks a set bonus -----------------------------------------------------------------------------------
 # One line for each bonus lost, under the swap that loses it. Not scored: the number above leaves it out, so the line
 # has the heading colour. Scored: the number above has it in, so the line is quiet and says how much of it that is.
-LOST_UNSCORED = game_tip(
-    "Blight Gloves",
-    "uncommon",
-    ada_head("Shadow")
-    + tip_line("Score", "5.9", SOFT, WHITE)
-    + tip_line(
-        f'<span>Wearing: <span style="color: {Q["rare"]}">[Rotmender\'s Gloves]</span></span>',
-        UP_ARROW + "+4.6 (359%)",
-        SOFT,
-        UP,
-    )
-    + tip_line("Loses 5-piece Rotmender's Raiment", "not scored", HEADING)
-    + tip_line("Ruins of Lordaeron · quest", "", DIM),
+LOST_UNSCORED = lola_tip(
+    "Blight Gloves", "uncommon", 45, ["Binds when picked up", ("Hands", "Cloth")],
+    [HEAD_TIP, tip_text("+4.6 Shadow", G_GREEN), tip_text("Breaks Rotmender's Raiment (5), not counted", G_YELLOW, 10)],
     w=320,
 )
-
-LOST_SCORED = game_tip(
-    "Stormshroud Gloves",
-    "rare",
-    ada_head("Rogue")
-    + tip_line("Score", "58.8", SOFT, WHITE)
-    + tip_line(tip_worn("Devilsaur Gauntlets", "rare"), "-61.2", SOFT, DOWN)
-    + tip_line("of which 2-piece Devilsaur Armor", "-47.0", DIM)
-    + tip_line("Stormshroud Armor, 1 of 4 with it", "", SOFT)
-    + tip_needs("Needs 3 pieces: 2 more", "then " + UP_ARROW + "+42.0"),
+LOST_SCORED = lola_tip(
+    "Stormshroud Gloves", "rare", 62, ["Binds when equipped", ("Hands", "Leather")],
+    [
+        HEAD_TIP,
+        tip_text("-61.2 Raid", G_RED),
+        tip_text("Breaks Devilsaur Armor (2), counted above", G_GRAY, 10),
+        tip_text("+42.0 with 2 more Stormshroud Armor", G_YELLOW, 10),
+    ],
     w=320,
 )
 
@@ -1277,10 +1228,10 @@ BOARDS["SetLost.dc.html"] = (
     + LOST_SCORED
     + f'<div style="width: 360px; flex: none; display: flex; flex-direction: column; gap: 8px; color: {TEXT}; '
     'font-size: 12px; line-height: 16px">'
-    f'<div><span style="color: {HEADING}">Loses … not scored</span>: LOLA can\'t put a number on the bonus, so the '
-    "change above leaves it out. Weigh it yourself; the green arrow stays. <i>Partly scored</i>: its stats count, the "
+    f'<div><span style="color: {HEADING}">Breaks … not counted</span>: LOLA can\'t put a number on the bonus, so the '
+    "change above leaves it out. Weigh it yourself; the green arrow stays. <i>Partly counted</i>: its stats count, the "
     "rest does not.</div>"
-    f'<div><span style="color: {DIM}">of which …</span>: the change above already has the bonus in it.</div>'
+    f'<div><span style="color: {DIM}">counted above</span>: the change above already has the bonus in it.</div>'
     "<div>A line for each bonus lost, under the swap that loses it. Only bonuses that go: from 5 pieces to 4, not "
     "those of 2, 3 and 4. No line when the item is of the same set.</div>"
     "</div></div>",
@@ -1680,8 +1631,8 @@ PLAYER_TIP = (
     f'<div style="font-size: 14px; line-height: 18px; color: #c79c6e">Brakka</div>'
     f'<div style="margin: 4px 0 6px; padding: 6px 8px; line-height: 16px; color: {DIM}; '
     f'border: 1px dashed #3a3d50">The game\'s own lines: level, race, class, guild</div>'
-    + tip_line("GearScore", gs(1012), SOFT)
-    + tip_line("Item level", "70", SOFT, WHITE)
+    + tip_text("Item Level 70", G_YELLOW)
+    + tip_text(f"GearScore {gs(1012)}", G_YELLOW)
     + "</div>"
 )
 
@@ -1816,7 +1767,7 @@ SETTINGS_BODY = (
     + settings_group(
         "Tooltips",
         [
-            setting("LOLA's lines in item tooltips", True, "Score, the change for each set, effects, best in slot."),
+            setting("LOLA's lines in item tooltips", True, "Item level, and the change for each set. Hold Shift for the details."),
             setting("GearScore in player tooltips", True, "Not while another GearScore addon is installed."),
         ],
     )
@@ -2818,12 +2769,18 @@ def chat_link(name):
     return f'<span style="color: {GAME_Q["epic"]}">[{name}]</span>'
 
 
-SR_TIP = game_tip(
+SR_TIP = lola_tip(
     "Seed of Eternity",
     "epic",
-    tip_line(f'<span><span style="color: {ACCENT_HEX}">LOLA</span> · soft reserved by '
-             f'<span style="color: {CLASS["PRIEST"]}">Brannoc</span>, '
-             f'<span style="color: {CLASS["PALADIN"]}">Orwyn</span></span>'),
+    78,
+    ["Binds when picked up", "Trinket"],
+    [
+        tip_text(
+            f'Reserved by <span style="color: {CLASS["PRIEST"]}">Brannoc</span>, '
+            f'<span style="color: {CLASS["PALADIN"]}">Orwyn</span>',
+            G_YELLOW,
+        )
+    ],
     w=280,
 )
 
