@@ -48,6 +48,12 @@ Pricing.HOLD_CHANCE = 0.25 -- below this at the best price: advise holding
 -- (the expected running extreme of a random walk is ~0.8 sigma sqrt(t)).
 Pricing.SWING_MIN_GAP, Pricing.SWING_HALF_LIFE, Pricing.SWING_SAMPLES = 1, 48, 3
 Pricing.SWING_REACH = 0.8
+-- A big drop: listings at least DROP under the next one and under the usual price, or a price that far under the
+-- usual one (for an item whose price swings a lot, up to DROP_MOST). It may be bait: put there so that whoever copies
+-- the lowest price sells to the one who did it. At most BAIT_FEW units or BAIT_SHARE of everything listed: so few that
+-- the suggestions go past them.
+Pricing.DROP, Pricing.DROP_MOST = 0.15, 0.30
+Pricing.BAIT_FEW, Pricing.BAIT_SHARE = 5, 0.05
 Pricing.SAME = 0.01 -- Quick within this of Normal: the same option (shown once)
 
 Pricing.DEFAULT_PRIOR = { comp = 0.5, cut = 0.03, calib = 0, hd = {}, wd = {}, n = 0 }
@@ -130,7 +136,7 @@ end
 
 -- An order book (price tiers) from a scan's ladder, for when there's no fresh search of the item.
 function Pricing.BookFromObs(obs)
-  local book = { prices = {}, qtys = {} }
+  local book = { prices = {}, qtys = {}, rough = true } -- rough: its prices are the bands', not listings'
   if not (obs and obs.min) then
     return book
   end
@@ -447,13 +453,68 @@ function Pricing.Ahead(book, p)
   return n
 end
 
+-- The big drops at the bottom of a book: bait (so few units that they say nothing about the price), drop (however
+-- many), each { price (its dearest unit), low (its cheapest), units, next (the cheapest listing past it), few? } or
+-- nil. reference: the usual price; without it only a few units can be told from the rest.
+function Pricing.Drops(book, reference)
+  if not book or book.rough then
+    return nil, nil
+  end
+  local prices, qtys, total = book.prices, book.qtys, 0
+  for _, q in ipairs(qtys) do
+    total = total + q
+  end
+  local most = total * Pricing.BAIT_SHARE
+  if reference then
+    most = max(most, min(Pricing.BAIT_FEW, total / 4))
+  end
+  local far, units, bait, drop = 1 - Pricing.DROP, 0, nil, nil
+  for i = 1, #prices - 1 do
+    units = units + qtys[i]
+    local few = units <= most
+    if not (few or reference) then
+      break
+    end
+    local up = prices[i + 1]
+    -- the next listing must be a price it sells at: a lone fantasy price above says nothing about the ones below
+    local fits = not reference or (prices[i] <= reference * far and up <= reference * 1.5)
+    if fits and prices[i] <= up * far then
+      drop = { price = prices[i], low = prices[1], units = units, next = up, few = few or nil }
+      bait = few and drop or bait
+    end
+  end
+  return bait, drop
+end
+
+-- The big drop that posting at `price` would follow, or nil: one of the book's (Pricing.Drops), else
+-- { usual, under (the share under it) } for a price far under the usual one.
+function Pricing.Follows(advice, price)
+  if not (advice and price and price > 0) then
+    return nil
+  end
+  for _, d in ipairs({ advice.bait or false, advice.drop or false }) do
+    if d and price <= d.next * (1 - Pricing.DROP) then
+      return d
+    end
+  end
+  local usual = advice.usual
+  if usual and usual > 0 then
+    local under = 1 - price / usual
+    if under >= clamp(advice.swing or 0, Pricing.DROP, Pricing.DROP_MOST) then
+      return { usual = usual, under = under }
+    end
+  end
+  return nil
+end
+
 -- Suggest posting prices.
 --   book: current listings (fresh search, or Pricing.BookFromObs); params: Pricing.Params
 --   opts: qty (units you post, default 1), hours (listing time, default 24), now, cut (AH cut fraction),
 --         deposit (copper for the whole post, lost when it doesn't sell), vendor (vendor price per unit: never
 --         suggest below it), reference (usual price, e.g. the 7-day average), ceiling (highest sensible price)
 -- returns { quick, normal, patient = { price, chance, hours, ahead, ev }, hold = bool, cheap = bool,
---           confidence, demand, inflow, cut, cuts }  or nil when there's nothing to go on
+--           confidence, demand, inflow, cut, cuts, usual = opts.reference,
+--           bait, drop = Pricing.Drops }  or nil when there's nothing to go on
 function Pricing.Suggest(book, params, opts)
   opts = opts or {}
   local qty, hours, now = opts.qty or 1, opts.hours or 24, opts.now or 0
@@ -465,13 +526,16 @@ function Pricing.Suggest(book, params, opts)
   -- price waits behind everyone who lists at the going rate meanwhile (the queue only counts undercutters below the
   -- cheapest), so it isn't offered
   local swing = params.swing
-  local wall = book.prices[1] or ref
+  local bait, drop = Pricing.Drops(book, ref)
+  local wall = bait and bait.next or book.prices[1] or ref
   if book.prices[1] then
     local soon, units = Pricing.Capacity(params, Pricing.WALL_HOURS, now), 0
     for i, price in ipairs(book.prices) do
-      wall = price
+      if not bait or price > bait.price then
+        wall = price
+      end
       units = units + book.qtys[i]
-      if units > soon then
+      if units > soon and wall == price then
         break
       end
     end
@@ -545,11 +609,12 @@ function Pricing.Suggest(book, params, opts)
     rows[i] = row(p)
   end
 
-  -- Quick: 1c under the cheapest listing, so nobody is ahead of you (never under the vendor price). With nothing
+  -- Quick: 1c under the cheapest listing, so nobody is ahead of you (never under the vendor price); past a bait price,
+  -- 1c under the next one. With nothing
   -- listed: the highest price that sells within QUICK_HOURS surely, else the one most likely to.
   local quick
   if prices[1] then
-    quick = row(max(lo, prices[1] - 1))
+    quick = row(max(lo, (bait and bait.next or prices[1]) - 1))
   else
     local best
     for _, r in ipairs(rows) do
@@ -602,6 +667,9 @@ function Pricing.Suggest(book, params, opts)
     quick = quick,
     normal = normal,
     patient = patient,
+    bait = bait,
+    drop = drop,
+    usual = ref,
     -- Quick is no cheaper than Normal to speak of: one option (shown as Normal)
     quickSame = quick.price >= normal.price * (1 - Pricing.SAME),
     swing = swing,

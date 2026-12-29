@@ -2602,6 +2602,17 @@ describe("addon in a stubbed client", function()
       assert.are.equal(advice.normal.price, filled)
       env:update(40)
       assert.truthy(bar.title.text:find("Post at"))
+      -- the price in the box follows a few units far below the rest, as when the game fills in the lowest: a warning,
+      -- until a price past them is picked
+      advice = ns.SellAssist.advice
+      advice.bait = { price = 10, low = 10, units = 1, next = advice.normal.price, few = true }
+      filled = 10
+      ns.SellAssist:Draw()
+      assert.truthy(bar.title.text:find("May be a bait price", 1, true))
+      assert.truthy(bar.info.text:find("^Only 1 at"), bar.info.text)
+      assert.are.equal(ns.Widgets.RGB("warn")[1], bar.edge._color[1])
+      bar.reset.scripts.OnClick(bar.reset)
+      assert.is_nil(bar.title.text:find("bait", 1, true))
       -- a vendor pays more than the auction house nets: say so
       ns.ItemCache.Get(2589).sellPrice = 10 ^ 7
       ns.SellAssist:Invalidate()

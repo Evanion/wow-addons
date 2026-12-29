@@ -286,7 +286,7 @@ Help.TERMS = {
       L["From that it works out your chance of selling within the listing time at each price:"],
       UL({
         L["Quick"],
-        L["1c under the cheapest listing: nobody is ahead of you. It only shows when it's clearly cheaper than Normal."],
+        L["1c under the cheapest listing (past a bait price, under the next one): nobody to speak of is ahead of you. It only shows when it's clearly cheaper than Normal."],
       }, {
         L["Normal"],
         L["the highest price, up to the usual one, that still sells 3 times in 4. When none does, the best price for the chance, counting the deposit you lose if it doesn't sell."],
@@ -294,7 +294,8 @@ Help.TERMS = {
         L["Patient"],
         L["the highest that sells half the time, up to where the price usually peaks within the listing time. How far it swings comes from your scans of the item, else its 30-day volatility."],
       }),
-      L["A few cheap listings that will be bought within the hour don't pull Normal and Patient down with them; Quick still goes under them."],
+      L["A few cheap listings that will be bought within the hour don't pull Normal and Patient down with them."],
+      L["A bait price is listed far below everyone else, so that whoever copies it sells cheap to the one who put it there. AME warns when your price is an unusually big drop: at least 15% under the next listing or under the usual price (more for an item whose price swings a lot)."],
       L["It learns every item's pattern from your scans (busy hours, weekdays, how hard sellers compete) and from your own posts: if items keep expiring at its prices it gets more careful for that item. With little data it borrows from similar items; the bars show how much it knows."],
     },
   },
@@ -1146,6 +1147,9 @@ function Help.Articles()
             UL({
               L["Sell"],
               L["pick Quick, Normal or Patient by how fast you want it sold, or Market, then Post. Post moves on to the next item, so a bag takes a click an item."],
+            }, {
+              L["May be bait"],
+              L["your price is an unusually big drop: far under the next listing, or under what the item usually sells for. Use takes a price up with the rest; Post anyway keeps yours. The bar under the game's Sell window warns too."],
             }, {
               L["Craft"],
               L["a recipe of yours makes something worth more: Queue puts the crafts on your craft queue."],

@@ -340,9 +340,94 @@ describe("Pricing", function()
       reference = 9500,
       ceiling = 19000,
     })
-    assert.are.equal(7999, a.quick.price) -- Quick still undercuts it
+    assert.are.equal(9499, a.quick.price) -- nor Quick: 16% under the rest, it may be bait
+    assert.are.same({ price = 8000, low = 8000, units = 1, next = 9500, few = true }, a.bait)
     assert.are.equal(9499, a.normal.price) -- in front of the 200 at 95s, where the market is
     assert.is_true(a.patient.price > a.normal.price)
+  end)
+
+  describe("bait: a few units far below everyone else", function()
+    local function book(prices, qtys)
+      return { prices = prices, qtys = qtys }
+    end
+
+    it("is one unit at 37s 39c under a market at 47s 39c, and a price down there follows it", function()
+      local bait = P.Drops(book({ 3739, 4739, 4800 }, { 1, 200, 60 }), 4750)
+      assert.are.same({ price = 3739, low = 3739, units = 1, next = 4739, few = true }, bait)
+      assert.are.equal(bait, P.Follows({ bait = bait }, 3738))
+      assert.are.equal(bait, P.Follows({ bait = bait }, 3739))
+      assert.is_nil(P.Follows({ bait = bait }, 4738))
+      assert.is_nil(P.Follows({ bait = bait }, nil))
+      assert.is_nil(P.Follows({}, 3738))
+      assert.is_nil(P.Follows(nil, 3738))
+    end)
+
+    it("can be several listings", function()
+      local bait = P.Drops(book({ 3700, 3739, 4739 }, { 1, 2, 200 }), 4750)
+      assert.are.same({ price = 3739, low = 3700, units = 3, next = 4739, few = true }, bait)
+    end)
+
+    it("isn't one a little under the rest, or the usual one under a fantasy price", function()
+      assert.is_nil(P.Drops(book({ 4400, 4739 }, { 1, 200 }), 4750)) -- 7% under
+      assert.is_nil(P.Drops(book({ 4739, 9900 }, { 1, 200 }), 4750)) -- the usual price
+      assert.is_nil(P.Drops(book({ 3739, 99000 }, { 1, 200 }), 4750)) -- nothing says it sells higher
+      assert.is_nil(P.Drops(book({ 3739 }, { 1 }), 4750))
+      assert.is_nil(P.Drops(book({}, {}), 4750))
+    end)
+
+    it("takes more listings to tell without a usual price, and never a scan's rough ladder", function()
+      assert.is_nil(P.Drops(book({ 3739, 4739 }, { 1, 5 })))
+      assert.is_not_nil(P.Drops(book({ 3739, 4739 }, { 1, 5 }), 4750))
+      assert.is_not_nil(P.Drops(book({ 3739, 4739 }, { 1, 200 })))
+      assert.is_nil(P.Drops(P.BookFromObs({ min = 3739, qty = 200, ladder = { 1, 1, 1, 1, 1 } }), 4750))
+    end)
+
+    it("warns of any big drop, however many units: a gap up to the next, or far under the usual price", function()
+      local bait, drop = P.Drops(book({ 3739, 4739 }, { 80, 200 }), 4750)
+      assert.is_nil(bait) -- too many to look past
+      assert.are.same({ price = 3739, low = 3739, units = 80, next = 4739 }, drop)
+      assert.are.equal(drop, P.Follows({ drop = drop, usual = 4750 }, 3738))
+      assert.is_nil(P.Follows({ drop = drop, usual = 4750 }, 4738))
+      -- no gap: the whole market is down
+      local d = P.Follows({ usual = 5000 }, 4000)
+      assert.near(0.2, d.under, 1e-9)
+      assert.are.equal(5000, d.usual)
+      assert.is_nil(P.Follows({ usual = 5000 }, 4500))
+      assert.is_nil(P.Follows({ usual = 5000, swing = 0.25 }, 4000)) -- that much is usual for it
+      assert.is_not_nil(P.Follows({ usual = 5000, swing = 2 }, 3400)) -- but never more than 30%
+      -- Quick stays in front of real supply; its price is a big drop, Normal's isn't
+      local params = flat(200, 0)
+      local a = P.Suggest(book({ 3739, 4739, 4800 }, { 80, 200, 60 }), params, {
+        qty = 40,
+        hours = 24,
+        now = MONDAY_NOON,
+        cut = 0.05,
+        deposit = 100,
+        reference = 4750,
+        ceiling = 9500,
+      })
+      assert.are.equal(3738, a.quick.price)
+      assert.is_not_nil(P.Follows(a, a.quick.price))
+      assert.is_nil(P.Follows(a, a.normal.price))
+    end)
+
+    it("pulls none of the suggestions down, also for an item that hardly sells", function()
+      for _, demand in ipairs({ 0.01, 1, 50 }) do
+        local params = flat(demand, 0)
+        params.swing = 0.05
+        local a = P.Suggest(book({ 3739, 4739, 4800 }, { 1, 200, 60 }), params, {
+          qty = 40,
+          hours = 24,
+          now = MONDAY_NOON,
+          cut = 0.05,
+          deposit = 100,
+          reference = 4750,
+          ceiling = 9500,
+        })
+        assert.are.equal(4738, a.quick.price)
+        assert.is_true(a.normal.price >= 4738 and a.patient.price >= a.normal.price)
+      end
+    end)
   end)
 
   it("stores a profile compactly and reads it back", function()
