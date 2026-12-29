@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/Evanion/wow-addons/compare/lola-v0.1.5...lola-v0.1.6) (2026-12-29)
+
+
+### New
+
+* **lola:** item tooltips show the item level, and LOLA's lines read like the game's own ([1570f25](https://github.com/Evanion/wow-addons/commit/1570f25a4b6f2832c603f1fc18470062b6ed5ac9))
+
 ## [0.1.5](https://github.com/Evanion/wow-addons/compare/lola-v0.1.4...lola-v0.1.5) (2026-12-29)
 
 
