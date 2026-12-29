@@ -32,25 +32,25 @@ WoWSims Forever v1.0.99, 2026-12-19, talents `3500331023101351-04-053150001001`.
 
 ## Enhancement
 
-**Kept.** Intellect was counted twice and is corrected (2.4). Spell damage (1.8 to 2.1 against 1.4), and in pre-raid gear haste and crit, are worth more than LOLA counts. Correlation with simulated gear swaps is 0.47, so some upgrades are still missed.
+**Changed.** Intellect was counted twice and is corrected (2.4). Spell damage went from 1.38 to 1.9 on 29 December 2026: LOLA's best sets, simulated again that day, do 0 to 12 damage per second more than with 1.38. The points below were measured on 19 December, in the sets of that day. In pre-raid gear haste and crit are worth more than LOLA counts.
 
 | LOLA's best set | Item level | 3 min | 5 min |
 |---|---:|---:|---:|
-| Item level 50 at most | 41 | 822 | 797 |
-| Item level 56 at most | 44 | 856 | 841 |
-| Pre-raid | 62 | 1,005 | 992 |
-| Raid, item level 66 at most | 64 | 1,039 | 1,021 |
-| Raid | 70 | 1,117 | 1,098 |
+| Item level 50 at most | 42 | 828 | 801 |
+| Item level 56 at most | 51 | 891 | 869 |
+| Pre-raid | 63 | 1,027 | 1,013 |
+| Raid, item level 66 at most | 64 | 1,058 | 1,042 |
+| Raid | 69 | 1,131 | 1,110 |
 
-What one point is worth, next to LOLA's scale (`wowsims:shaman/enhancement/Pre-BiS`); attack power is 1:
+What one point is worth, next to LOLA's scale (`preset:13`); attack power is 1:
 
 | Stat | LOLA | Pre-raid, 3 min | Pre-raid, 5 min | Raid, 3 min | Raid, 5 min |
 |---|---:|---:|---:|---:|---:|
 | Strength | 2.20 | 2.20 ± 0.01 | 2.20 ± 0.00 | 2.20 ± 0.01 | 2.20 ± 0.00 |
 | Agility | 1.54 | 1.64 ± 0.19 | 1.78 ± 0.20 | 1.47 ± 0.15 | 1.51 ± 0.15 |
 | Attack power | 1.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 |
-| Spell damage | 1.38 | 2.08 ± 0.00 | 2.05 ± 0.00 | 1.82 ± 0.00 | 1.78 ± 0.00 |
-| Nature damage | 0.69 | 1.03 ± 0.00 | 1.03 ± 0.00 | 0.93 ± 0.00 | 0.93 ± 0.00 |
+| Spell damage | 1.90 | 2.08 ± 0.00 | 2.05 ± 0.00 | 1.82 ± 0.00 | 1.78 ± 0.00 |
+| Nature damage | 0.95 | 1.03 ± 0.00 | 1.03 ± 0.00 | 0.93 ± 0.00 | 0.93 ± 0.00 |
 | Hit, in this gear | 7.70 | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 | Crit | 2.91 | 3.33 ± 0.19 | 3.44 ± 0.19 | 2.92 ± 0.15 | 2.95 ± 0.15 |
 | Haste | 2.52 | 3.65 ± 0.44 | 3.87 ± 0.39 | 2.55 ± 0.39 | 2.71 ± 0.34 |
