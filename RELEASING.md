@@ -101,9 +101,9 @@ They have no release branches:
 3. If the upload fails, fix the cause and run the workflow by hand with the tag.
 
 A commit counts for the addons whose folders it touches, so keep one addon to a commit. Release LOLA Data before LOLA when
-LOLA needs its changes: `## X-Curse-Optional` in LOLA's TOC lists it on CurseForge as an optional dependency
-(`## X-Curse-Requires` would make it a required one). ADA was joined into LOLA before either was released; LOLA Data
-keeps the project made for ADA Data.
+LOLA needs its changes: `## X-Curse-Requires` in LOLA's TOC lists it on CurseForge as a required dependency, so the
+CurseForge app installs it with LOLA (it does not install a `## X-Curse-Optional` one). LOLA still runs without it.
+ADA was joined into LOLA before either was released; LOLA Data keeps the project made for ADA Data.
 The settings are in `release-please-addons.json`, the released versions in `.release-please-addons-manifest.json`.
 
 ## One-time setup
