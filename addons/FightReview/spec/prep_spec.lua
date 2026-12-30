@@ -66,6 +66,9 @@ describe("the consumables check", function()
     set("UnitName", function(unit)
       return unit == "player" and "Nraid1" or "N" .. unit
     end)
+    set("UnitClass", function()
+      return "Mage", "MAGE"
+    end)
     set("UnitGUID", function(unit)
       return "Player-" .. unit
     end)
@@ -91,7 +94,7 @@ describe("the consumables check", function()
           error("not allowed")
         end
         local id = buffs[unit][i]
-        return id and { spellId = id }
+        return id and { spellId = id, points = { 20 } }
       end,
     })
     set("GetInventoryItemLink", function(_, slot)
@@ -103,18 +106,23 @@ describe("the consumables check", function()
           lines = {
             { leftText = "Axe" },
             { leftText = SECRET },
+            { leftText = "Use: Sharpens (2 min)", type = 44 },
             { leftText = unit == "raid3" and "Durability 90 / 105" or "Sharpened +8 (29 min)" },
           },
         }
       end,
     })
-    set("Enum", { WeaponSlot = { MainHand = 0, OffHand = 1 } })
+    set("Enum", {
+      WeaponSlot = { MainHand = 0, OffHand = 1 },
+      TooltipDataLineType = { ItemSpellTriggerOnUse = 44, ItemSpellTriggerOnEquip = 45, ItemSpellTriggerOnProc = 46 },
+    })
     set("C_Item", {
       GetWeaponEnchantInfo = function()
         return { { hasEnchant = true, enchantID = 1643, timeLeft = 1740000, enchantType = 2 } }
       end,
     })
     local ns = {
+      Consumables = { food = { [25894] = { [20] = { 1 } } } },
       Recorder = {
         Hidden = function(v)
           return rawequal(v, SECRET)
@@ -128,8 +136,10 @@ describe("the consumables check", function()
       return not rawequal(v, SECRET) and v or nil
     end
     ns.Recorder.Read = function(fn, ...)
-      local ok, v = pcall(fn, ...)
-      return ok and ns.Recorder.Plain(v) or nil
+      local ok, v, w = pcall(fn, ...)
+      if ok then
+        return ns.Recorder.Plain(v), ns.Recorder.Plain(w)
+      end
     end
     assert(loadfile("Core/Prep.lua"))("FightReview", ns)
     prep = ns.Prep
@@ -149,6 +159,8 @@ describe("the consumables check", function()
     local p = prep.Pull()
     assert.same({ 17627, 25894 }, by(p, "Nraid2").buffs)
     assert.equal(20, by(p, "Nraid2").ago)
+    assert.same({ [25894] = 20 }, by(p, "Nraid2").strength) -- how strong a dish's buff is tells which dish it was
+    assert.equal("MAGE", by(p, "Nraid2").class)
     assert.same({}, by(p, "Nraid3").buffs) -- read, and nothing on: not the same as not known
     assert.same({ read = 0, hidden = 2, refused = 1, away = 0 }, p.looks.pull)
     assert.truthy(p.why:find("not allowed", 1, true))
@@ -165,7 +177,7 @@ describe("the consumables check", function()
   it("does not call a raider who is far away without buffs", function()
     far.raid3 = true
     local p = prep.Pull()
-    assert.is_nil(by(p, "Nraid3"))
+    assert.is_nil(by(p, "Nraid3").buffs) -- listed, but not known
     assert.equal(1, p.looks.pull.away)
   end)
 
@@ -173,7 +185,7 @@ describe("the consumables check", function()
     prep.Look("ready check")
     buffs.raid2 = "refused"
     run(700)
-    assert.is_nil(by(prep.Pull(), "Nraid2"))
+    assert.is_nil(by(prep.Pull(), "Nraid2").buffs)
   end)
 
   it("inspects the raid one at a time, never in a fight, and keeps the lines with a time", function()
@@ -189,6 +201,8 @@ describe("the consumables check", function()
     fire("INSPECT_READY", "Player-raid3")
     run(30)
     assert.equal(2, #inspectedUnits) -- both known: not again so soon
+    run(20)
+    assert.same({ "raid2", "raid3", "raid3" }, inspectedUnits) -- a bare weapon is looked at again sooner
     fire("READY_CHECK", "Nraid1", 30)
     local p = prep.Pull()
     assert.same({ "Sharpened +8 (29 min)" }, by(p, "Nraid2").weapons[16].lines)

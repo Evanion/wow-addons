@@ -1,11 +1,10 @@
 -- What the raid had on before a pull: everyone's buffs (flasks, elixirs, food) and the oil or stone on their weapons.
--- A check for now: it shows nothing, and finds out what the game lets addons read. The buffs are read at a ready
--- check, during a pull timer and when the fight starts. Weapons need an inspect, one raider at a time and only
--- in range, so that runs between the pulls of a raid.
+-- The buffs are read at a ready check, during a pull timer and when the fight starts. Weapons need an inspect, one
+-- raider at a time and only in range, so that runs between the pulls of a raid. Ready.lua says what it means.
 --   ns.Prep.Of(at) -> what is known for a pull at GetTime() `at`, saved with the fight:
 --     { looks = { [when] = { read, hidden, refused, away } }, why = the first error,
---       raiders = { { name, buffs = { spell ids }, ago, weapons = { [slot] = { item, lines, enchants } },
---       weaponsAgo } } }
+--       raiders = { { name, class, buffs = { spell ids }, strength = { [food buff] = n }, ago,
+--       weapons = { [slot] = { item, lines, enchants } }, weaponsAgo } } }
 --     lines: the weapon's tooltip lines that end in a time, "Sharpened +8 (29 min)". enchants: your own weapon's
 --     { id, seconds, type }, to compare those lines with. No buffs or weapons: not known, which is not "none".
 --   ns.Prep.Status(prep) -> one line about a saved fight's check
@@ -16,6 +15,7 @@ ns.Prep = Prep
 local MOST_BUFFS = 60
 local OLD = 600 -- seconds: what was read longer ago says nothing about this pull
 local AGAIN = 300 -- seconds until a raider's weapons are read again
+local BARE = 45 -- the same for weapons without an oil or stone: they may put one on before the pull
 local STEP = 2 -- seconds between two inspects: the game drops those that come faster
 local WEAPONS = { 16, 17 } -- main hand, off hand
 
@@ -30,9 +30,9 @@ local function known(name)
   return seen[name]
 end
 
--- buffsOf(unit) -> the spell ids; or nil, "hidden" or "refused"
+-- buffsOf(unit) -> the spell ids, and the strength of each food's buff; or nil, "hidden" or "refused"
 local function buffsOf(unit)
-  local out = {}
+  local out, strength = {}, {}
   for i = 1, MOST_BUFFS do
     local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
     if not ok then
@@ -48,8 +48,12 @@ local function buffsOf(unit)
       return nil, "hidden"
     end
     out[#out + 1] = spell
+    if ns.Consumables.food[spell] then
+      local points = ns.Recorder.Plain(aura.points)
+      strength[spell] = points and ns.Recorder.Plain(points[1])
+    end
   end
-  return out
+  return out, strength
 end
 
 -- Look(when) reads everyone's buffs; when: "ready check", "pull timer", "combat", "pull"
@@ -63,13 +67,14 @@ function Prep.Look(when)
     if not (read(UnitIsConnected, unit) and read(UnitIsVisible, unit)) then
       n.away = n.away + 1 -- too far off: the game may list no buffs for them
     else
-      local list, problem = buffsOf(unit)
+      local list, more = buffsOf(unit)
       if list and name then
         local r = known(name)
-        r.buffs, r.buffsAt = list, GetTime()
+        r.buffs, r.strength, r.buffsAt = list, more, GetTime()
         n.read = n.read + 1
       else
-        n[problem or "hidden"] = n[problem or "hidden"] + 1
+        local problem = not list and more or "hidden"
+        n[problem] = n[problem] + 1
       end
     end
   end
@@ -77,6 +82,26 @@ function Prep.Look(when)
 end
 
 -- weapons ------------------------------------------------------------------------------------------------------------
+
+-- timed(line) -> its text when it ends in a time and is not what the item does ("Use: ... (2 min)")
+local function timed(line)
+  local kinds, text = Enum.TooltipDataLineType or {}, ns.Recorder.Plain(line.leftText)
+  local kind = ns.Recorder.Plain(line.type)
+  if
+    text
+    and text:find("%(%d+[^()]*%)%s*$")
+    and not (
+      kind
+      and (
+        kind == kinds.ItemSpellTriggerOnUse
+        or kind == kinds.ItemSpellTriggerOnEquip
+        or kind == kinds.ItemSpellTriggerOnProc
+      )
+    )
+  then
+    return text
+  end
+end
 
 local function weaponsOf(unit)
   local read, plain, out = ns.Recorder.Read, ns.Recorder.Plain, {}
@@ -89,10 +114,7 @@ local function weaponsOf(unit)
       local lines = tip and plain(tip.lines) or {}
       w.tooltip = #lines
       for _, line in ipairs(lines) do
-        local text = plain(line.leftText)
-        if text and text:find("%(%d+[^()]*%)%s*$") then
-          w.lines[#w.lines + 1] = text
-        end
+        w.lines[#w.lines + 1] = timed(line)
       end
       if unit == "player" or read(UnitIsUnit, unit, "player") then
         w.enchants = {}
@@ -123,14 +145,26 @@ local function busy()
   return InCombatLockdown() or (InspectFrame and InspectFrame:IsShown())
 end
 
--- nextOne() -> the raider in range whose weapons were read (or asked for) longest ago
+-- due(name) -> when their weapons may be read again
+local function due(name)
+  local r, wait = seen[name], AGAIN
+  if r and r.weapons then
+    wait = BARE
+    for _, w in pairs(r.weapons) do
+      wait = #w.lines > 0 and AGAIN or wait
+    end
+  end
+  return math.max(r and r.weaponsAt and r.weaponsAt + wait or 0, tried[name] and tried[name] + BARE or 0)
+end
+
+-- nextOne() -> the raider in range whose weapons have waited longest to be read
 local function nextOne()
   local read, unit, who, oldest = ns.Recorder.Read, nil, nil, nil
   for _, u in ipairs(ns.Recorder.Units()) do
     local name = read(UnitName, u)
     if name and not read(UnitIsUnit, u, "player") and read(UnitIsConnected, u) and read(CanInspect, u) then
-      local at = math.max(seen[name] and seen[name].weaponsAt or -math.huge, tried[name] or -math.huge)
-      if GetTime() - at > AGAIN and (not oldest or at < oldest) then
+      local at = due(name)
+      if GetTime() >= at and (not oldest or at < oldest) then
         unit, who, oldest = u, name, at
       end
     end
@@ -175,22 +209,26 @@ end
 function Prep.Of(at)
   local out = { looks = looks, why = why, raiders = {} }
   looks, why = {}, nil
-  local me = ns.Recorder.Read(UnitName, "player")
-  for name, r in pairs(seen) do
-    local buffs, weapons = r.buffsAt and at - r.buffsAt or OLD, r.weaponsAt and at - r.weaponsAt or OLD
-    if buffs < OLD or weapons < OLD then
+  local read, now = ns.Recorder.Read, {}
+  for _, unit in ipairs(ns.Recorder.Units()) do -- everyone, also those we know nothing of
+    local name = read(UnitName, unit)
+    if name then
+      local r = known(name)
+      now[name] = r
+      local buffs, weapons = r.buffsAt and at - r.buffsAt or OLD, r.weaponsAt and at - r.weaponsAt or OLD
       out.raiders[#out.raiders + 1] = {
         name = name,
-        you = name == me or nil,
+        class = select(2, read(UnitClass, unit)),
+        you = read(UnitIsUnit, unit, "player") or nil,
         buffs = buffs < OLD and r.buffs or nil,
+        strength = buffs < OLD and r.strength or nil,
         ago = buffs < OLD and math.floor(buffs + 0.5) or nil,
         weapons = weapons < OLD and r.weapons or nil,
         weaponsAgo = weapons < OLD and math.floor(weapons + 0.5) or nil,
       }
-    else
-      seen[name] = nil
     end
   end
+  seen = now -- those who left are forgotten
   table.sort(out.raiders, function(a, b)
     return a.name < b.name
   end)
@@ -205,14 +243,14 @@ end
 
 -- Status(p) -> a line about a saved fight's check
 function Prep.Status(p)
-  local buffs, weapons, timed = 0, 0, 0
+  local buffs, weapons, treated = 0, 0, 0
   for _, r in ipairs(p.raiders) do
     buffs = buffs + (r.buffs and 1 or 0)
     if r.weapons then
       weapons = weapons + 1
       for _, w in pairs(r.weapons) do
         if #w.lines > 0 then
-          timed = timed + 1
+          treated = treated + 1
           break
         end
       end
@@ -221,7 +259,7 @@ function Prep.Status(p)
   return ("before the last pull: buffs read for %d raiders, weapons for %d, %d of them with an oil or stone."):format(
     buffs,
     weapons,
-    timed
+    treated
   )
 end
 

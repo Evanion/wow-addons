@@ -4,3 +4,5 @@ Libs/
 Thumbs.db
 .DS_Store
 .cache/
+# written by scripts/generate.sh
+/Generated/

@@ -5,7 +5,7 @@ max_string_line_length = false
 max_code_line_length = false
 codes = true
 
-exclude_files = { "Libs/**", ".release/**", ".cache/**" }
+exclude_files = { "Libs/**", "Generated/**", ".release/**", ".cache/**" }
 
 ignore = {
   "212/self", -- unused self argument (method style)
@@ -21,7 +21,7 @@ read_globals = {
   "UnitRangedAttackPower", "UnitGroupRolesAssigned", "GetManaRegen", "GetCritChance", "GetRangedCritChance",
   "GetHitModifier", "GetSpellHitModifier", "GetSpellBonusHealing", "GetSpellBonusDamage", "GetSpellCritChance",
   "C_ChatInfo", "C_CVar", "C_DamageMeter", "C_DeathRecap", "C_Spell", "C_SpecializationInfo", "C_Traits",
-  "C_UnitAuras", "LoggingCombat", "C_Item", "C_TooltipInfo", "CanInspect", "InspectFrame", "NotifyInspect", "UnitGUID",
+  "C_UnitAuras", "LoggingCombat", "C_Item", "C_TooltipInfo", "CanInspect", "InspectFrame", "HandleModifiedItemClick", "NotifyInspect", "UnitGUID",
   "UnitIsConnected", "UnitIsUnit", "UnitIsVisible",
 }
 

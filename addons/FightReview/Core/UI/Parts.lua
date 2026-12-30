@@ -3,7 +3,9 @@
 --   Parts.Tile(parent)                   a figure: t:Set(label, value, note, good)
 --   Parts.Table(parent, cols, onSort?)   rows under fixed headings, scrolled with the wheel; t:Set(rows, picked)
 --     cols: { { label, share of the width, "LEFT" | "RIGHT", key? }, ... }
---     row:  { cells = { text | { text, spell = id } | { text, bar = 0-1, color? }, ... }, click = fn, tip = fn }
+--     row:  { cells = { text | { text, spell = id } | { text, bar = 0-1, color? } | { icons = { icon, ... } }, ... },
+--       click = fn, tip = fn }
+--     icon: { items = { the item, or those it can be }, spell?, text? }: its tooltip is the game's own for one item
 --   Parts.Spell(id) -> its name, its icon        Parts.Class(class, text) -> text in the class's colour
 --   Parts.Number(n), Parts.Clock(seconds)
 local _, ns = ...
@@ -155,10 +157,73 @@ local function makeRow(t)
   return r
 end
 
+-- iconTip(tip, i) says what an icon is: the game's own tooltip when it can only be one item, else those it can be
+local function iconTip(tip, i)
+  local items = i.items
+  if #items == 1 and tip.SetItemByID then
+    return tip:SetItemByID(items[1])
+  end
+  tip:SetText(i.text or i.spell and (Parts.Spell(i.spell)) or "?", 1, 1, 1)
+  if #items > 1 then
+    tip:AddLine("One of these:", 0.6, 0.62, 0.66)
+    for _, item in ipairs(items) do
+      local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item)
+      local art = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item)
+      if name then
+        tip:AddLine((art and ("|T%s:14|t "):format(art) or "") .. name, 1, 1, 1)
+      elseif C_Item and C_Item.RequestLoadItemDataByID then
+        C_Item.RequestLoadItemDataByID(item) -- the game has not loaded it yet: it is there the next time
+      end
+    end
+  end
+end
+
+local function makeIcon(r)
+  local b = CreateFrame("Button", nil, r)
+  b:SetSize(20, 20)
+  b.art = b:CreateTexture(nil, "ARTWORK")
+  b.art:SetAllPoints()
+  b.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    iconTip(GameTooltip, self.shows)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+  end)
+  b:SetScript("OnClick", function(self) -- Shift-click links the item in chat; any other click is the row's
+    local item = #self.shows.items == 1 and self.shows.items[1]
+    local link = item and C_Item and C_Item.GetItemInfo and select(2, C_Item.GetItemInfo(item))
+    if not (link and HandleModifiedItemClick and HandleModifiedItemClick(link)) and r.row and r.row.click then
+      r.row.click()
+    end
+  end)
+  return b
+end
+
+local function drawIcons(r, c, icons, left)
+  c.icons = c.icons or {}
+  for n, i in ipairs(icons or {}) do
+    local b = c.icons[n] or makeIcon(r)
+    c.icons[n], b.shows = b, i
+    local item = i.items[1]
+    local art = item and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item)
+    b.art:SetTexture(art or i.spell and select(2, Parts.Spell(i.spell)) or 134400)
+    b:ClearAllPoints()
+    b:SetPoint("LEFT", r, "LEFT", left + (n - 1) * 24, 0)
+    b:Show()
+  end
+  for n = #(icons or {}) + 1, #c.icons do
+    c.icons[n]:Hide()
+  end
+end
+
 local function drawCell(r, c, cell, x, w)
   local info = type(cell) == "table" and cell or nil
   local left = x + 8
-  c.text:SetText(info and info[1] or cell or "")
+  c.text:SetText(info and (info[1] or "") or cell or "")
+  drawIcons(r, c, info and info.icons, left)
   c.icon:SetShown(info ~= nil and info.spell ~= nil)
   if info and info.spell then
     c.icon:SetTexture((select(2, Parts.Spell(info.spell))))

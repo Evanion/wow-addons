@@ -1,8 +1,8 @@
--- Fight Review's window (the boards "Main", "Wipe", "Raid" and "Player"): the saved fights, what happened in one, the
--- raid's numbers, and one player's. /fights opens it.
+-- Fight Review's window (the boards "Main", "Wipe", "Raid", "Consumables" and "Player"): the saved fights, what
+-- happened in one, the raid's numbers and what everyone had on at the pull, and one player's. /fights opens it.
 local _, ns = ...
 
-local Kit, Parts, Review, Recorder = ns.Kit, ns.Parts, ns.Review, ns.Recorder
+local Kit, Parts, Review, Recorder, Ready = ns.Kit, ns.Parts, ns.Review, ns.Recorder, ns.Ready
 local Clock, Number, Class = Parts.Clock, Parts.Number, Parts.Class
 
 local Window = { W = 860, H = 620 }
@@ -15,6 +15,7 @@ local KINDS = {
   { "DamageTaken", "Taken" },
   { "Dispels", "Dispels" },
   { "Interrupts", "Interrupts" },
+  { "Consumables", "Consumables" },
 }
 local COUNTS = { Dispels = true, Interrupts = true }
 
@@ -396,18 +397,89 @@ end
 
 -- ------------------------------------------------------------------------------------------------ raid
 
+local HAD = { { "drinks", "Flask or elixirs" }, { "food", "Food" }, { "weapon", "Weapon oil or stone" } }
+
+-- the Raid tab's Consumables: what everyone had on at the pull
+local function consumables(page)
+  local c = CreateFrame("Frame", nil, page)
+  page.consumables = c
+  c:SetPoint("TOPLEFT", 0, -36)
+  c:SetPoint("BOTTOMRIGHT")
+  c.tiles = {}
+  local tileW = (Window.W - 22 - 2 * 8) / 3
+  for i = 1, #HAD do
+    c.tiles[i] = Parts.Tile(c)
+    c.tiles[i]:SetWidth(tileW)
+    c.tiles[i]:SetPoint("TOPLEFT", (i - 1) * (tileW + 8), 0)
+  end
+  c.head = heading(c, "At the pull")
+  c.head:SetPoint("TOPLEFT", 0, -64)
+  c.head.note:SetText("those who lacked something first")
+  c.table = Parts.Table(c, {
+    { "Who", 24 },
+    { "Flask or elixirs", 24 },
+    { "Food", 17 },
+    { "Weapon", 17 },
+    { "Ready tonight", 18, "RIGHT" },
+  })
+  c.table:SetPoint("TOPLEFT", 0, -82)
+  c.table:SetPoint("BOTTOMRIGHT")
+  local function cell(had)
+    if not had then
+      return Kit.Color("dim", "Not known")
+    end
+    return #had == 0 and Kit.Color("down", "None") or { icons = had }
+  end
+  return function(f, list)
+    local raid = Ready.Raid(f, list)
+    for n, h in ipairs(HAD) do
+      local had, without, unknown = Ready.Count(raid or {}, h[1])
+      local note, good = {}, nil
+      if without > 0 then
+        good = false
+      end
+      note[#note + 1] = without > 0 and without .. " without" or nil
+      note[#note + 1] = unknown > 0 and unknown .. " not known" or nil
+      c.tiles[n]:Set(h[2], raid and ("%d of %d"):format(had, #raid) or "-", table.concat(note, ", "), good)
+    end
+    local rows = {}
+    for n, p in ipairs(raid or {}) do
+      local raider = Review.Named(f, p.name)
+      rows[n] = {
+        cells = {
+          Class(p.class, p.name) .. (p.you and Kit.Color("dim", "  you") or ""),
+          cell(p.drinks),
+          cell(p.food),
+          cell(p.weapon),
+          p.known > 0 and ("%d of %d"):format(p.ready, p.known) or Kit.Color("dim", "Not known"),
+        },
+        picked = p.you,
+        click = raider and function()
+          open("player", { player = raider, playerName = p.name })
+        end,
+      }
+    end
+    c.table:Set(rows, f, "Not checked in this fight.")
+    return "Ready tonight: pulls with all three, of those known", "Not known: out of range, or hidden by the game"
+  end
+end
+
 function pages.raid(page)
   page.strip = strip(page)
   page.kinds = {}
-  local x = 0
-  for i, k in ipairs(KINDS) do
-    local b = Parts.Button(page, k[2], function()
+  for i = #KINDS, 1, -1 do -- one bar at the right end of the fight's line
+    local k = KINDS[i]
+    local b = Parts.Button(page.strip, k[2], function()
       open("raid", { kind = k[1] })
     end)
-    b:SetPoint("TOPLEFT", x, -36)
-    x = x + b:GetWidth() + 4
+    if i == #KINDS then
+      b:SetPoint("RIGHT")
+    else
+      b:SetPoint("RIGHT", page.kinds[i + 1], "LEFT", 1, 0)
+    end
     page.kinds[i] = b
   end
+  page.strip.name:SetPoint("RIGHT", page.kinds[1], "LEFT", -10, 0) -- a long name gives way to it
   page.table = Parts.Table(page, {
     { "Who", 24, nil, "name" },
     { "Whole fight", 34, nil, "amount" },
@@ -417,12 +489,18 @@ function pages.raid(page)
   }, function(key)
     open("raid", { sort = key })
   end)
-  page.table:SetPoint("TOPLEFT", 0, -70)
+  page.table:SetPoint("TOPLEFT", 0, -36)
   page.table:SetPoint("BOTTOMRIGHT")
+  local drawConsumables = consumables(page)
   return function(f, i, list)
     page.strip:Set(f, i, list)
     for n, k in ipairs(KINDS) do
       page.kinds[n]:SetOn(k[1] == state.kind)
+    end
+    page.table:SetShown(state.kind ~= "Consumables")
+    page.consumables:SetShown(state.kind == "Consumables")
+    if state.kind == "Consumables" then
+      return drawConsumables(f, list)
     end
     local counts = COUNTS[state.kind]
     local players = Review.Players(f, state.kind)

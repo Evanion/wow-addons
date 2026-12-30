@@ -206,7 +206,7 @@ describe("Fight Review", function()
     assert.is_true(page.took.shown and not page.last.shown)
     page.deaths.rows[1].click()
     assert.is_true(page.last.shown and not page.took.shown)
-    for _, kind in ipairs({ "HealingDone", "DamageTaken", "Interrupts", "Dispels", "DamageDone" }) do
+    for _, kind in ipairs({ "HealingDone", "DamageTaken", "Interrupts", "Dispels", "Consumables", "DamageDone" }) do
       W.state.tab, W.state.kind = "raid", kind
       W.Draw()
     end
@@ -220,6 +220,36 @@ describe("Fight Review", function()
     assert.equal(2, #W.frame.pages.player.pulls.rows)
     W.frame.pages.player.strip.older.scripts.OnClick()
     assert.equal(FightReviewDB.fights[1], W.state.fight)
+  end)
+
+  it("shows what everyone had on at the pull as icons, and says when a fight was not checked", function()
+    FightReviewDB.fights[2].prep = {
+      raiders = {
+        { name = "Priest", class = "PRIEST", you = true, buffs = { 17628, 17538, 1248421 }, ago = 0 },
+        { name = "Mage", class = "MAGE", buffs = { 1 }, ago = 0 },
+      },
+    }
+    SlashCmdList.FIGHTREVIEW("")
+    local W = ns.Window
+    W.state.tab, W.state.kind = "raid", "Consumables"
+    W.Draw()
+    local page = W.frame.pages.raid
+    assert.is_true(page.consumables.shown and not page.table.shown)
+    local rows = page.consumables.table.rows
+    assert.equal("Mage", rows[1].cells[1]:match("Mage"))
+    assert.truthy(rows[1].cells[2]:find("None", 1, true))
+    assert.equal(2, #rows[2].cells[2].icons)
+    assert.is_true(shows("1 of 2"))
+    assert.is_true(shows("1 without"))
+    local icons = page.consumables.table.lines[2].cells[2].icons
+    assert.same({ 13512 }, icons[1].shows.items)
+    icons[1].scripts.OnEnter(icons[1])
+    icons[1].scripts.OnClick(icons[1]) -- not Shift: opens the raider, as the row does
+    assert.same({ "player", "Priest" }, { W.state.tab, W.state.playerName })
+    W.state.tab, W.state.fight = "raid", FightReviewDB.fights[1]
+    W.Draw()
+    assert.is_true(shows("Not checked in this fight."))
+    assert.is_false(page.consumables.table.lines[2].shown) -- no row left over from the fight before
   end)
 
   it("opens with no fights, and with one the meter gave no numbers for", function()
