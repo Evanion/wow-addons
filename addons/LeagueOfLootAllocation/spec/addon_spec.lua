@@ -712,6 +712,19 @@ describe("LOLA", function()
     W.tab = "sr"
     W.Refresh()
     assert.is_false(shown.has)
+    assert.same({ max = 2, n = 0 }, { max = shown.whisper.max, n = shown.whisper.n })
+    on.srMax({ key = "3" })
+    assert.are.equal(3, shown.whisper.max)
+    on.openSR() -- without softres.it: an empty list, open
+    assert.is_true(shown.has and shown.whisper.open)
+    assert.are.equal(13, #shown.raid)
+    on.lockSR()
+    assert.is_truthy(shown.whisper.locked)
+    on.lockSR()
+    assert.is_nil(shown.whisper.locked)
+    on.clearSR()
+    assert.is_nil(shown.whisper.open)
+    said = {}
     local db = LR.DB()
     db.sr = ns.SoftRes.FromBy(
       { ["Wren Alder"] = { [11] = 1, [12] = 1 }, ["Selka Dunn"] = { [12] = 1 } },
@@ -725,7 +738,9 @@ describe("LOLA", function()
     assert.are.equal(22, shown.total)
     assert.are.equal(14, #shown.raid)
     assert.are.equal("Aldous Fenn", shown.raid[1].name)
+    assert.is_nil(shown.whisper) -- another's list: not yours to open or lock
     assert.are.equal(2, #shown.rows)
+    assert.same({ 1, 2 }, { shown.rows[1].n, shown.rows[2].n }) -- how many reserved it
     on.srRaidScroll({ delta = -10 }) -- to the end: the one who reserved, and who is not here
     assert.are.equal("Selka Dunn", shown.raid[14].name)
     assert.is_truthy(shown.raid[13].section)

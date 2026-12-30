@@ -199,16 +199,43 @@ local function share()
   end
 end
 
--- Import(text) -> ok, note: soft reserves pasted on the Soft reserves tab replace the old
+local LOCK_TIME = 12 * 3600 -- a lock forgotten after the raid does not stop the next one
+
+-- Locked() -> whether the soft reserves are locked: no whisper and no new paste changes them
+function LootRolls.Locked()
+  local sr = LootRolls.DB().sr
+  return sr ~= nil and sr.locked ~= nil and now() - sr.locked < LOCK_TIME
+end
+
+-- Import(text) -> ok, note: soft reserves pasted on the Soft reserves tab replace the old; what raiders whispered stays
 function LootRolls.Import(text)
+  if LootRolls.Locked() then
+    return false, "the soft reserves are locked"
+  end
   local sr, why = SoftRes.Read(text, inflate)
   if not sr then
     return false, why
   end
   sr.mine, sr.at = true, now()
   local db = LootRolls.DB()
+  local old = db.sr and db.sr.mine and db.sr or nil
   db.sr = sr
   relink()
+  local changedThere, lost = SoftRes.Carry(sr, old, sr.at)
+  for _, p in ipairs(changedThere) do
+    print(
+      ("|cff4fb477LOLA|r: %s changed their reserves on softres.it after whispering you: the page counts now."):format(p)
+    )
+  end
+  if lost > 0 then
+    print(
+      ("|cff4fb477LOLA|r: this is another raid's page. Whispered reserves for the one before are gone: %d."):format(
+        lost
+      )
+    )
+  elseif old and old.open and sr.at - (old.at or 0) < LOCK_TIME then
+    sr.open, sr.max = true, sr.max or old.max
+  end
   for player, n in pairs(sr.plus) do -- +1s softres.it keeps: the larger counts
     db.plus[player] = math.max(db.plus[player] or 0, n)
   end
@@ -267,16 +294,132 @@ function LootRolls.TipLine(id)
   return "Reserved by " .. table.concat(names, ", ")
 end
 
+-- by whisper --------------------------------------------------------------------------------------------------------
+
+-- SRMax() -> how many items each may reserve: softres.it's number, else the one picked on the tab
+function LootRolls.SRMax()
+  local db = LootRolls.DB()
+  return db.sr and db.sr.max or db.srMax or 2
+end
+
+function LootRolls.SetSRMax(n)
+  LootRolls.DB().srMax = n
+  changed()
+end
+
+-- OpenSR(): raiders may reserve by whisper; without a list yet, an empty one starts
+function LootRolls.OpenSR()
+  local db = LootRolls.DB()
+  local max = LootRolls.SRMax()
+  if not db.sr then
+    db.sr = SoftRes.Empty()
+    db.sr.mine, db.sr.at = true, now()
+  end
+  local sr = db.sr
+  if not sr.mine then
+    return
+  end
+  sr.open, sr.max, sr.locked = true, max, nil
+  Loot.Say(("Soft reserves are open, %d %s each. %s"):format(max, max == 1 and "item" or "items", SoftRes.HowTo(sr)))
+  changed()
+end
+
+-- LockSR(): the raid starts, nothing changes any more; again: unlocked
+function LootRolls.LockSR()
+  local sr = LootRolls.DB().sr
+  if not (sr and sr.mine) then
+    return
+  end
+  sr.locked = not LootRolls.Locked() and now() or nil
+  Loot.Say(
+    sr.locked and "Soft reserves are locked. Whisper me !sr to see yours."
+      or ("Soft reserves are unlocked." .. (sr.open and (" " .. SoftRes.HowTo(sr)) or ""))
+  )
+  changed()
+end
+
+local sharing = false
+local function shareSoon() -- a raid whispers at once: the list goes out once for all of them
+  if not sharing then
+    sharing = true
+    C_Timer.After(3, function()
+      sharing = false
+      share()
+    end)
+  end
+end
+
+local function reply(to, lines)
+  for i, line in ipairs(lines) do
+    C_Timer.After((i - 1) * 0.2, function() -- in order
+      pcall(SendChatMessage, line, "WHISPER", nil, to)
+    end)
+  end
+end
+
+-- the lines that say what a player reserved, after `start`
+local function theirs(sr, player, start, finish)
+  local list = {}
+  for _, r in ipairs(SoftRes.Of(sr, player)) do
+    list[#list + 1] = link(r.id) .. (r.times > 1 and (" (" .. r.times .. "x)") or "")
+  end
+  if #list > 0 then
+    return SoftRes.Lines("LOLA: " .. start .. "you reserved", list, finish)
+  end
+  local how = ""
+  if not LootRolls.Locked() then
+    how = sr.open and (" " .. SoftRes.HowTo(sr)) or sr.url and (" Reserve at " .. sr.url .. ".") or ""
+  end
+  return { "LOLA: " .. start .. "you have not reserved anything." .. how }
+end
+
+-- place(sr, player, text) -> the lines that answer "!sr" with something after it
+local function place(sr, player, text)
+  if LootRolls.Locked() then
+    return theirs(sr, player, "soft reserves are locked: ")
+  elseif not sr.open then
+    return theirs(sr, player, "reserving by whisper is off: ")
+  end
+  local here = false
+  for _, p in ipairs((Loot.Raid())) do
+    here = here or p == player
+  end
+  local ids, max = SoftRes.Linked(text), sr.max
+  if not here then
+    return { "LOLA: only players in the raid can reserve." }
+  elseif #ids == 0 then
+    return { "LOLA: link the items after !sr (Shift-click them). Nothing changed." }
+  elseif #ids > max then
+    return { ("LOLA: %d %s at most, you linked %d. Nothing changed."):format(max, max == 1 and "item" or "items", #ids) }
+  end
+  for _, id in ipairs(ids) do
+    if sr.hard[id] then
+      return { ("LOLA: %s is hard reserved. Nothing changed."):format(link(id)) }
+    end
+  end
+  SoftRes.Whisper(sr, player, ids, now())
+  shareSoon()
+  changed()
+  local more = max - #ids
+  local finish = more > 0 and ("You can reserve %d more: link them all in one whisper."):format(more)
+    or "To change it, whisper !sr with the new items."
+  return theirs(sr, player, "", finish)
+end
+
 local WHISPER = { ["!sr"] = true, ["!softres"] = true, ["!softreserve"] = true }
 local PLUS = { ["!+1"] = true, ["!plusone"] = true, ["!po"] = true }
 
--- Whispered(text, sender) -> whether it was !sr: the player is told what they reserved
+-- Whispered(text, sender) -> whether it was !sr: alone, the player is told what they reserved; with item links, those
+-- are their reserves now
 function LootRolls.Whispered(text, sender)
+  if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then
+    return false -- the game hides whispers in some fights
+  end
   local word = type(text) == "string" and text:lower():match("^%s*(![%w+]+)")
   if word and PLUS[word] and LootRolls.Mode() == "rolls" and LootRolls.CanAdd() then
     local n = LootRolls.DB().plus[Comm.Name(sender)] or 0
-    local reply = LootRolls.PlusOn() and ("LOLA: you have +%d."):format(n) or "LOLA: +1s are not used now."
-    pcall(SendChatMessage, reply, "WHISPER", nil, sender)
+    local answer = LootRolls.PlusOn() and ("LOLA: you have +%d."):format(n) or "LOLA: +1s are not used now."
+    pcall(SendChatMessage, answer, "WHISPER", nil, sender)
     return true
   end
   local sr = LootRolls.DB().sr
@@ -284,13 +427,8 @@ function LootRolls.Whispered(text, sender)
     return false
   end
   local player = Comm.Name(sender)
-  local list = {}
-  for _, r in ipairs(SoftRes.Of(sr, player)) do
-    list[#list + 1] = link(r.id) .. (r.times > 1 and (" (" .. r.times .. "x)") or "")
-  end
-  local reply = #list > 0 and ("LOLA: you reserved " .. table.concat(list, ", ") .. ".")
-    or ("LOLA: you have not reserved anything" .. (sr.url and (". Reserve at " .. sr.url) or "") .. ".")
-  pcall(SendChatMessage, reply:sub(1, 255), "WHISPER", nil, sender)
+  local after = text:match("^%s*![%w+]+(.*)$")
+  reply(sender, after:find("%S") and place(sr, player, after) or theirs(sr, player, ""))
   return true
 end
 
@@ -300,7 +438,7 @@ function LootRolls.Remind()
   if not sr then
     return
   end
-  for i, line in ipairs(SoftRes.Reminder(sr, (Loot.Raid()))) do
+  for i, line in ipairs(SoftRes.Reminder(sr, (Loot.Raid()), LootRolls.Locked())) do
     C_Timer.After((i - 1) * 0.2, function()
       Loot.Say(line)
     end)

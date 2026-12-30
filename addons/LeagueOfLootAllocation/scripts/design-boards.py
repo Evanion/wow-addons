@@ -2601,7 +2601,7 @@ SR_WHISPERS = (
     '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
     f'<span style="flex: 1; color: {TEXT}">Reserves by whisper are open'
     f'<span style="color: {DIM}"> · 2 items each, as on softres.it · 1 raider whispered</span></span>'
-    + button("Close whispers")
+    + button("Lock SRs")
     + "</div>"
 )
 SR_WHISPER_START = (
@@ -2844,25 +2844,32 @@ BOARDS["RaidChat.dc.html"] = (
 BOARDS["SoftResWhisper.dc.html"] = (
     "Soft reserves by whisper: what raiders write and what LOLA answers",
     W + 120,
-    270,
+    310,
     '<div style="flex: 1; display: flex; flex-direction: column; gap: 0; padding: 12px 14px; '
     'background: rgba(0, 0, 0, 0.55); font-size: 13px">'
-    + chat_line("Raid", "Thistlewren", "Soft reserves are open, 2 items each. Whisper me !sr and link the items.")
+    + chat_line("Raid", "Thistlewren", "Soft reserves are open, 2 items each. Whisper me !sr and link up to 2 items to "
+                 "reserve.")
     + chat_line("whispers", "Ravi", f"!sr {chat_link('Featherstorm Longbow')} {chat_link('Band of Sulfuras')}")
-    + chat_line("To", "Ravi", f"LOLA: you reserved {chat_link('Band of Sulfuras')}, {chat_link('Featherstorm Longbow')}.")
+    + chat_line("To", "Ravi", f"LOLA: you reserved {chat_link('Band of Sulfuras')}, {chat_link('Featherstorm Longbow')}. "
+                "To change it, whisper !sr with the new items.")
+    # changed: the new items replace the old
+    + chat_line("whispers", "Ravi", f"!sr {chat_link('Featherstorm Longbow')} {chat_link('Seed of Eternity')}")
+    + chat_line("To", "Ravi", f"LOLA: you reserved {chat_link('Seed of Eternity')}, {chat_link('Featherstorm Longbow')}. "
+                "To change it, whisper !sr with the new items.")
     + chat_line("whispers", "Orwyn", f"!sr {chat_link('Seed of Eternity')} {chat_link('Band of Sulfuras')} "
                 f"{chat_link('Moonwoven Leggings')}")
     + chat_line("To", "Orwyn", "LOLA: 2 items at most, you linked 3. Nothing changed.")
     + chat_line("whispers", "Orwyn", f"!sr {chat_link('Seed of Eternity')}")
-    + chat_line("To", "Orwyn", f"LOLA: you reserved {chat_link('Seed of Eternity')}. You can reserve 1 more: send both together.")
+    + chat_line("To", "Orwyn", f"LOLA: you reserved {chat_link('Seed of Eternity')}. You can reserve 1 more: link them "
+                "all in one whisper.")
     + chat_line("whispers", "Bryn", f"!sr {chat_link('Stranglevine')}")
     + chat_line("To", "Bryn", f"LOLA: {chat_link('Stranglevine')} is hard reserved. Nothing changed.")
     # a new export in which their reserves differ from what the page said when they whispered; only you see this
     + f'<div style="line-height: 20px"><span style="color: {ACCENT_HEX}">LOLA</span>: Ravi Stone changed their reserves on '
     "softres.it after whispering you: the page counts now.</div>"
-    + chat_line("Raid", "Thistlewren", "Soft reserves are closed. Whisper me !sr to see yours.")
+    + chat_line("Raid", "Thistlewren", "Soft reserves are locked. Whisper me !sr to see yours.")
     + chat_line("whispers", "Bryn", f"!sr {chat_link('Moonwoven Leggings')}")
-    + chat_line("To", "Bryn", "LOLA: soft reserves are closed. You have not reserved anything.")
+    + chat_line("To", "Bryn", "LOLA: soft reserves are locked: you have not reserved anything.")
     + "</div>",
 )
 

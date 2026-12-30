@@ -236,6 +236,20 @@ Guide.SECTIONS = {
       "- A name typed wrong on softres.it, or without the surname, goes to the raider it fits: the tab shows what was typed, and chat tells the loot master.",
       "- When two raiders fit, or the class is another, LOLA leaves the name alone.",
       "Post missing SRs says in raid chat who in the raid has no reserve, with the page and !sr.",
+      "SRs counts the players who reserved an item. Its tooltip names them all.",
+    },
+  },
+  {
+    "Soft reserves by whisper",
+    {
+      "Press Open whispers on the Soft reserves tab. A raider then whispers you !sr with the items linked, and is told what they reserved.",
+      "- Each may reserve as many items as softres.it allows. Without a list from there, you pick the number.",
+      "- To change it, they whisper !sr with the new items: those replace the old. !sr alone only shows what they have.",
+      "- Too many items, or one that is hard reserved: LOLA says so and nothing changes.",
+      "A new export from softres.it keeps the whispered reserves. If a raider changed theirs on the page after the whisper, the page counts and chat tells you.",
+      "- An export from another raid's page starts without them, and so does one read 12 hours later.",
+      "Press Lock SRs when the raid starts: no whisper and no new export changes anything until you unlock.",
+      "The game can hide whispers from addons in a boss fight. A raider who gets no answer whispers again after it.",
     },
   },
   {
