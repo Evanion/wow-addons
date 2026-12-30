@@ -1,17 +1,17 @@
 -- Who had what on at a pull: flask or elixirs, food, and an oil or stone on a weapon. Pure: no frames.
 --   Ready.Raid(f, list) -> { { name, class, you, drinks, food, weapon, ready, known }, ... }, those who lacked
---     something first, then those not known; nil when the fight holds no such check. list: every saved fight
+--     something first, then those not known; nil without a ready check or pull timer in the minute before.
+--     list: every saved fight
 --     drinks, food, weapon: { { items = { item ids }, spell?, text? }, ... }; {} = none; nil = not known
 --     ready, known: of that night's pulls, how many they had all three in, and how many we know that of
 --   Ready.Count(raid, what) -> had, without, notKnown
--- "None" is only said of what was read shortly before the pull: a flask can be drunk after a ready check.
+-- Buffs are those of that check (see Prep.lua). A bare weapon is "None" only when it was seen bare in that minute too.
 local _, ns = ...
 
 local Ready = {}
 ns.Ready = Ready
 
-local FRESH = 60 -- seconds before the pull: a buff that was missing longer ago may have come since
-local FRESH_WEAPON = 90 -- weapons are read by inspecting, one raider after the other
+local FRESH = 60 -- seconds before the pull: a weapon that was bare longer ago may have got an oil since
 local PERMANENT = 1 -- Enum.ItemEnchantType.Permanent
 local KINDS = { "drinks", "food", "weapon" }
 
@@ -67,8 +67,7 @@ local function buffs(r)
       food[#food + 1] = { items = {}, spell = buff }
     end
   end
-  local late = (r.ago or 0) > FRESH
-  return not (late and #drinks == 0) and drinks or nil, not (late and #food == 0) and food or nil
+  return drinks, food
 end
 
 -- named() -> the name of an oil, stone, poison or scroll = the items: an oil's line is the oil's own name
@@ -130,7 +129,7 @@ local function weapon(r, texts, shown)
       end
     end
   end
-  if #out == 0 and ((r.weaponsAgo or 0) > FRESH_WEAPON or not (own or shown)) then
+  if #out == 0 and ((r.weaponsAgo or 0) > FRESH or not (own or shown)) then
     return nil
   end
   return out
@@ -162,13 +161,13 @@ local function lacks(p)
 end
 
 function Ready.Raid(f, list)
-  if not f.prep then
+  if not (f.prep and f.prep.check) then
     return nil
   end
   local texts, shown = learn(list)
   local ready, known = {}, {}
   for _, g in ipairs(list) do
-    if g.prep and (g.at or ""):sub(1, 10) == (f.at or ""):sub(1, 10) then
+    if g.prep and g.prep.check and (g.at or ""):sub(1, 10) == (f.at or ""):sub(1, 10) then
       for _, p in ipairs(read(g, texts, shown)) do
         local none, unknown = lacks(p)
         if none > 0 or unknown == 0 then

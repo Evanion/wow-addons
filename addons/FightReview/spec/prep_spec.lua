@@ -162,8 +162,41 @@ describe("the consumables check", function()
     assert.same({ [25894] = 20 }, by(p, "Nraid2").strength) -- how strong a dish's buff is tells which dish it was
     assert.equal("MAGE", by(p, "Nraid2").class)
     assert.same({}, by(p, "Nraid3").buffs) -- read, and nothing on: not the same as not known
-    assert.same({ read = 0, hidden = 2, refused = 1, away = 0 }, p.looks.pull)
+    assert.same({ kind = "ready check", ago = 20, read = 3, hidden = 0, refused = 0, away = 0 }, p.check)
+    assert.is_nil(prep.Pull().check) -- the next pull needs one of its own
+  end)
+
+  it("reads again when the ready check ends, and keeps what it knew of who can't be read then", function()
+    fire("READY_CHECK", "Nraid1", 30)
+    run(30)
+    buffs = { raid1 = "refused", raid2 = { SECRET }, raid3 = { 17628 } }
+    fire("READY_CHECK_FINISHED", false)
+    run(10)
+    local p = prep.Pull()
+    assert.same({ 17628 }, by(p, "Nraid3").buffs)
+    assert.equal(40, by(p, "Nraid2").ago)
+    assert.same({ kind = "ready check", ago = 10, read = 1, hidden = 1, refused = 1, away = 0 }, p.check)
     assert.truthy(p.why:find("not allowed", 1, true))
+  end)
+
+  it("goes by the last check only", function()
+    fire("READY_CHECK", "Nraid1", 30)
+    run(20)
+    far.raid2 = true
+    fire("START_PLAYER_COUNTDOWN", "Player-raid1", 10, 10, true)
+    fire("READY_CHECK_FINISHED", false) -- not the timer's end
+    run(10)
+    local p = prep.Pull()
+    assert.equal("pull timer", p.check.kind)
+    assert.equal(2, p.check.ago)
+    assert.is_nil(by(p, "Nraid2").buffs)
+  end)
+
+  it("does not read again for a pull timer that was called off", function()
+    fire("START_PLAYER_COUNTDOWN", "Player-raid1", 10, 10, true)
+    fire("CANCEL_PLAYER_COUNTDOWN")
+    run(20)
+    assert.equal(20, prep.Pull().check.ago)
   end)
 
   it("looks again just before a pull timer ends", function()
@@ -176,16 +209,20 @@ describe("the consumables check", function()
 
   it("does not call a raider who is far away without buffs", function()
     far.raid3 = true
+    fire("READY_CHECK", "Nraid1", 30)
     local p = prep.Pull()
     assert.is_nil(by(p, "Nraid3").buffs) -- listed, but not known
-    assert.equal(1, p.looks.pull.away)
+    assert.equal(1, p.check.away)
   end)
 
-  it("forgets what is too old to say anything about this pull", function()
-    prep.Look("ready check")
-    buffs.raid2 = "refused"
-    run(700)
-    assert.is_nil(by(prep.Pull(), "Nraid2").buffs)
+  it("does not check a pull without a ready check or pull timer in the minute before it", function()
+    assert.is_nil(prep.Pull().check)
+    fire("READY_CHECK", "Nraid1", 30)
+    run(61)
+    local p = prep.Pull()
+    assert.is_nil(p.check)
+    assert.is_nil(by(p, "Nraid2").buffs)
+    assert.truthy(prep.Status(p):find("no ready check or pull timer", 1, true))
   end)
 
   it("inspects the raid one at a time, never in a fight, and keeps the lines with a time", function()
@@ -203,13 +240,19 @@ describe("the consumables check", function()
     assert.equal(2, #inspectedUnits) -- both known: not again so soon
     run(20)
     assert.same({ "raid2", "raid3", "raid3" }, inspectedUnits) -- a bare weapon is looked at again sooner
+    fire("INSPECT_READY", "Player-raid3")
     fire("READY_CHECK", "Nraid1", 30)
+    run(2)
+    assert.equal(4, #inspectedUnits) -- a check has started: the bare one again at once
+    assert.equal("raid3", inspectedUnits[4])
+    run(10)
+    assert.equal(4, #inspectedUnits) -- and only once
     local p = prep.Pull()
     assert.same({ "Sharpened +8 (29 min)" }, by(p, "Nraid2").weapons[16].lines)
     assert.same({}, by(p, "Nraid3").weapons[16].lines)
     assert.is_nil(by(p, "Nraid2").weapons[16].enchants)
     assert.same({ { 1643, 1740, 2 } }, by(p, "Nraid1").weapons[16].enchants)
-    assert.truthy(prep.Status(p):find("weapons for 3, 2 of them", 1, true))
+    assert.truthy(prep.Status(p):find("weapons for 3, 2 with", 1, true))
   end)
 
   it("ignores an inspect somebody else asked for", function()

@@ -30,7 +30,7 @@ describe("who was ready at the pull", function()
   end
 
   local function fight(at, ...)
-    return { at = at, prep = { raiders = { ... } } }
+    return { at = at, prep = { check = { kind = "ready check", ago = 20 }, raiders = { ... } } }
   end
 
   local function of(f, name, list)
@@ -59,17 +59,14 @@ describe("who was ready at the pull", function()
     assert.same({ { items = {}, spell = 99 } }, of(f, "A").food)
   end)
 
-  it("says none only of buffs read just before the pull", function()
+  it("says none only of buffs that were read", function()
     local f = fight(
       "2026-12-29 20:00",
       { name = "Now", buffs = { 1 }, ago = 5 },
-      { name = "Earlier", buffs = { 1, MONGOOSE }, ago = 200 },
       { name = "Empty", buffs = {}, ago = 0 },
       { name = "Far" }
     )
     assert.same({}, of(f, "Now").drinks)
-    assert.is_nil(of(f, "Earlier").food) -- may have eaten since
-    assert.equal(1, #of(f, "Earlier").drinks)
     assert.is_nil(of(f, "Empty").drinks)
     assert.is_nil(of(f, "Far").drinks)
   end)
@@ -124,5 +121,8 @@ describe("who was ready at the pull", function()
     assert.same({ 2, 2 }, { raid[3].ready, raid[3].known })
     assert.same({ 1, 1, 1 }, { Ready.Count(raid, "drinks") })
     assert.is_nil(Ready.Raid(list[5], list))
+    list[3].prep.check, list[2].prep.check = nil, nil -- no ready check or pull timer in the minute before
+    assert.is_nil(Ready.Raid(list[2], list))
+    assert.same({ 1, 1 }, { of(list[4], "All", list).ready, of(list[4], "All", list).known })
   end)
 end)

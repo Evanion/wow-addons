@@ -5,7 +5,7 @@
 --     is a number that holds for one fight. For each death also when, and the last hits before it (the death recap)
 --   marks: the raid's debuffs during the fight, as far as the game lets addons read them (a check: who carries a boss's
 --     mark?): { looks, read, hidden, refused = players it gave an error for, why, list = { { second, name, spell } } }
---   prep: what everyone had on before the pull: buffs, and oils or stones on weapons (a check: see Prep.lua)
+--   prep: what everyone had on at the last ready check or pull timer (see Prep.lua)
 --   you: class, level, talents, gear with enchants, buffs and stats at the pull; mana every 5 seconds
 -- Everything stays on this computer: nothing is sent to anyone.
 -- The game's own combat log (Logs\WoWCombatLog*.txt) can be started and stopped with the raid: /fights log

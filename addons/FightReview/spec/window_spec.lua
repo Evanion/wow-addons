@@ -224,6 +224,7 @@ describe("Fight Review", function()
 
   it("shows what everyone had on at the pull as icons, and says when a fight was not checked", function()
     FightReviewDB.fights[2].prep = {
+      check = { kind = "ready check", ago = 0 },
       raiders = {
         { name = "Priest", class = "PRIEST", you = true, buffs = { 17628, 17538, 1248421 }, ago = 0 },
         { name = "Mage", class = "MAGE", buffs = { 1 }, ago = 0 },

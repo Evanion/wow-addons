@@ -1,10 +1,13 @@
 -- What the raid had on before a pull: everyone's buffs (flasks, elixirs, food) and the oil or stone on their weapons.
--- The buffs are read at a ready check, during a pull timer and when the fight starts. Weapons need an inspect, one
--- raider at a time and only in range, so that runs between the pulls of a raid. Ready.lua says what it means.
+-- A pull is judged by the last ready check or pull timer, when that was in the minute before it; without one it is not
+-- checked. Each reads everyone's buffs when it starts and again when it ends, so what is drunk meanwhile counts.
+-- Weapons need an inspect, one raider at a time and only in range, so that runs between the pulls of a raid, the bare
+-- ones again as soon as a check starts. Ready.lua says what it all means.
 --   ns.Prep.Of(at) -> what is known for a pull at GetTime() `at`, saved with the fight:
---     { looks = { [when] = { read, hidden, refused, away } }, why = the first error,
+--     { check = { kind = "ready check" or "pull timer", ago, read, hidden, refused, away }, why = the first error,
 --       raiders = { { name, class, buffs = { spell ids }, strength = { [food buff] = n }, ago,
 --       weapons = { [slot] = { item, lines, enchants } }, weaponsAgo } } }
+--     check: nil when there was none in that minute.
 --     lines: the weapon's tooltip lines that end in a time, "Sharpened +8 (29 min)". enchants: your own weapon's
 --     { id, seconds, type }, to compare those lines with. No buffs or weapons: not known, which is not "none".
 --   ns.Prep.Status(prep) -> one line about a saved fight's check
@@ -13,14 +16,16 @@ local Prep = {}
 ns.Prep = Prep
 
 local MOST_BUFFS = 60
-local OLD = 600 -- seconds: what was read longer ago says nothing about this pull
+local MINUTE = 60 -- seconds: a ready check or pull timer longer before the pull says nothing about it
+local OLD = 600 -- the same for an oil or stone: it lasts half an hour
 local AGAIN = 300 -- seconds until a raider's weapons are read again
 local BARE = 45 -- the same for weapons without an oil or stone: they may put one on before the pull
 local STEP = 2 -- seconds between two inspects: the game drops those that come faster
 local WEAPONS = { 16, 17 } -- main hand, off hand
 
-local seen = {} -- [name] = { buffs, buffsAt, weapons, weaponsAt }
-local looks, why = {}, nil
+local seen = {} -- [name] = { weapons, weaponsAt }
+local check -- the last ready check or pull timer: { kind, began, at = last read, count, buffs = { [name] = ... } }
+local why
 local asked -- the inspect going on: { unit, guid, at }
 local tried = {} -- [name] = when we last asked, so one raider who never answers does not hold up the rest
 local reader = 0 -- which reading of the weapons is the current one
@@ -56,12 +61,12 @@ local function buffsOf(unit)
   return out, strength
 end
 
--- Look(when) reads everyone's buffs; when: "ready check", "pull timer", "combat", "pull"
-function Prep.Look(when)
+-- look() reads everyone's buffs for the check going on; who can't be read now keeps what it read before
+local function look()
   if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then
     return
   end
-  local read, n = ns.Recorder.Read, { read = 0, hidden = 0, refused = 0, away = 0 }
+  local read, n, now = ns.Recorder.Read, { read = 0, hidden = 0, refused = 0, away = 0 }, GetTime()
   for _, unit in ipairs(ns.Recorder.Units()) do
     local name = read(UnitName, unit)
     if not (read(UnitIsConnected, unit) and read(UnitIsVisible, unit)) then
@@ -69,8 +74,7 @@ function Prep.Look(when)
     else
       local list, more = buffsOf(unit)
       if list and name then
-        local r = known(name)
-        r.buffs, r.strength, r.buffsAt = list, more, GetTime()
+        check.buffs[name] = { list = list, strength = more, at = now }
         n.read = n.read + 1
       else
         local problem = not list and more or "hidden"
@@ -78,7 +82,7 @@ function Prep.Look(when)
       end
     end
   end
-  looks[when] = n
+  check.at, check.count = now, n
 end
 
 -- weapons ------------------------------------------------------------------------------------------------------------
@@ -145,16 +149,20 @@ local function busy()
   return InCombatLockdown() or (InspectFrame and InspectFrame:IsShown())
 end
 
--- due(name) -> when their weapons may be read again
+-- due(name) -> when their weapons may be read again; bare ones at once when a check has started since
 local function due(name)
   local r, wait = seen[name], AGAIN
+  local began = check and check.began or 0
   if r and r.weapons then
-    wait = BARE
+    wait = r.weaponsAt < began and 0 or BARE
     for _, w in pairs(r.weapons) do
       wait = #w.lines > 0 and AGAIN or wait
     end
   end
-  return math.max(r and r.weaponsAt and r.weaponsAt + wait or 0, tried[name] and tried[name] + BARE or 0)
+  return math.max(
+    r and r.weaponsAt and r.weaponsAt + wait or 0,
+    tried[name] and tried[name] >= began and tried[name] + BARE or 0
+  )
 end
 
 -- nextOne() -> the raider in range whose weapons have waited longest to be read
@@ -207,22 +215,30 @@ end
 -- a pull ------------------------------------------------------------------------------------------------------------
 
 function Prep.Of(at)
-  local out = { looks = looks, why = why, raiders = {} }
-  looks, why = {}, nil
+  local c = check and at - check.at <= MINUTE and check or nil
+  local out = { why = why, raiders = {} }
+  if c then
+    out.check = { kind = c.kind, ago = math.floor(at - c.at + 0.5) }
+    for what, n in pairs(c.count) do
+      out.check[what] = n
+    end
+  end
+  check, why = nil, nil -- the next pull needs a check of its own
   local read, now = ns.Recorder.Read, {}
   for _, unit in ipairs(ns.Recorder.Units()) do -- everyone, also those we know nothing of
     local name = read(UnitName, unit)
     if name then
       local r = known(name)
       now[name] = r
-      local buffs, weapons = r.buffsAt and at - r.buffsAt or OLD, r.weaponsAt and at - r.weaponsAt or OLD
+      local buffs, weapons = c and c.buffs[name], r.weaponsAt and at - r.weaponsAt or OLD
+      buffs = buffs and at - buffs.at <= MINUTE and buffs or nil -- a long pull timer: read at its start only
       out.raiders[#out.raiders + 1] = {
         name = name,
         class = select(2, read(UnitClass, unit)),
         you = read(UnitIsUnit, unit, "player") or nil,
-        buffs = buffs < OLD and r.buffs or nil,
-        strength = buffs < OLD and r.strength or nil,
-        ago = buffs < OLD and math.floor(buffs + 0.5) or nil,
+        buffs = buffs and buffs.list,
+        strength = buffs and buffs.strength,
+        ago = buffs and math.floor(at - buffs.at + 0.5),
         weapons = weapons < OLD and r.weapons or nil,
         weaponsAgo = weapons < OLD and math.floor(weapons + 0.5) or nil,
       }
@@ -235,14 +251,17 @@ function Prep.Of(at)
   return out
 end
 
--- Pull() -> the same for a fight that starts now: one more look first, if the game still allows it
+-- Pull() -> the same for a fight that starts now
 function Prep.Pull()
-  Prep.Look("pull")
   return Prep.Of(GetTime())
 end
 
 -- Status(p) -> a line about a saved fight's check
 function Prep.Status(p)
+  local c = p.check
+  if not c then
+    return "the last pull had no ready check or pull timer in the minute before it: consumables not checked."
+  end
   local buffs, weapons, treated = 0, 0, 0
   for _, r in ipairs(p.raiders) do
     buffs = buffs + (r.buffs and 1 or 0)
@@ -256,18 +275,35 @@ function Prep.Status(p)
       end
     end
   end
-  return ("before the last pull: buffs read for %d raiders, weapons for %d, %d of them with an oil or stone."):format(
-    buffs,
-    weapons,
-    treated
-  )
+  local line = "the last pull's %s, %d seconds before it: "
+    .. "buffs read for %d raiders, weapons for %d, %d with an oil or stone."
+  return line:format(c.kind, c.ago, buffs, weapons, treated)
+end
+
+-- begin(kind): a ready check or a pull timer starts, and takes the place of the one before
+local function begin(kind)
+  check = { kind = kind, began = GetTime(), at = GetTime(), count = {}, buffs = {} }
+  local me = ns.Recorder.Read(UnitName, "player")
+  if me and not InCombatLockdown() then
+    keep("player", me)
+  end
+  look()
+  return check
+end
+
+-- finish(mine): it ends; read again, unless another took its place or the fight has begun
+local function finish(mine)
+  if mine and mine == check and not InCombatLockdown() then
+    look()
+  end
 end
 
 local frame = CreateFrame("Frame")
 for _, event in ipairs({
   "READY_CHECK",
+  "READY_CHECK_FINISHED",
   "START_PLAYER_COUNTDOWN",
-  "PLAYER_REGEN_DISABLED",
+  "CANCEL_PLAYER_COUNTDOWN",
   "PLAYER_ENTERING_WORLD",
   "INSPECT_READY",
 }) do
@@ -278,23 +314,19 @@ frame:SetScript("OnEvent", function(_, event, a, b)
     inspected(ns.Recorder.Plain(a))
   elseif event == "PLAYER_ENTERING_WORLD" then
     Prep.Weapons()
-  elseif event == "PLAYER_REGEN_DISABLED" then
-    if select(2, IsInInstance()) == "raid" then
-      Prep.Look("combat")
+  elseif event == "READY_CHECK" then
+    begin("ready check")
+  elseif event == "READY_CHECK_FINISHED" then
+    finish(check and check.kind == "ready check" and check)
+  elseif event == "CANCEL_PLAYER_COUNTDOWN" then
+    if check and check.kind == "pull timer" then
+      check.off = true -- what it read at its start still counts
     end
-  else
-    local me = ns.Recorder.Read(UnitName, "player")
-    if me and not InCombatLockdown() then
-      keep("player", me)
-    end
-    if event == "READY_CHECK" then
-      return Prep.Look("ready check")
-    end
-    -- a pull timer: once now, and once more just before it ends, when the last flask is drunk
-    Prep.Look("pull timer")
-    C_Timer.After(math.max(0, (ns.Recorder.Plain(b) or 0) - 2), function()
-      if not InCombatLockdown() then
-        Prep.Look("pull timer")
+  elseif event == "START_PLAYER_COUNTDOWN" then
+    local mine = begin("pull timer")
+    C_Timer.After(math.max(0, (ns.Recorder.Plain(b) or 0) - 2), function() -- just before it ends
+      if not mine.off then
+        finish(mine)
       end
     end)
   end
