@@ -2,7 +2,7 @@
 --
 --   ns.db     ROSE_DB (account): settings { autoBuy, autoBank, warnCapital, minimap = { hide } }, prices
 --             { [itemID] = copper per unit, as last seen at a vendor }, window { point, x, y }
---   ns.char   ROSE_CharDB (this character): items { { id, keep, low, buy, bank }, ... } in list order
+--   ns.char   ROSE_CharDB (this character): items { { id, keep, low, buy, bank, craft }, ... } in list order
 --   ns.On(event, fn)        a game event (or one of ROSE's own, sent with ns.Fire)
 --   ns.Fire(event, ...)     "ROSE_READY" once the saved data is in, "ROSE_CHANGED" when the list, a setting
 --                           or the bags changed

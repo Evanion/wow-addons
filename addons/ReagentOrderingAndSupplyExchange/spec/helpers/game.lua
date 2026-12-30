@@ -131,7 +131,7 @@ function M.setup(opts)
   M.lag, M.busy = nil, nil
   M.bought = {}
 
-  _G.ROSE_DB, _G.ROSE_CharDB = nil, nil
+  _G.ROSE_DB, _G.ROSE_CharDB, _G.AzerothMercantileExchange = nil, nil, nil
   _G.CreateFrame = function(_, _, parent)
     local f = newObject()
     f.parent = parent

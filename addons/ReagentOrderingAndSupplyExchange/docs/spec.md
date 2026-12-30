@@ -8,7 +8,7 @@ confirmed in game) is open.
 ROSE keeps a character's reagents and consumables stocked. You list the items and how many to carry; ROSE buys
 them when you open a vendor that sells them, takes them out of the bank when you open it, and tells you what is
 running low when you walk into a capital. It is its own addon for WoW Forever (Interface 16001) and needs no other
-addon.
+addon. With Azeroth Mercantile Exchange (AME) installed it also puts what you can craft on AME's craft queue.
 
 ## Stories
 
@@ -26,12 +26,13 @@ IDs are stable: plans, commits and the design boards refer to them.
 | S8 | get told in a capital what I am low on | on entering a capital with something under its Low at: one line on screen and in chat with the items as links, once per visit |
 | S9 | see at a glance what is short | the list shows carried / Keep per row, low rows marked; the minimap button's tooltip lists them |
 | S10 | remove an item, or pause it | a row's × removes it; unticking Buy and Bank leaves it as a reminder only |
+| S11 | craft what I am short of, with AME | an item one of my characters can make has a Craft tick; Queue in AME puts everything ticked and short on AME's craft queue, and nothing that is queued already |
 
 ## Stocking rules
 
 All of this is pure Lua (`Core/Stock.lua`), covered by specs, and knows nothing of the game.
 
-An entry: `{ id, keep, low, buy, bank }`. `have` is what the **bags** hold (the bank does not count: you cannot cast
+An entry: `{ id, keep, low, buy, bank, craft }`. `have` is what the **bags** hold (the bank does not count: you cannot cast
 from it).
 
 - **Short**: `max(0, keep - have)`.
@@ -51,6 +52,8 @@ from it).
   when only part of it is needed. It stops when the bags are full and says so.
 - **Bank before vendor, both in one city**: each fills only what is still short when its window opens, so the order
   you visit them in decides; nothing is bought twice.
+- **Crafting** (`Stock.Crafts(entries, have, can, queued)`, with AME only): each entry with `craft` on that is short and
+  that one of your characters can make, less what AME's queue will make of it already. Only a click queues it.
 - **In a capital** (`Stock.Low(entries, have)`): the entries that are low, lowest share of Keep first.
 
 Not in this version: putting surplus back into the bank, the guild bank, account-wide lists, buying from the auction
@@ -94,7 +97,7 @@ in AME, which runs on this client. Nothing here is assumed from retail or Classi
 
 ## Data
 
-- `ROSE_CharDB` (per character): `{ version = 1, items = { { id, keep, low, buy, bank }, ... } }` in list order.
+- `ROSE_CharDB` (per character): `{ version = 1, items = { { id, keep, low, buy, bank, craft }, ... } }` in list order.
 - `ROSE_DB` (account): `{ version = 1, settings = { autoBuy = true, autoBank = true, warnCapital = true, minimap = { hide = false } },
   prices = { [itemID] = copper per unit, as last seen at a vendor } }`.
 
@@ -112,6 +115,8 @@ Core/Report.lua        the chat lines
 Core/Merchant.lua      MERCHANT_SHOW: offers -> Stock.Purchases -> paced BuyMerchantItem -> report
 Core/Bank.lua          BANKFRAME_OPENED: slots -> Stock.Withdrawals -> paced moves -> report
 Core/Capital.lua       zone changes: in a capital and something low -> the notice, once per visit
+Core/Craft.lua         AME's craft queue, through AME's public API; nothing without AME
+Core/API.lua           ROSE's own public API: the list and what is short (AME's profession frame reads it)
 Core/UI/Tokens.lua     its accent and own colours, over the shared look (shared/EvanionUI: colours, themes, Kit)
 Core/UI/Money.lua      Kit.Money
 Core/UI/Layout.lua     layouts as data: { id, type, props, meta, children } drawn by registered widgets
@@ -131,7 +136,7 @@ Taken from AME (same author, same licence): `Core/UI/Layout.lua` (whole, with pa
 (now `shared/EvanionUI`), the money formatter, the launcher's shape, the vendor's offer
 reading and call splitting (`Core/UI/VendorPanel.lua`), the bank container list (`Core/Trading.lua`), the fonts
 (Inter and Marcellus, SIL OFL), the idea of the spec stand-in, `scripts/fetch-libs.sh`, and the lint, format and test
-configuration. Nothing is loaded from AME at run time.
+configuration. No file is loaded from AME at run time.
 
 Checks, as in AME: `bash scripts/fetch-libs.sh`, then `luacheck . && busted && stylua --check .`. Commits are
 conventional commits. Nothing is pushed or published without the owner's word.

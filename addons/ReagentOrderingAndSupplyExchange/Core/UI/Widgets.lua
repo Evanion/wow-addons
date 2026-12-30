@@ -102,6 +102,9 @@ local function lookButton(b)
   if v == "primary" then
     Kit.Box(b, b.over and "primaryHover" or "primary", "primaryLine")
     Kit.SetColor(b.label, "primaryText")
+  elseif v == "accent" then
+    Kit.Box(b, "control", Kit.Accent())
+    Kit.SetColor(b.label, b.over and "white" or Kit.Accent())
   else
     Kit.Box(b, "control", "controlLine")
     Kit.SetColor(b.label, b.over and v ~= "disabled" and "white" or "soft")

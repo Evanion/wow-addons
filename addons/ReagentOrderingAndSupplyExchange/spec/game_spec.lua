@@ -303,6 +303,97 @@ describe("saved data", function()
     assert.is_nil(ns.db.probe)
     assert.is_false(ns.db.settings.autoBuy)
     assert.is_true(ns.db.settings.autoBank)
-    assert.same({ { id = 5, keep = 3, low = 1, buy = true, bank = true } }, ns.char.items)
+    assert.same({ { id = 5, keep = 3, low = 1, buy = true, bank = true, craft = true } }, ns.char.items)
+  end)
+end)
+
+describe("crafting with AME", function()
+  local ns, queue, notify
+  -- AME's API: the potion and the bandage can be crafted, a craft of the bandage makes two
+  local BANDAGE = 14530
+  before_each(function()
+    game.setup({ bags = { [0] = { size = 16, { id = POTION, count = 2 }, { id = ARCANE, count = 3 } } } })
+    queue = {}
+    _G.AzerothMercantileExchange = {
+      API = {
+        v1 = {
+          CanCraft = function(id)
+            return id == POTION or id == BANDAGE, true
+          end,
+          GetQueued = function(id)
+            return queue[id] or 0
+          end,
+          QueueCraft = function(id, units)
+            units = id == BANDAGE and math.ceil(units / 2) * 2 or units
+            queue[id] = (queue[id] or 0) + units
+            notify()
+            return units
+          end,
+          RegisterForCrafting = function(_, fn)
+            notify = fn
+          end,
+        },
+      },
+    }
+    ns = game.load()
+    list(ns, { id = POTION, keep = 5 }, { id = BANDAGE, keep = 5 }, { id = ARCANE, keep = 20 })
+  end)
+  after_each(function()
+    _G.AzerothMercantileExchange = nil
+  end)
+
+  local function find(tree, id)
+    return ns.Layout.Find(tree, id)
+  end
+
+  it("has a tick only where the recipe is known, and queues what is short, once", function()
+    ns.Window:Show()
+    local tree = ns.Window.Tree(ns.Window.State())
+    assert.same({}, ns.Layout.Validate(tree))
+    assert.is_not_nil(find(tree, "head.craft"))
+    assert.is_true(find(tree, "row." .. POTION .. ".craft").props.checked)
+    assert.is_nil(find(tree, "row." .. ARCANE .. ".craft"))
+    assert.truthy(find(tree, "craft.text").props.text:find("2 items to craft are short", 1, true))
+    assert.truthy(find(tree, "craft.text").props.text:find("8 in all", 1, true))
+    assert.equal(520, ns.Window.frame:GetWidth())
+    assert.equal(ns.Window.Height(3) + 38, ns.Window.frame:GetHeight())
+
+    ns.Window.ctx:Dispatch("queue")
+    assert.same({ [POTION] = 3, [BANDAGE] = 6 }, queue)
+    assert.same({ "ROSE: queued 3 × [Item 13444], 6 × [Item 14530] in AME." }, game.said())
+    tree = ns.Window.Tree(ns.Window.State())
+    assert.equal("disabled", find(tree, "craft.queue").props.variant)
+    assert.truthy(find(tree, "craft.text").props.text:find("is on the craft queue", 1, true))
+    ns.Craft.Queue()
+    assert.same({ [POTION] = 3, [BANDAGE] = 6 }, queue)
+  end)
+
+  it("leaves out what is not ticked, and queues only what the queue is still short of", function()
+    ns.Window:Show()
+    ns.Window.ctx:Dispatch("craft", { payload = BANDAGE, checked = false })
+    queue[POTION] = 1
+    assert.same({ { id = POTION, units = 2 } }, (ns.Craft.Short()))
+  end)
+
+  it("stays away without AME, or with one too old for it", function()
+    _G.AzerothMercantileExchange.API.v1.QueueCraft = nil
+    ns.Window:Show()
+    local tree = ns.Window.Tree(ns.Window.State())
+    assert.is_nil(find(tree, "head.craft"))
+    assert.is_nil(find(tree, "craft"))
+    assert.equal(480, ns.Window.frame:GetWidth())
+  end)
+
+  it("tells other addons what the list is short of", function()
+    local v1 = _G.ReagentOrderingAndSupplyExchange.API.v1
+    assert.same({ item = POTION, keep = 5, have = 2, short = 3, craft = true }, v1.GetList()[1])
+    local calls = 0
+    v1.RegisterForUpdates("spec", function()
+      calls = calls + 1
+      error("theirs")
+    end)
+    ns.List.Set(POTION, "keep", 9)
+    assert.equal(1, calls)
+    assert.equal(7, v1.GetList()[1].short)
   end)
 end)

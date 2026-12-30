@@ -15,6 +15,7 @@ The **Reagent Ordering and Supply Exchange** (ROSE) keeps your bags stocked whil
 - **At a vendor**, it buys what you're short of
 - **At the bank**, it moves what you need into your bags
 - **In a capital city**, it warns you about anything running low
+- **With Azeroth Mercantile Exchange installed**, one click puts what you can craft on its craft queue
 
 ## Stay in control
 

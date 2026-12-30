@@ -2,13 +2,14 @@
 -- (Window.Tree), drawn by the layout renderer; the handlers below are its actions.
 --
 --   Window.State() -> what the tree shows, from the list, the bags and the settings
---   Window.Tree(state) -> layout tree (pure)     Window.Height(rows) -> the window's height for that many rows
+--   Window.Tree(state) -> layout tree (pure)     Window.Height(rows, craft) -> the window's height for that many rows
+--   craft: AME is there, so the list has its Craft column and the window its row for the craft queue
 --   Window:Toggle(), Window:Show(), Window:Hide(), Window:Refresh()
 local _, ns = ...
 local L = ns.L
 local Kit, Layout, Stock = ns.Kit, ns.Layout, ns.Stock
 
-local Window = { W = 480, ROW = 26, HEAD = 24, MIN_ROWS = 4, MAX_ROWS = 12, offset = 0 }
+local Window = { W = 480, CRAFT_W = 40, CRAFT_H = 38, ROW = 26, HEAD = 24, MIN_ROWS = 4, MAX_ROWS = 12, offset = 0 }
 ns.Window = Window
 
 -- everything but the rows: frame 2, title 36, body pads 20, list frame and header 2 + 24, gaps 20, add row 28,
@@ -19,8 +20,8 @@ function Window.Rows(count)
   return math.max(Window.MIN_ROWS, math.min(Window.MAX_ROWS, count))
 end
 
-function Window.Height(count)
-  return FIXED + Window.Rows(count) * Window.ROW
+function Window.Height(count, craft)
+  return FIXED + Window.Rows(count) * Window.ROW + (craft and Window.CRAFT_H or 0)
 end
 
 local function haveText(e, have)
@@ -28,7 +29,7 @@ local function haveText(e, have)
   return Kit.Color(color, have) .. Kit.Color("dim", " / " .. e.keep)
 end
 
-local function header()
+local function header(craft)
   local function label(id, text, w, justify)
     return {
       id = "head." .. id,
@@ -37,7 +38,7 @@ local function header()
       meta = w and { w = w } or { grow = 1 },
     }
   end
-  return {
+  local head = {
     id = "head",
     type = "listrow",
     props = { gap = 6, padX = 8, line = "bottom" },
@@ -52,11 +53,15 @@ local function header()
       { id = "head.end", type = "text", props = { text = "" }, meta = { w = 18 } },
     },
   }
+  if craft then
+    table.insert(head.children, #head.children, label("craft", L["Craft"], 34, "CENTER"))
+  end
+  return head
 end
 
-local function row(r)
+local function row(r, craft)
   local id = "row." .. r.id
-  return {
+  local out = {
     id = id,
     type = "listrow",
     props = { gap = 6, padX = 8, align = "center", line = "top" },
@@ -106,6 +111,67 @@ local function row(r)
       },
     },
   }
+  if craft then -- a tick only where one of your characters knows the recipe
+    local cell = { id = id .. ".nocraft", type = "text", props = { text = "" }, meta = { w = 34, h = 18 } }
+    if r.canCraft then
+      cell = {
+        id = id .. ".craft",
+        type = "check",
+        props = {
+          checked = r.craft,
+          action = "craft",
+          payload = r.id,
+          center = true,
+          tip = L["Craft it: Queue in AME includes it"],
+        },
+        meta = { w = 34, h = 18 },
+      }
+    end
+    table.insert(out.children, #out.children, cell)
+  end
+  return out
+end
+
+-- what is short and ticked under Craft, and the button that puts it on AME's craft queue
+local function craftRow(c)
+  local text, note = L["Nothing to craft is short"], ""
+  if #c.rows > 0 then
+    local total, same = 0, true
+    for _, r in ipairs(c.rows) do
+      total, same = total + r.units, same and r.units == c.rows[1].units
+    end
+    text = #c.rows == 1 and L["1 item to craft is short"] or L["%d items to craft are short"]:format(#c.rows)
+    note = #c.rows == 1 and L["%d of it"]:format(total)
+      or same and L["%d of each"]:format(c.rows[1].units)
+      or L["%d in all"]:format(total)
+  elseif c.waiting > 0 then
+    text = L["What is short is on the craft queue"]
+  end
+  return {
+    id = "craft",
+    type = "row",
+    props = { gap = 8, align = "center" },
+    meta = { h = 28 },
+    children = {
+      {
+        id = "craft.text",
+        type = "text",
+        props = { text = text .. (note ~= "" and ("  " .. Kit.Color("dim", note)) or "") },
+        meta = { grow = 1, h = 18 },
+      },
+      {
+        id = "craft.queue",
+        type = "button",
+        props = {
+          label = L["Queue in AME"],
+          action = "queue",
+          variant = #c.rows > 0 and "accent" or "disabled",
+          tip = L["Puts them on AME's craft queue, which lists the materials"],
+        },
+        meta = { h = 28 },
+      },
+    },
+  }
 end
 
 local function setting(key, label, checked, note)
@@ -118,9 +184,9 @@ local function setting(key, label, checked, note)
 end
 
 function Window.Tree(state)
-  local list = { header() }
+  local list = { header(state.craft) }
   for _, r in ipairs(state.rows) do
-    list[#list + 1] = row(r)
+    list[#list + 1] = row(r, state.craft)
   end
   if state.total == 0 then
     list[#list + 1] = {
@@ -131,7 +197,7 @@ function Window.Tree(state)
     }
   end
   local s = state.settings
-  return {
+  local tree = {
     id = "window",
     type = "column",
     children = {
@@ -180,17 +246,31 @@ function Window.Tree(state)
       { id = "status", type = "statusbar", props = { left = state.left, right = state.right }, meta = { h = 26 } },
     },
   }
+  if state.craft then
+    table.insert(tree.children[2].children, 3, craftRow(state.craft))
+  end
+  return tree
 end
 
 -- pure: the tree's state from the list and the bags. offset: the first row shown (the mouse wheel moves it)
-function Window.Build(items, have, settings, prices, offset)
+-- craft: { rows, waiting, can(id) } with AME there, else nil
+function Window.Build(items, have, settings, prices, offset, craft)
   local visible = Window.Rows(#items)
   offset = math.max(0, math.min(offset or 0, #items - visible))
   local rows = {}
   for i = offset + 1, math.min(#items, offset + visible) do
     local e = items[i]
     local n = have[e.id] or 0
-    rows[#rows + 1] = { id = e.id, keep = e.keep, low = e.low, buy = e.buy, bank = e.bank, haveText = haveText(e, n) }
+    rows[#rows + 1] = {
+      id = e.id,
+      keep = e.keep,
+      low = e.low,
+      buy = e.buy,
+      bank = e.bank,
+      craft = e.craft,
+      canCraft = craft and craft.can(e.id) or false,
+      haveText = haveText(e, n),
+    }
   end
   local low, short = #Stock.Low(items, have), Stock.ShortCount(items, have)
   local left
@@ -206,6 +286,7 @@ function Window.Build(items, have, settings, prices, offset)
   return {
     rows = rows,
     total = #items,
+    craft = craft,
     offset = offset,
     settings = {
       autoBuy = settings.autoBuy,
@@ -219,7 +300,12 @@ function Window.Build(items, have, settings, prices, offset)
 end
 
 function Window.State()
-  local state = Window.Build(ns.List.Items(), ns.Bags.Count(), ns.db.settings, ns.db.prices, Window.offset)
+  local have, craft = ns.Bags.Count(), nil
+  if ns.Craft.On() then
+    local rows, waiting = ns.Craft.Short(have)
+    craft = { rows = rows, waiting = waiting, can = ns.Craft.Can }
+  end
+  local state = Window.Build(ns.List.Items(), have, ns.db.settings, ns.db.prices, Window.offset, craft)
   Window.offset = state.offset
   return state
 end
@@ -246,6 +332,13 @@ local handlers = {
   end,
   bank = function(p)
     ns.List.Set(p.payload, "bank", p.checked)
+  end,
+  craft = function(p)
+    ns.List.Set(p.payload, "craft", p.checked)
+  end,
+  queue = function()
+    ns.Craft.Queue()
+    Window:Refresh()
   end,
   remove = function(id)
     ns.List.Remove(id)
@@ -329,7 +422,7 @@ function Window:Refresh()
     return
   end
   local state = Window.State()
-  f:SetHeight(Window.Height(state.total))
+  f:SetSize(Window.W + (state.craft and Window.CRAFT_W or 0), Window.Height(state.total, state.craft))
   self.renderer:Render(Window.Tree(state))
 end
 
