@@ -6,11 +6,12 @@
 ## Version: 0.1.1
 # x-release-please-end
 ## IconTexture: Interface\AddOns\ReagentOrderingAndSupplyExchange\media\Icon
-## OptionalDeps: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0
+## OptionalDeps: AzerothMercantileExchange, LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0
 ## SavedVariables: ROSE_DB
 ## SavedVariablesPerCharacter: ROSE_CharDB
 ## X-License: LGPL-3.0-or-later
 ## X-Curse-Project-ID: 1884158
+## X-Curse-Optional: ame
 
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
@@ -31,6 +32,8 @@ Core\Report.lua
 Core\Merchant.lua
 Core\Bank.lua
 Core\Capital.lua
+Core\Craft.lua
+Core\API.lua
 Core\UI\Layout.lua
 Core\UI\Widgets.lua
 Core\UI\Window.lua

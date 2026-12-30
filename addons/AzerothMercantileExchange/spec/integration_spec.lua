@@ -649,7 +649,7 @@ describe("addon in a stubbed client", function()
         env.sellPrices[4306] = 100000 -- a vendor pays more than a listing nets: VENDOR
       end)
       local api = AzerothMercantileExchange.API.v1
-      assert.are.equal(2, (api.GetVersion()))
+      assert.are.equal(3, (api.GetVersion()))
       assert.is_true(api.IsReady())
       local index = ns.AME:FactionIndex()
       local q = ns.Quote.For(ns.AME:FactionShard(), index, { fresh = false })
@@ -889,6 +889,103 @@ describe("addon in a stubbed client", function()
       assert.is_true(api.RemoveShoppingList("ADA: Alts"))
       assert.is_nil(find("ADA: Alts"))
       assert.is_nil(api.RemoveShoppingList("ADA: Alts"))
+    end)
+
+    -- one of your characters knows Linen Bandage (two linen, two bandages a craft here)
+    local function bandager(mine)
+      AME_DB.crafting = {
+        catalog = {
+          [129] = { name = "First Aid", at = 1, recipes = { [3275] = { out = 1251, min = 2, r = { { 2589, 2 } } } } },
+        },
+        chars = {
+          [mine and ns.Trading.CharKey() or "Elsewhere:Alt"] = {
+            professions = { [129] = { at = 1, learned = { [3275] = true } } },
+          },
+        },
+      }
+    end
+
+    it("queues crafts for other addons through the public API", function()
+      seeded()
+      local api = AzerothMercantileExchange.API.v1
+      assert.are.equal(3, (api.GetVersion()))
+      assert.is_false((api.CanCraft(1251)))
+      assert.is_nil((api.QueueCraft(1251, 5)))
+      bandager(true)
+      local calls = 0
+      api.RegisterForCrafting("spec", function()
+        calls = calls + 1
+      end)
+      assert.are.same({ true, true }, { api.CanCraft(1251) })
+      assert.are.equal(6, api.QueueCraft("item:1251", 5)) -- whole crafts, two each
+      assert.are.equal(6, api.GetQueued(1251))
+      assert.are.same({ { recipe = 3275, count = 3 } }, AME_DB.craftQueue.items)
+      assert.are.equal(1, calls)
+      assert.is_nil((api.QueueCraft(1251, 0)))
+      assert.is_nil((api.QueueCraft("nonsense", 1)))
+      api.UnregisterForCrafting("spec")
+      bandager(false)
+      assert.are.same({ true, false }, { api.CanCraft(1251) })
+    end)
+
+    it("reads what ROSE is short of, for the open profession, less what is queued", function()
+      seeded()
+      bandager(true)
+      local R = ns.Restock
+      assert.are.same({}, R.Rows(129))
+      _G.ReagentOrderingAndSupplyExchange = {
+        API = {
+          v1 = {
+            GetList = function()
+              return {
+                { item = 1251, keep = 20, have = 5, short = 15, craft = true },
+                { item = 2589, keep = 20, have = 5, short = 15, craft = true }, -- nobody makes linen
+              }
+            end,
+          },
+        },
+      }
+      finally(function()
+        _G.ReagentOrderingAndSupplyExchange = nil
+      end)
+      assert.are.same({ { item = 1251, have = 5, keep = 20, short = 15, queued = 0, left = 15 } }, R.Rows(129))
+      assert.are.same({}, R.Rows(164)) -- another profession's window
+      assert.are.equal(4, R.Queue(1251, 3, 129))
+      assert.are.equal(11, R.Rows(129)[1].left)
+      R.Queue(1251, 11, 129)
+      assert.are.same({}, R.Rows(129))
+      assert.are.equal(0, R.For(1251).left)
+      -- an error in ROSE costs only its lines
+      _G.ReagentOrderingAndSupplyExchange.API.v1.GetList = error
+      assert.are.same({}, R.Rows(129))
+    end)
+
+    it("the materials tracker follows the queue until it is stopped", function()
+      seeded()
+      bandager(true)
+      local T = ns.CraftTracker
+      SlashCmdList.AZEROTHMERCANTILEEXCHANGE("materials") -- nothing queued: says so, opens nothing
+      assert.is_false(T.On())
+      ns.Restock.Queue(1251, 4)
+      SlashCmdList.AZEROTHMERCANTILEEXCHANGE("materials")
+      assert.is_true(T.On())
+      assert.is_true(T.frame:IsShown())
+      assert.are.equal(T.Height(T.State()), T.frame:GetHeight())
+      env:fire("PLAYER_REGEN_DISABLED")
+      assert.is_false(T.frame:IsShown())
+      env:fire("PLAYER_REGEN_ENABLED")
+      env:advance(1)
+      assert.is_true(T.frame:IsShown())
+      ns.CraftQueue.New(AME_DB.craftQueue):Clear()
+      env:advance(1)
+      assert.is_false(T.frame:IsShown()) -- nothing queued, still tracking
+      assert.is_true(T.On())
+      ns.Restock.Queue(1251, 4)
+      env:advance(1)
+      assert.is_true(T.frame:IsShown())
+      T.renderer.ctx:Dispatch("stop")
+      assert.is_false(T.On())
+      assert.is_false(T.frame:IsShown())
     end)
 
     it("after login, item facts for the market index load in the background", function()

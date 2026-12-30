@@ -21,8 +21,9 @@ read_globals = {
   "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo", "UIErrorsFrame", "UISpecialFrames", "MerchantFrame",
   "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "NUM_BAG_SLOTS", "Enum", "PlaySound", "SOUNDKIT", "DEFAULT_CHAT_FRAME",
   "InCombatLockdown", "UnitName", "GetCurrentKeyBoardFocus",
+  "AzerothMercantileExchange", -- its public API (Core/Craft.lua)
 }
 
-globals = { "SlashCmdList", "SLASH_ROSE1", "ROSE_DB", "ROSE_CharDB" }
+globals = { "SlashCmdList", "SLASH_ROSE1", "ROSE_DB", "ROSE_CharDB", "ReagentOrderingAndSupplyExchange" }
 
 files["spec/**"] = { std = "+busted", globals = { "_G" } }

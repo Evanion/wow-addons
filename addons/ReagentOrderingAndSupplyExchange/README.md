@@ -8,6 +8,8 @@ stocked.
   goes. By itself, or after one click when "Buy at vendors without asking" is off.
 - **At the bank**: what it holds of the list moves to your bags up to Keep.
 - **In a capital**: one line on screen and in chat with what is low, once per visit.
+- **With Azeroth Mercantile Exchange (AME)**: "Queue in AME" puts what you are short of and can craft on AME's craft
+  queue. Untick Craft on an item to leave it out.
 
 Open it with the minimap button or `/rose`. Add an item by dropping it on the window, Shift-clicking it while the
 window is open, picking it from "In your bags", or `/rose [item link]`. Right-click the minimap button to switch

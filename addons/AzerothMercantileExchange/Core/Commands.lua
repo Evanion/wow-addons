@@ -131,6 +131,8 @@ SlashCmdList.AZEROTHMERCANTILEEXCHANGE = function(msg)
     ns.App:Go("sharing")
   elseif cmd == "session" and ns.SessionTracker then
     ns.SessionTracker.Toggle() -- what this outing has gathered and looted
+  elseif (cmd == "materials" or cmd == "track") and ns.CraftTracker then
+    ns.CraftTracker.Toggle() -- what the craft queue still needs
   elseif cmd == "" then
     ns.App:Toggle()
   elseif cmd == "help" then
@@ -138,7 +140,7 @@ SlashCmdList.AZEROTHMERCANTILEEXCHANGE = function(msg)
       L["/ame - open the window  ·  /ame <item link> - chart an item  ·  Shift-click an item on the Item tab - chart it"]
     )
     say(
-      L["/ame item <link> - print history  ·  /ame scan  ·  /ame status  ·  /ame selftest  ·  /ame backfill  ·  /ame config  ·  /ame sync  ·  /ame who <item>  ·  /ame session"]
+      L["/ame item <link> - print history  ·  /ame scan  ·  /ame status  ·  /ame selftest  ·  /ame backfill  ·  /ame config  ·  /ame sync  ·  /ame who <item>  ·  /ame session  ·  /ame materials"]
     )
   elseif itemIDFrom(msg) then
     ns.App:Go("item", { item = itemIDFrom(msg) })

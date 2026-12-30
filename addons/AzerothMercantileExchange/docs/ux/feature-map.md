@@ -96,7 +96,8 @@ gap. Taken from a code read at c83b352 (Nov 2026).
 | Feature | Stories | Notes |
 |---|---|---|
 | Profession row profit, bar | CRAFT-1, CRAFT-3 | |
-| Craft queue panel, Craft next | CRAFT-2 | |
+| Craft queue panel, Craft next | CRAFT-2, CRAFT-11 | |
+| Materials tracker | CRAFT-10 | `/ame materials`, or Track materials on the craft queue panel |
 | Who can make it popup | ASK-1, ASK-7 | See Find a crafter |
 | Vendor "For your lists" panel | BUY-8 | Buys only |
 | Mailbox invoice reading | WEALTH-2, SELL-1 (calibration) | Invisible |

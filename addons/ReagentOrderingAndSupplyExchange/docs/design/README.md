@@ -10,7 +10,7 @@ in-game screenshot matches its board.
 
 | Board | Stories |
 |---|---|
-| The window | S1-S4, S9, S10 |
+| The window | S1-S4, S9-S11 |
 | Ask before buying | S6 |
 | Minimap button and tooltip | S1, S9 |
 | In your bags | S2 |

@@ -403,6 +403,83 @@ local MAT_COLS = {
   { key = "source", label = L["Source"], width = 150, format = "tag" },
 }
 
+-- A recipe for an item on ROSE's list: Make starts at what is short and not queued yet. Only when the pick or that
+-- number changes, so a count you type stays.
+local function prefill(recipe, stock)
+  local crafts = stock and stock.left > 0 and math.ceil(stock.left / math.max(1, recipe.made or 1)) or nil
+  local key = recipe.id .. ":" .. tostring(crafts)
+  if Side.filled == key then
+    return
+  end
+  if crafts then
+    Side.count = crafts
+  elseif Side.filledCount then
+    Side.count = 1 -- the last count was ROSE's, not yours
+  end
+  Side.filled, Side.filledCount = key, crafts
+end
+
+local MAX_RESTOCK = 6
+
+-- what ROSE's list is short of that the open profession makes, with a button that queues all of it
+local function restock(kids)
+  local rows = ns.Restock and ns.Restock.Rows(Side.OpenProfession()) or {}
+  if #rows == 0 then
+    return
+  end
+  kids[#kids + 1] = {
+    id = "side.roseHead",
+    type = "row",
+    props = { gap = 6, align = "center" },
+    meta = { h = 24 },
+    children = {
+      {
+        id = "side.roseTitle",
+        type = "text",
+        props = { text = L["Restock from ROSE"], font = "display", size = 15 },
+        meta = { grow = 1 },
+      },
+      {
+        id = "side.roseQueue",
+        type = "button",
+        props = {
+          label = #rows == 1 and L["Queue"] or #rows == 2 and L["Queue both"] or L["Queue all"],
+          action = "restockAll",
+        },
+      },
+    },
+  }
+  local n = #rows > MAX_RESTOCK and MAX_RESTOCK - 1 or #rows
+  for i = 1, n do
+    local r = rows[i]
+    local id = "side.rose" .. i
+    kids[#kids + 1] = {
+      id = id,
+      type = "row",
+      props = { gap = 6, align = "center" },
+      meta = { h = 18 },
+      children = {
+        { id = id .. ".n", type = "text", props = { text = tostring(r.left) } },
+        { id = id .. ".item", type = "itemlink", props = { item = r.item, size = 12 } },
+        {
+          id = id .. ".have",
+          type = "text",
+          props = { text = L["· %d of %d in your bags"]:format(r.have, r.keep), color = "dim" },
+        },
+      },
+    }
+  end
+  if n < #rows then
+    kids[#kids + 1] = {
+      id = "side.roseMore",
+      type = "text",
+      props = { text = L["and %d more"]:format(#rows - n), color = "dim" },
+      meta = { h = 18 },
+    }
+  end
+  kids[#kids + 1] = { id = "side.roseRule", type = "divider", meta = { h = 1 } }
+end
+
 -- the frame's tree (board CraftQueue)
 function Side.Tree()
   local f = Screen.Facts()
@@ -432,6 +509,8 @@ function Side.Tree()
   local recipe = picked()
   local PB = ns.ProfessionBar
   if recipe and PB and PB.Summary and f.craft then
+    local stock = ns.Restock and ns.Restock.For(recipe.product)
+    prefill(recipe, stock)
     local count = Side.count or 1
     local ok, s = pcall(PB.Summary, recipe, f.craft, count, PB.Unclaimed and PB.Unclaimed() or nil, f.quote)
     s = ok and s or {}
@@ -463,6 +542,22 @@ function Side.Tree()
       },
       meta = { h = 18 },
     }
+    if stock then
+      local rest = stock.left > 0 and L[", %d short"]:format(stock.left) or ""
+      if stock.queued > 0 then
+        rest = L[", %d queued"]:format(stock.queued) .. rest
+      end
+      kids[#kids + 1] = {
+        id = "side.rose",
+        type = "text",
+        props = {
+          text = Kit.Color("dim", L["On your ROSE list:"] .. " ")
+            .. L["%d of %d in your bags"]:format(stock.have, stock.keep)
+            .. Kit.Color("dim", rest),
+        },
+        meta = { h = 18 },
+      }
+    end
     -- the primary action on a row of its own with its count, the rest on the row under it (board CraftQueue)
     local primary = { { key = "sideQueue", label = L["Queue %d"]:format(count), variant = "primary" } }
     local more = { { key = "sideList", label = L["Reagents to a list"] .. (W.ARROW_DOWN or "") } }
@@ -513,6 +608,7 @@ function Side.Tree()
     }
   end
   kids[#kids + 1] = { id = "side.rule", type = "divider", meta = { h = 1 } }
+  restock(kids)
 
   local q = CP.Queue(f)
   kids[#kids + 1] = {
@@ -601,6 +697,7 @@ function Side.Tree()
       meta = { h = 24 },
       children = {
         { id = "side.missing", type = "button", props = { label = L["Missing to a list"], action = "buyMissing" } },
+        Screen.TrackButton("side.track"),
         { id = "side.clear", type = "button", props = { label = L["Clear"], action = "clear" } },
       },
     }
@@ -627,6 +724,14 @@ Side.actions = {
   end,
   openInAME = function()
     Side.OpenInAME()
+  end,
+  restockAll = function()
+    local profession = Side.OpenProfession()
+    for _, r in ipairs(ns.Restock.Rows(profession)) do
+      ns.Restock.Queue(r.item, r.left, profession)
+    end
+    Screen.Dirty()
+    Side:Render()
   end,
   sideMake = function(_, p)
     local recipe = p.recipe and ns.Recipes.Get(p.recipe)
@@ -745,6 +850,12 @@ function Side.Start()
   end)
   hookPB()
   hookGame()
+  -- ROSE's list was edited, or a craft queued from its window
+  local rose = ns.Restock and ns.Restock.Rose()
+  if rose and rose.RegisterForUpdates then
+    rose.RegisterForUpdates("AzerothMercantileExchange", changed)
+  end
+  ns.Events.On("QueueChanged", changed)
 end
 
 -- combat is over: what it held back. The takeover only if the game's window is still open (and AME still wanted)

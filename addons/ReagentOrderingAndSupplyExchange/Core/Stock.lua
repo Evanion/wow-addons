@@ -1,6 +1,6 @@
 -- The stocking rules (pure: no game calls; docs/spec.md, "Stocking rules").
 --
---   entry      { id, keep, low, buy, bank }   one item on the list
+--   entry      { id, keep, low, buy, bank, craft }   one item on the list
 --   have       { [itemID] = units in the bags }
 --   Stock.DefaultLow(keep) -> a quarter of keep, rounded up
 --   Stock.Entry(id, keep) -> a new entry       Stock.Clean(entry) -> the entry with whole, sane numbers
@@ -14,6 +14,9 @@
 --       slots  { { id, bag, slot, count } }    what the open bank holds
 --       space  { free = empty bag slots, room = { [id] = units that fit on started stacks }, max = { [id] = stack } }
 --       moves  { { id, bag, slot, count, whole } }            rows { { id, want, units, partial = "bags" } }
+--   Stock.Crafts(entries, have, can, queued) -> rows { { id, units } }, waiting
+--       can(id): one of yours can make it   queued(id) -> units on the craft queue already
+--       waiting: how many short items the queue covers
 --   Stock.Cost(entries, have, prices) -> copper to fill everything a vendor may fill, known = how many are priced
 local _, ns = ...
 
@@ -36,6 +39,7 @@ function Stock.Clean(entry)
   entry.low = whole(entry.low == nil and Stock.DefaultLow(entry.keep) or entry.low, 0, entry.keep)
   entry.buy = entry.buy ~= false
   entry.bank = entry.bank ~= false
+  entry.craft = entry.craft ~= false
   return entry
 end
 
@@ -177,6 +181,22 @@ function Stock.Withdrawals(entries, have, slots, space)
     end
   end
   return moves, rows
+end
+
+function Stock.Crafts(entries, have, can, queued)
+  local rows, waiting = {}, 0
+  for _, e in ipairs(entries or {}) do
+    local want = Stock.Short(e, have)
+    if e.craft and want > 0 and can(e.id) then
+      local units = want - (queued(e.id) or 0)
+      if units > 0 then
+        rows[#rows + 1] = { id = e.id, units = units }
+      else
+        waiting = waiting + 1
+      end
+    end
+  end
+  return rows, waiting
 end
 
 function Stock.Cost(entries, have, prices)

@@ -1139,6 +1139,34 @@ describe("Crafting", function()
       Side.frame:Show()
       Side:Render()
       assert.is_not_nil(Side.renderer:Frame("side.next"))
+      assert.is_not_nil(ns.Layout.Find(Side.Tree(), "side.track"))
+      -- with ROSE: the picked recipe's line and its count, and what the open profession still has to queue
+      local left, queued = 15, {}
+      ns.Restock = {
+        For = function()
+          return { have = 5, keep = 20, short = 15, queued = 15 - left, left = left }
+        end,
+        Rows = function()
+          return left > 0 and { { item = 13444, have = 5, keep = 20, left = left } } or {}
+        end,
+        Queue = function(item, units)
+          queued[#queued + 1] = { item, units }
+          left = 0
+        end,
+      }
+      local tree = Side.Tree()
+      assert.same({}, ns.Layout.Validate(tree))
+      assert.truthy(ns.Layout.Find(tree, "side.rose").props.text:find("5 of 20 in your bags", 1, true))
+      assert.equals(15, ns.Layout.Find(tree, "side.make").props.count)
+      assert.equals("Queue", ns.Layout.Find(tree, "side.roseQueue").props.label)
+      Side.count = 4 -- typed: kept while nothing changes
+      assert.equals(4, ns.Layout.Find(Side.Tree(), "side.make").props.count)
+      Side.actions.restockAll()
+      assert.same({ { 13444, 15 } }, queued)
+      tree = Side.Tree()
+      assert.is_nil(ns.Layout.Find(tree, "side.roseHead"))
+      assert.equals(1, ns.Layout.Find(tree, "side.make").props.count)
+      ns.Restock = nil
       facts.plan, facts.queue = nil, { items = {} }
       ns.ProfessionBar.selected = nil
       assert.same({}, ns.Layout.Validate(Side.Tree()))

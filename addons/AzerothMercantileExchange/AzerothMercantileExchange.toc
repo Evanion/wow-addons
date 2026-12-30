@@ -72,6 +72,7 @@ Core\CommerceData.lua
 Core\Commerce.lua
 Core\Crafting.lua
 Core\CraftQueue.lua
+Core\Restock.lua
 Core\AHSearch.lua
 Core\AHBrowse.lua
 Core\Crafters.lua
@@ -158,6 +159,7 @@ Core\UI\Launcher.lua
 Core\UI\Pending.lua
 Core\UI\Vendor.lua
 Core\UI\SessionTracker.lua
+Core\UI\CraftTracker.lua
 Core\UI\Baganator.lua
 Core\Dev\Profiler.lua
 Core\Dev\LagProbe.lua

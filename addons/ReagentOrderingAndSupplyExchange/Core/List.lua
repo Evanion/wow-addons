@@ -2,7 +2,8 @@
 -- (ROSE_CHANGED), so the window, the minimap button and the buy box follow.
 --
 --   List.Add(id) -> true when added     keep starts at what the bags hold (at least 1)
---   List.Remove(id)                     List.Set(id, field, value)   field: "keep" | "low" | "buy" | "bank"
+--   List.Remove(id)                     List.Set(id, field, value)   field: "keep" | "low" | "buy" | "bank" |
+--                                                                        "craft"
 --   List.Setting(key, value)            List.Items() -> the entries
 local _, ns = ...
 local Stock = ns.Stock

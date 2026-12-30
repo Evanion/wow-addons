@@ -150,6 +150,20 @@ local function kvCard(id, title, list)
 end
 Screen.KvCard = kvCard
 
+-- Track materials: the small frame out in the world that counts what the queue needs (Core/UI/CraftTracker.lua)
+function Screen.TrackButton(id, empty)
+  local on = ns.CraftTracker and ns.CraftTracker.On()
+  return {
+    id = id,
+    type = "button",
+    props = {
+      label = on and L["Stop tracking"] or L["Track materials"],
+      action = "track",
+      variant = empty and not on and "disabled" or nil,
+    },
+  }
+end
+
 local NEED_COLS = {
   { key = "item", label = L["Reagent"], width = 130, item = true },
   { key = "need", label = L["Need"], width = 40, format = "count" },
@@ -1092,6 +1106,9 @@ Screen.actions = {
     app:Set({ filter = "queued", selected = false })
   end,
   buyMissing = buyMissing,
+  track = function()
+    ns.CraftTracker.Toggle()
+  end,
   stepRow = function(app, p)
     app:Set({ selected = p.key })
   end,
