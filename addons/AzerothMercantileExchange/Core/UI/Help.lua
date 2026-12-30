@@ -1398,6 +1398,19 @@ function Help.Articles()
               L["Clear"],
               L["empties the queue."],
             }),
+            H(L["Out gathering"]),
+            L["Track materials opens a small frame that counts what the queue needs as you loot it. Drag it anywhere. It hides in combat and while nothing is queued."],
+            UL(
+              L["What's still missing is at the top. A count turns green when you have enough, and chat says so when you have everything."],
+              L["Your bank, mailbox and other characters count too; a note says how many aren't in your bags."],
+              L["Stop tracking puts it away. /ame materials does both."]
+            ),
+            H(L["Restocking with ROSE"]),
+            L["With the ROSE addon installed, what you keep stocked and can craft can go on the queue as soon as it runs short:"],
+            UL(
+              L["Queue in AME, in ROSE's window, queues everything ticked under Craft that is short."],
+              L["Beside the game's profession window, Restock from ROSE does the same for the profession you have open, and picking a recipe on your ROSE list fills in how many to make."]
+            ),
             L["Under the other Crafting lists, the Queued strip shows what's queued and what's left to buy: click it for the queue."],
           },
         },

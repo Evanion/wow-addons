@@ -116,6 +116,8 @@ frame, the profession window, a vendor, the mailbox, their bags, or the AME wind
 | CRAFT-7 | Crafter | sell what I just crafted without hunting for it | crafting turns into gold | ✗ | No link from crafting to selling |
 | CRAFT-8 | Crafter | get recipes recorded without opening every profession on every alt | the data is there from day one | ◐ | Must open each window once; no checklist |
 | CRAFT-9 | Crafter | craft a quantity (not one) from Top earners | I plan a real batch | ✗ | Always 1 |
+| CRAFT-10 | Crafter | see out in the world what my queued crafts still need, counted as I loot | I know when I have enough | ✓ | Materials tracker |
+| CRAFT-11 | Crafter | queue what ROSE says I am short of | my own consumables get made | ✓ | Craft queue panel, ROSE's window |
 
 ## ASK: I need someone to craft or enchant for me
 

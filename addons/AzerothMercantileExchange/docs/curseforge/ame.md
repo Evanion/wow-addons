@@ -32,7 +32,7 @@ To trade between auction houses, compare Alliance, Horde and goblin prices side 
 
 Open each profession once per character and AME remembers the recipes. From there it ranks them by profit at current prices, tells you whether the materials you hold are worth more raw or crafted, and finds the cheapest way to reach a skill level you pick. It also lists recipes on the auction house that one of your characters could learn, ranked by how fast they pay back, and checks who in your guild already knows each one.
 
-In the profession window you get the profit on every recipe and a craft queue. The queue makes the parts first, tells you where each material comes from (bags, bank, an alt, a guild bank, a vendor or the auction house), and has a Craft next button.
+In the profession window you get the profit on every recipe and a craft queue. The queue makes the parts first, tells you where each material comes from (bags, bank, an alt, a guild bank, a vendor or the auction house), and has a Craft next button. Track materials keeps a small count on screen while you gather, so you know when you have enough.
 
 Need something made? Search an item or enchant to see which guildmates or trusted players can craft it, and whisper them with the recipe linked.
 

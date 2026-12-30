@@ -1,6 +1,6 @@
 -- AME's public API for other addons (and WeakAuras, macros): what AME knows about an item at your faction's auction
--- house, the numbers its own tooltip and tabs show, and shopping lists another addon can fill (a gear planner's
--- missing items). Only the shopping-list functions change AME's data.
+-- house, the numbers its own tooltip and tabs show, shopping lists another addon can fill (a gear planner's missing
+-- items), and the craft queue. Only the shopping-list functions and QueueCraft change AME's data.
 --
 --   local ame = AzerothMercantileExchange and AzerothMercantileExchange.API and AzerothMercantileExchange.API.v1
 --
@@ -8,7 +8,7 @@
 -- link prices that suffix. Prices are copper. nil means AME doesn't know (no scan has seen the item yet, or the
 -- market index is still loading after login - IsReady()).
 --
---   v1.GetVersion() -> 2, addon version ("0.4.1")   (2: the shopping-list functions below)
+--   v1.GetVersion() -> 3, addon version ("0.4.1")   (2: the shopping lists below; 3: the craft queue)
 --   v1.IsReady() -> true once your faction's market index is loaded
 --   v1.GetMarketPrice(item) -> the market price (the day's average listing price)
 --   v1.GetWorth(item) -> copper, where   what one you hold is worth: the better of listing it ("ah", after the cut
@@ -30,12 +30,20 @@
 --   v1.GetShoppingList(name) -> { [itemKey] = need, ... } (a copy) or nil when there is no such list
 --   v1.RemoveShoppingList(name) -> true
 --   v1.OpenShoppingList(name) -> true: opens AME's window at the list
+--
+-- The craft queue (Crafting, Queued), by the item made and in units of it:
+--   v1.CanCraft(item) -> true, mine   when one of your characters is recorded as knowing a recipe for it (mine: this
+--                                     one does), else false
+--   v1.GetQueued(item) -> units the queued crafts will make of it
+--   v1.QueueCraft(item, units) -> units queued (whole crafts, so perhaps a few more), or nil, why
+--   v1.RegisterForCrafting(owner, callback) -> callback() whenever the queue or your characters' recipes changed;
+--        v1.UnregisterForCrafting(owner) ends it
 local _, ns = ...
 
 local API = { v1 = {} }
 ns.API = API
 local v1 = API.v1
-v1.VERSION = 2
+v1.VERSION = 3
 
 -- item ID / link / item string -> AME's item key (ns.ItemKey)
 local function keyOf(item)
@@ -166,13 +174,17 @@ function v1.UnregisterForUpdates(owner)
   listeners[owner] = nil
 end
 
-function API.Notify()
-  for owner, fn in pairs(listeners) do
+local function notify(list)
+  for owner, fn in pairs(list) do
     local ok, err = pcall(fn)
     if not ok and ns.AME and ns.AME.ReportError then
       ns.AME:ReportError("API listener " .. tostring(owner), err)
     end
   end
+end
+
+function API.Notify()
+  notify(listeners)
 end
 
 if ns.Events then
@@ -316,6 +328,44 @@ function v1.OpenShoppingList(name)
   end
   app:Go(app.screens.market and "market" or app:TabScreen("market"), { mode = "lists", list = "shop:" .. i })
   return true
+end
+
+-- ---------------------------------------------------------------------------------------- the craft queue
+
+function v1.CanCraft(item)
+  local id, mine = ns.Restock.Recipe(keyOf(item))
+  return id ~= nil, mine or false
+end
+
+function v1.GetQueued(item)
+  return ns.Restock.Queued(keyOf(item))
+end
+
+function v1.QueueCraft(item, units)
+  local key = keyOf(item)
+  if not key then
+    return nil, "bad item"
+  end
+  return ns.Restock.Queue(key, units)
+end
+
+local crafting = {}
+
+function v1.RegisterForCrafting(owner, callback)
+  assert(owner ~= nil and type(callback) == "function", "RegisterForCrafting(owner, callback)")
+  crafting[owner] = callback
+end
+
+function v1.UnregisterForCrafting(owner)
+  crafting[owner] = nil
+end
+
+local function craftingChanged()
+  notify(crafting)
+end
+if ns.Events then
+  ns.Events.On("QueueChanged", craftingChanged)
+  ns.Events.On("RecipesChanged", craftingChanged)
 end
 
 _G.AzerothMercantileExchange = { API = { v1 = v1 } }
