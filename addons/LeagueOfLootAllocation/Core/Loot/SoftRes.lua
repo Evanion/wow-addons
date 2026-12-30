@@ -5,14 +5,22 @@
 --   SoftRes.Read(text, inflate) -> sr, or nil and why
 --     sr = { id, url, t, by = { [player] = { [itemId] = times } }, names = { [lower name] = player },
 --            items = { [itemId] = { player, ... } }, hard = { [itemId] = { for, note } }, plus = { [player] = n },
---            count, players }
+--            count, players, max, pageMax, paged }   max: how many each may have; pageMax: the page's number, when it
+--            says one; paged: read from a page
 --   SoftRes.Who(sr, id) -> { player, ... }, by name    SoftRes.Of(sr, player) -> { { id, times } }, by id
 --   SoftRes.Relink(sr, raid, classes) -> { { typed, name } } newly matched: a reserver who is not in the raid under the
 --                                  name they typed gets their raider's, when only one fits (sr.typed[name] = typed)
 --   SoftRes.Missing(sr, raid) -> the players in the raid with no reserve, by name
 --   SoftRes.Raid(sr, raid, plus) -> { { name, plus, n } }, those without a reserve first, and the same for those who
 --                                   reserved and are not in the raid, by name; n: how many they reserved
---   SoftRes.Reminder(sr, raid) -> the lines for raid chat: who has no reserve, the page, and !sr
+--   SoftRes.Reminder(sr, raid, locked) -> the lines for raid chat: who has no reserve, the page, and !sr
+--   Reserves by whisper ("!sr" and item links), kept apart so that a new paste does not lose them:
+--   SoftRes.Empty() -> sr with nothing in it           SoftRes.Linked(text) -> the item ids linked in it, each once
+--   SoftRes.Most(sr) -> the most items one player has reserved, 0 when nobody has
+--   SoftRes.Whisper(sr, player, ids, t): these are their reserves now (sr.whispers[player] = { ids, t, page, typed })
+--   SoftRes.Carry(sr, old, t) -> changed, lost: the whispers of the list before it go on top of a new paste.
+--     changed: whose reserves on the page are newer; lost: how many whispers were for another raid's page
+--   SoftRes.Lines(start, parts, finish) -> chat lines of at most 255 bytes, no item link cut in two
 --   SoftRes.Base64(text) -> bytes or nil               SoftRes.Json(text) -> value or nil
 local _, ns = ...
 
@@ -229,6 +237,9 @@ local function fromData(data)
   sr.id = meta.id and tostring(meta.id) or nil
   sr.url = type(meta.url) == "string" and meta.url or (sr.id and ("https://softres.it/raid/" .. sr.id)) or nil
   sr.t = tonumber(meta.updated_at or meta.updatedAt)
+  local max = tonumber(meta.maxReservesPerPlayer)
+  sr.pageMax = max and max > 0 and math.floor(max) or nil
+  sr.max = sr.pageMax
   for _, e in ipairs(data.softreserves) do
     if type(e) == "table" and type(e.name) == "string" then
       for _, it in ipairs(type(e.items) == "table" and e.items or {}) do
@@ -318,6 +329,7 @@ function SoftRes.Read(text, inflate)
   if sr.count == 0 then
     return nil, "no one has reserved anything in it"
   end
+  sr.paged = true
   return sr
 end
 
@@ -365,6 +377,132 @@ function SoftRes.Of(sr, player)
     return a.id < b.id
   end)
   return out
+end
+
+-- ------------------------------------------------------------------------------------------- by whisper
+
+local WHISPER_TIME = 12 * 3600 -- an older whisper was for another raid
+
+function SoftRes.Empty()
+  return new()
+end
+
+function SoftRes.Most(sr)
+  local most = 0
+  for _, items in pairs(sr.by) do
+    local n = 0
+    for _, times in pairs(items) do
+      n = n + times
+    end
+    most = math.max(most, n)
+  end
+  return most
+end
+
+function SoftRes.Linked(text)
+  local out, seen = {}, {}
+  for id in text:gmatch("|Hitem:(%d+)") do
+    id = tonumber(id)
+    if not seen[id] then
+      seen[id] = true
+      out[#out + 1] = id
+    end
+  end
+  return out
+end
+
+-- a player's reserves become these
+local function put(sr, player, ids)
+  local real = sr.names[player:lower()]
+  if real then
+    for id, times in pairs(sr.by[real]) do
+      sr.count = sr.count - times
+      local who = sr.items[id]
+      for i = #who, 1, -1 do
+        if who[i] == real then
+          table.remove(who, i)
+        end
+      end
+      if #who == 0 then
+        sr.items[id] = nil
+      end
+    end
+    sr.by[real], sr.names[player:lower()] = nil, nil
+    sr.players = sr.players - 1
+  end
+  for _, id in ipairs(ids) do
+    add(sr, real or player, id)
+  end
+end
+
+-- what a list says a player reserved, as one text to compare; "" for nothing
+local function said(sr, player)
+  local out = {}
+  for _, r in ipairs(SoftRes.Of(sr, player)) do
+    out[#out + 1] = r.id .. "x" .. r.times
+  end
+  return table.concat(out, ",")
+end
+
+function SoftRes.Whisper(sr, player, ids, t)
+  sr.whispers = sr.whispers or {}
+  local before = sr.whispers[player]
+  local page -- what softres.it said when they whispered; nil when no page was read yet
+  if before then
+    page = before.page
+  elseif sr.paged then
+    page = said(sr, player)
+  end
+  sr.whispers[player] = { ids = ids, t = t, page = page, typed = sr.typed and sr.typed[player] }
+  put(sr, player, ids)
+end
+
+function SoftRes.Carry(sr, old, t)
+  local changed, lost = {}, 0
+  local other = old and old.id and sr.id and old.id ~= sr.id
+  for player, w in pairs(old and old.whispers or {}) do
+    if t - w.t < WHISPER_TIME then
+      local on = sr.names[player:lower()] or (w.typed and sr.names[w.typed:lower()]) or player
+      local page = said(sr, on)
+      if other then
+        lost = lost + 1
+      elseif w.page and page ~= "" and page ~= w.page then
+        -- they changed it on the page after the whisper
+        local whispered = new()
+        put(whispered, player, w.ids)
+        if page ~= said(whispered, player) then
+          changed[#changed + 1] = player
+        end
+      else
+        sr.whispers = sr.whispers or {}
+        sr.whispers[player] = { ids = w.ids, t = w.t, page = page, typed = w.typed }
+        put(sr, on, w.ids)
+      end
+    end
+  end
+  table.sort(changed)
+  return changed, lost
+end
+
+function SoftRes.Lines(start, parts, finish)
+  local lines, line = {}, start
+  for i, part in ipairs(parts) do
+    part = part .. (i < #parts and "," or ".")
+    if #line + 1 + #part > 255 then
+      lines[#lines + 1] = line
+      line = part
+    else
+      line = line .. " " .. part
+    end
+  end
+  if finish and #line + 1 + #finish > 255 then
+    lines[#lines + 1] = line
+    line = finish
+  elseif finish then
+    line = line .. " " .. finish
+  end
+  lines[#lines + 1] = line
+  return lines
 end
 
 -- ------------------------------------------------------------------------------------- names typed wrong
@@ -519,9 +657,17 @@ function SoftRes.Raid(sr, raid, plus)
   return list, away
 end
 
--- Reminder(sr, raid) -> { line, ... }: a heading, the names in short rows (at most four), the page alone on its line,
--- and !sr when the one who says it answers it. First names; the whole name where two in the raid share the first.
-function SoftRes.Reminder(sr, raid)
+-- HowTo(sr) -> how to reserve by whisper, for raid chat
+function SoftRes.HowTo(sr)
+  return ("Whisper me !sr and link %s to reserve."):format(
+    sr.max == 1 and "the item" or ("up to %d items"):format(sr.max)
+  )
+end
+
+-- Reminder(sr, raid, locked) -> { line, ... }: a heading, the names in short rows (at most four), the page alone on its
+-- line, and !sr when the one who says it answers it; locked: nobody can reserve any more, so no page. First names; the
+-- whole name where two in the raid share the first.
+function SoftRes.Reminder(sr, raid, locked)
   local missing = SoftRes.Missing(sr, raid)
   if #missing == 0 then
     return { "Everyone in the raid has soft reserved.", sr.url and ("The list: " .. sr.url) or nil }
@@ -541,10 +687,12 @@ function SoftRes.Reminder(sr, raid)
     end
     lines[#lines + 1] = table.concat(row, ", ")
   end
-  if sr.url then
+  if sr.url and not locked then
     lines[#lines + 1] = "Reserve here: " .. sr.url
   end
-  if sr.mine then
+  if sr.mine and sr.open and not locked then
+    lines[#lines + 1] = SoftRes.HowTo(sr)
+  elseif sr.mine then
     lines[#lines + 1] = "Whisper me !sr to see what you reserved."
   end
   return lines

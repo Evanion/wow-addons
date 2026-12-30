@@ -33,7 +33,7 @@ Prefer the game's own roll frames? Turn the cards off in Settings, or with `/lol
 ## Run your raid's loot
 
 - **Loot council:** raiders answer Want or Pass, officers see each upgrade and vote
-- **Rolls:** soft reserves from softres.it, then main spec, then off spec
+- **Rolls:** soft reserves from softres.it or whispered to you with !sr, then main spec, then off spec
 - **Works with Gargul:** a roll started in one addon opens the other's window too, and your awards go in Gargul's history
 - **No addon? No problem.** Raiders without LOLA can answer in chat
 - **You decide.** A person always makes the final award

@@ -174,7 +174,7 @@ LootWindow.councilHandlers = council
 LootWindow.srOffset, LootWindow.awardOffset, LootWindow.range = 0, 0, "tonight"
 LootWindow.srRaidOffset, LootWindow.plusOffset = 0, 0
 LootWindow.itemView = { offset = 0 } -- the items to hand out: where the list is scrolled to (LootParts.InView)
-local MAX_SR, MAX_SR_PASTE = 14, 9 -- the lists' rows; fewer under the paste box
+local MAX_SR, MAX_SR_PASTE = 14, 9 -- the lists' rows; fewer under the paste box, one less with the lock's line
 LootWindow.playerView = { offset = 0 } -- the picked item's players: where that table is scrolled to, and for which item
 local MAX_PLAYERS = 13 -- rows over the award bar; no more without the bar, or picking a player would move the rows
 
@@ -697,7 +697,8 @@ local function rollsState(db)
 end
 
 local function srMax()
-  return LootWindow.srPaste and MAX_SR_PASTE or MAX_SR
+  local sr = ns.LootRolls.SR()
+  return (LootWindow.srPaste and MAX_SR_PASTE or MAX_SR) - (sr and sr.mine and 1 or 0)
 end
 
 -- the rows of a list that show, at most max: from an offset, kept inside the list
@@ -712,6 +713,9 @@ local function srRaid(s, db)
     local typed = sr.typed and sr.typed[r.name]
     if typed then
       r.label = r.label .. Kit.Color("dim", " (typed " .. typed .. ")")
+    end
+    if sr.whispers and sr.whispers[r.name] then
+      r.label = r.label .. Kit.Color("dim", " (whispered)")
     end
     r.picked = r.name == LootWindow.srWho
     all[#all + 1] = r
@@ -733,6 +737,19 @@ end
 local function srState(db)
   local sr = db.sr
   local s = { has = sr ~= nil, paste = LootWindow.srPaste, text = LootWindow.srText or "", note = LootWindow.srNote }
+  if not sr or sr.mine then
+    local n = 0
+    for _ in pairs(sr and sr.whispers or {}) do
+      n = n + 1
+    end
+    s.whisper = {
+      open = sr and sr.open,
+      locked = ns.LootRolls.Locked() and date("%H:%M", sr.locked) or nil,
+      max = ns.LootRolls.SRMax(),
+      page = sr and sr.pageMax ~= nil,
+      n = n,
+    }
+  end
   if not sr then
     return s
   end
@@ -770,7 +787,8 @@ local function srState(db)
   page, LootWindow.srOffset = inView(ids, LootWindow.srOffset, srMax())
   for i, id in ipairs(page) do
     local names = {}
-    for _, p in ipairs(ns.SoftRes.Who(sr, id)) do
+    local by = ns.SoftRes.Who(sr, id)
+    for _, p in ipairs(by) do
       local times = sr.by[p][id]
       local label = p .. (times > 1 and (" (" .. times .. "x)") or "")
       names[#names + 1] = inRaid[p:lower()] and Kit.Color(nameColor(p), label) or Kit.Color("dim", label .. " (away)")
@@ -779,7 +797,7 @@ local function srState(db)
       names[#names + 1] =
         Kit.Color("text", "hard reserved" .. (sr.hard[id]["for"] and (" for " .. sr.hard[id]["for"]) or ""))
     end
-    s.rows[i] = { id = id, boss = boss(id), who = table.concat(names, ", ") }
+    s.rows[i] = { id = id, boss = boss(id), n = #by, who = table.concat(names, ", ") }
   end
   return s
 end
@@ -851,7 +869,8 @@ local function rollsTabs(c, db)
     c.statusRight = srText .. " \194\183 " .. (on and ("+1s: %d players"):format(plusCount) or "+1s off")
   elseif c.tab == "sr" then
     c.sr = srState(db)
-    c.statusLeft = db.sr and (srText .. ", read " .. date("%H:%M", db.sr.at or now())) or srText
+    c.statusLeft = db.sr and (srText .. (db.sr.paged and ", read " or ", opened ") .. date("%H:%M", db.sr.at or now()))
+      or srText
     c.statusRight = db.sr and db.sr.url or ""
   end
 end
@@ -963,6 +982,19 @@ function council.clearSR()
   LootWindow.srText, LootWindow.srNote, LootWindow.srOffset, LootWindow.srRaidOffset = "", nil, 0, 0
   LootWindow.srPaste, LootWindow.srWho = nil, nil
   LootWindow.Refresh()
+end
+
+function council.srMax(p)
+  ns.LootRolls.SetSRMax(tonumber(p.key))
+end
+
+function council.openSR()
+  ns.LootRolls.OpenSR()
+end
+
+function council.lockSR()
+  LootWindow.srPaste = nil
+  ns.LootRolls.LockSR()
 end
 
 function council.remindSR()

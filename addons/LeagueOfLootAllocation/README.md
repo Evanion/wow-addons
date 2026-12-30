@@ -7,7 +7,8 @@ loot council or rolls for raids.
   has them, and disenchants shared out. They can be turned off, which gives the game's own roll frames back.
 - **Gear**: scores on item tooltips, upgrade arrows, stat weights per spec (Pawn strings in and out), best-in-slot
   lists with where each item drops, and GearScore.
-- **Raid loot**: a loot council with EP/GP, or soft reserves and MS/OS rolls, together with Gargul if the raid runs it.
+- **Raid loot**: a loot council with EP/GP, or soft reserves (softres.it, or whispered with `!sr`) and MS/OS rolls,
+  together with Gargul if the raid runs it.
 
 `LeagueOfLootAllocation_Data` (LoadOnDemand, its own CurseForge project) holds the items, sources, sets and procs,
 generated from the WoWSims "forever" database (MIT) and the game's data tables. Without it the roll cards, raid loot and

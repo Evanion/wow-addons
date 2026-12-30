@@ -2553,22 +2553,24 @@ BOARDS["RollForOwn.dc.html"] = (
 SR_TEXT = "eNptkM1OwzAQhF8F7TkioUACvnFA3Pk5kSha4i0xdexiryuqKO/OprQiSBx3duz5dkYYiFEjI6gRjAYFFX49vD9+EmSQghWhZ95GVed1…"
 
 
-def sr_row(name, quality, boss, who):
+def sr_row(name, quality, boss, who, n):
     return (
         f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}">'
         + cell(0, item(name, quality, 14, 4), grow=True)
         + cell(150, boss, DIM)
-        + cell(260, f"<span>{who}</span>", TEXT)
+        + cell(40, str(n), TEXT, "right")
+        + cell(260, f'<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{who}</span>', TEXT)
         + "</div>"
     )
 
 
-def sr_player(name, cls, plus, n, typed=None, picked=False):
+def sr_player(name, cls, plus, n, typed=None, picked=False, whispered=False):
     return (
         f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}; '
         f'background: {CONTROL if picked else "transparent"}; box-shadow: inset 2px 0 0 {ACCENT_HEX if picked else "transparent"}">'
         + cell(0, f'<span style="color: {CLASS[cls] if cls else DIM}">{name}</span>'
-               + (f'<span style="color: {DIM}">&nbsp;(typed {typed})</span>' if typed else ""), grow=True)
+               + (f'<span style="color: {DIM}">&nbsp;(typed {typed})</span>' if typed else "")
+               + (f'<span style="color: {DIM}">&nbsp;(whispered)</span>' if whispered else ""), grow=True)
         + cell(40, f"+{plus}" if plus else "0", TEXT if plus else DIM, "right")
         + cell(50, str(n) if n else "none", TEXT if n else DOWN, "right")
         + "</div>"
@@ -2580,11 +2582,11 @@ SR_RAID = [
     ("Halric Moor", "WARRIOR", 0, 0), ("Maerin Dell", "PRIEST", 0, 0), ("Oswin Pike", "MAGE", 0, 0),
     ("Tessaly Roe", "WARLOCK", 0, 0), ("Velise Thorn", "SHAMAN", 2, 0), ("Brannoc Vale", "PRIEST", 0, 2),
     ("Dornhelm Ashby", "WARRIOR", 1, 2), ("Kaelith Dawn", "MAGE", 0, 2, "Kaelit Dawn"), ("Orwyn Hale", "PALADIN", 1, 1),
-    ("Ravi Stone", "HUNTER", 0, 2),
+    ("Ravi Stone", "HUNTER", 0, 2, None, False, True),
 ]
 SR_PASTE = (
     f'<div style="height: 16px; flex: none; color: {SOFT}">Paste the soft reserves from softres.it: its Gargul '
-    "export, or its CSV. A new paste replaces the old.</div>"
+    "export, or its CSV. A new paste replaces the old; what raiders whispered stays.</div>"
     f'<div style="height: 64px; flex: none; box-sizing: border-box; padding: 6px 8px; line-height: 16px; font-size: 11px; '
     f'color: {TEXT}; background: {BG}; border: 1px solid {ACCENT_HEX}; overflow: hidden">{SR_TEXT}</div>'
 )
@@ -2594,12 +2596,30 @@ def names(*who):
     return ", ".join(f'<span style="color: {CLASS[c]}">{n}</span>' for n, c in who)
 
 
+# reserves by whisper: "!sr" and the items' links. The number each may reserve is softres.it's when a list was read
+SR_WHISPERS = (
+    '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
+    f'<span style="flex: 1; color: {TEXT}">Reserves by whisper are open'
+    f'<span style="color: {DIM}"> · 2 items each, as on softres.it · 1 raider whispered</span></span>'
+    + button("Lock SRs")
+    + "</div>"
+)
+SR_WHISPER_START = (
+    f'<div style="height: 1px; flex: none; background: {LINE_SOFT}"></div>'
+    f'<div style="height: 16px; flex: none; color: {SOFT}">Or without softres.it: raiders whisper you !sr and link '
+    "the items they want.</div>"
+    '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
+    f'<span style="color: {TEXT}">Items each</span>' + segmented(("1", "2", "3", "4"), "2")
+    + '<span style="flex: 1"></span>' + button("Open whispers", "primary") + "</div>"
+)
+
 SR_BODY = (
     '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
     f'<span style="flex: 1"><span style="color: {DOWN}">8 of 25</span> <span style="color: {TEXT}">have no reserve yet'
     f'</span><span style="color: {DIM}"> · reminded 19:42</span></span>'
     + button("Post missing SRs", "primary") + button("Post the page") + button("New export") + button("Clear")
     + "</div>"
+    + SR_WHISPERS +
     '<div style="flex: 1; min-height: 0; display: flex; gap: 10px">'
     '<div style="width: 330px; flex: none; display: flex; flex-direction: column">'
     + table(
@@ -2608,12 +2628,16 @@ SR_BODY = (
     )
     + '</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
     + table(
-        cell(0, "Item", grow=True) + cell(150, "Drops from") + cell(260, "Reserved by"),
+        cell(0, "Item", grow=True) + cell(150, "Drops from") + cell(40, "SRs", align="right") + cell(260, "Reserved by"),
         [
-            sr_row("Seed of Eternity", "epic", "Anara Chillwind", names(("Brannoc Vale", "PRIEST"), ("Orwyn Hale", "PALADIN"))),
-            sr_row("Featherstorm Longbow", "epic", "Tracker Stillwind", names(("Kaelith Dawn", "MAGE"), ("Ravi Stone", "HUNTER"))),
-            sr_row("Moonwoven Leggings", "epic", "Elder Minderel", f'<span style="color: {DIM}">Wren Ashdown (away)</span>'),
-            sr_row("Band of Sulfuras", "epic", "Ragnaros", names(("Dornhelm Ashby", "WARRIOR"), ("Ravi Stone", "HUNTER"))),
+            sr_row("Seed of Eternity", "epic", "Anara Chillwind", names(("Brannoc Vale", "PRIEST"), ("Orwyn Hale", "PALADIN")), 2),
+            sr_row("Featherstorm Longbow", "epic", "Tracker Stillwind", names(("Kaelith Dawn", "MAGE"), ("Ravi Stone", "HUNTER")), 2),
+            sr_row("Moonwoven Leggings", "epic", "Elder Minderel", f'<span style="color: {DIM}">Wren Ashdown (away)</span>', 1),
+            sr_row("Band of Sulfuras", "epic", "Ragnaros", names(("Dornhelm Ashby", "WARRIOR"), ("Ravi Stone", "HUNTER")), 2),
+            # more than fit: the count says how many
+            sr_row("Staff of Dominance", "epic", "Golemagg the Incinerator", names(
+                ("Isolde Marsh", "MAGE"), ("Perrin Holt", "WARLOCK"), ("Sorrel Finch", "SHAMAN"), ("Tamsin Reed", "DRUID"),
+                ("Yorick Lane", "PRIEST"), ("Zelda Crane", "MAGE")), 6),
         ],
     )
     + "</div></div>"
@@ -2621,7 +2645,7 @@ SR_BODY = (
 
 BOARDS["SoftRes.dc.html"] = (
     "Loot by rolls: soft reserves: the raid, those without one first, a misspelled name matched to its raider; "
-    "a click on a player shows only their items",
+    "a click on a player shows only their items; whispered reserves on top of softres.it's",
     W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Soft reserves", SR_BODY,
@@ -2630,12 +2654,12 @@ BOARDS["SoftRes.dc.html"] = (
 )
 
 BOARDS["SoftResPaste.dc.html"] = (
-    "Loot by rolls: soft reserves before the first paste; New export opens the same above the lists",
+    "Loot by rolls: soft reserves before the first paste, from softres.it or by whisper",
     W + 300,
     LOOT_H,
     loot_window("LOLA · Loot", ROLL_TABS, "Soft reserves", SR_PASTE
                 + '<div style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px">'
-                '<span style="flex: 1"></span>' + button("Import", "primary") + "</div>",
+                '<span style="flex: 1"></span>' + button("Import", "primary") + "</div>" + SR_WHISPER_START,
                 "No soft reserves", "", W + 300, LOOT_H, "Rolls"),
 )
 
@@ -2816,6 +2840,39 @@ BOARDS["RaidChat.dc.html"] = (
     + "</div></div>",
 )
 
+# !sr with items: placed, changed, refused; and a new export that has something newer than the whisper
+BOARDS["SoftResWhisper.dc.html"] = (
+    "Soft reserves by whisper: what raiders write and what LOLA answers",
+    W + 120,
+    310,
+    '<div style="flex: 1; display: flex; flex-direction: column; gap: 0; padding: 12px 14px; '
+    'background: rgba(0, 0, 0, 0.55); font-size: 13px">'
+    + chat_line("Raid", "Thistlewren", "Soft reserves are open, 2 items each. Whisper me !sr and link up to 2 items to "
+                 "reserve.")
+    + chat_line("whispers", "Ravi", f"!sr {chat_link('Featherstorm Longbow')} {chat_link('Band of Sulfuras')}")
+    + chat_line("To", "Ravi", f"LOLA: you reserved {chat_link('Band of Sulfuras')}, {chat_link('Featherstorm Longbow')}. "
+                "To change it, whisper !sr with the new items.")
+    # changed: the new items replace the old
+    + chat_line("whispers", "Ravi", f"!sr {chat_link('Featherstorm Longbow')} {chat_link('Seed of Eternity')}")
+    + chat_line("To", "Ravi", f"LOLA: you reserved {chat_link('Seed of Eternity')}, {chat_link('Featherstorm Longbow')}. "
+                "To change it, whisper !sr with the new items.")
+    + chat_line("whispers", "Orwyn", f"!sr {chat_link('Seed of Eternity')} {chat_link('Band of Sulfuras')} "
+                f"{chat_link('Moonwoven Leggings')}")
+    + chat_line("To", "Orwyn", "LOLA: 2 items at most, you linked 3. Nothing changed.")
+    + chat_line("whispers", "Orwyn", f"!sr {chat_link('Seed of Eternity')}")
+    + chat_line("To", "Orwyn", f"LOLA: you reserved {chat_link('Seed of Eternity')}. You can reserve 1 more: link them "
+                "all in one whisper.")
+    + chat_line("whispers", "Bryn", f"!sr {chat_link('Stranglevine')}")
+    + chat_line("To", "Bryn", f"LOLA: {chat_link('Stranglevine')} is hard reserved. Nothing changed.")
+    # a new export in which their reserves differ from what the page said when they whispered; only you see this
+    + f'<div style="line-height: 20px"><span style="color: {ACCENT_HEX}">LOLA</span>: Ravi Stone changed their reserves on '
+    "softres.it after whispering you: the page counts now.</div>"
+    + chat_line("Raid", "Thistlewren", "Soft reserves are locked. Whisper me !sr to see yours.")
+    + chat_line("whispers", "Bryn", f"!sr {chat_link('Moonwoven Leggings')}")
+    + chat_line("To", "Bryn", "LOLA: soft reserves are locked: you have not reserved anything.")
+    + "</div>",
+)
+
 # rows of the canvas, left to right; each row starts below the tallest board above it, so no two boards overlap
 
 def trade_slot(name=None, quality=None):
@@ -2862,7 +2919,7 @@ ROWS = [
     ["Compare.dc.html", "Sets.dc.html", "Damage.dc.html", "Scales.dc.html", "Import.dc.html", "Settings.dc.html"],
     ["Guide.dc.html", "GearScore.dc.html", "GuideCards.dc.html"],
     ["Want.dc.html", "Council.dc.html", "Prices.dc.html", "Log.dc.html", "Trade.dc.html"],
-    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsAnother.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResPaste.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "AwardMenu.dc.html", "RaidChat.dc.html"],
+    ["Rolls.dc.html", "RollsClosed.dc.html", "RollsAnother.dc.html", "RollsNone.dc.html", "RollForOwn.dc.html", "RollFor.dc.html", "RollForGargul.dc.html", "SoftRes.dc.html", "SoftResPaste.dc.html", "SoftResWhisper.dc.html", "SoftResAsk.dc.html", "Awards.dc.html", "AwardMenu.dc.html", "RaidChat.dc.html"],
     ["CardRoll.dc.html", "CardMissing.dc.html", "CardHeld.dc.html", "CardAfter.dc.html", "CardNames.dc.html",
      "CardSource.dc.html", "CardDisenchant.dc.html", "CardPicker.dc.html", "CardEditMode.dc.html", "CardChat.dc.html"],
 ]
