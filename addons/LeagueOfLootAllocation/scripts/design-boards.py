@@ -2553,12 +2553,13 @@ BOARDS["RollForOwn.dc.html"] = (
 SR_TEXT = "eNptkM1OwzAQhF8F7TkioUACvnFA3Pk5kSha4i0xdexiryuqKO/OprQiSBx3duz5dkYYiFEjI6gRjAYFFX49vD9+EmSQghWhZ95GVed1…"
 
 
-def sr_row(name, quality, boss, who):
+def sr_row(name, quality, boss, who, n):
     return (
         f'<div style="height: {ROW}px; {COLS}; border-bottom: 1px solid {LINE_SOFT}">'
         + cell(0, item(name, quality, 14, 4), grow=True)
         + cell(150, boss, DIM)
-        + cell(260, f"<span>{who}</span>", TEXT)
+        + cell(40, str(n), TEXT, "right")
+        + cell(260, f'<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{who}</span>', TEXT)
         + "</div>"
     )
 
@@ -2627,12 +2628,16 @@ SR_BODY = (
     )
     + '</div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
     + table(
-        cell(0, "Item", grow=True) + cell(150, "Drops from") + cell(260, "Reserved by"),
+        cell(0, "Item", grow=True) + cell(150, "Drops from") + cell(40, "SRs", align="right") + cell(260, "Reserved by"),
         [
-            sr_row("Seed of Eternity", "epic", "Anara Chillwind", names(("Brannoc Vale", "PRIEST"), ("Orwyn Hale", "PALADIN"))),
-            sr_row("Featherstorm Longbow", "epic", "Tracker Stillwind", names(("Kaelith Dawn", "MAGE"), ("Ravi Stone", "HUNTER"))),
-            sr_row("Moonwoven Leggings", "epic", "Elder Minderel", f'<span style="color: {DIM}">Wren Ashdown (away)</span>'),
-            sr_row("Band of Sulfuras", "epic", "Ragnaros", names(("Dornhelm Ashby", "WARRIOR"), ("Ravi Stone", "HUNTER"))),
+            sr_row("Seed of Eternity", "epic", "Anara Chillwind", names(("Brannoc Vale", "PRIEST"), ("Orwyn Hale", "PALADIN")), 2),
+            sr_row("Featherstorm Longbow", "epic", "Tracker Stillwind", names(("Kaelith Dawn", "MAGE"), ("Ravi Stone", "HUNTER")), 2),
+            sr_row("Moonwoven Leggings", "epic", "Elder Minderel", f'<span style="color: {DIM}">Wren Ashdown (away)</span>', 1),
+            sr_row("Band of Sulfuras", "epic", "Ragnaros", names(("Dornhelm Ashby", "WARRIOR"), ("Ravi Stone", "HUNTER")), 2),
+            # more than fit: the count says how many
+            sr_row("Staff of Dominance", "epic", "Golemagg the Incinerator", names(
+                ("Isolde Marsh", "MAGE"), ("Perrin Holt", "WARLOCK"), ("Sorrel Finch", "SHAMAN"), ("Tamsin Reed", "DRUID"),
+                ("Yorick Lane", "PRIEST"), ("Zelda Crane", "MAGE")), 6),
         ],
     )
     + "</div></div>"
