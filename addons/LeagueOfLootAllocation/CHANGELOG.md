@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.7](https://github.com/Evanion/wow-addons/compare/lola-v0.1.6...lola-v0.1.7) (2026-12-30)
+
+
+### New
+
+* **lola:** Crusader and other weapon procs are scored, and recommended where they win ([ba43d8e](https://github.com/Evanion/wow-addons/commit/ba43d8e234f28f051a356ad7b1b88055c68507db))
+
+
+### Fixes
+
+* **lola:** Enhancement's spell damage counts 1.9 instead of 1.38, as simulated ([e31c5e1](https://github.com/Evanion/wow-addons/commit/e31c5e17747590f08c37ff5c5b898759c5b29e33))
+* **lola:** loot from a target whose name the game hides no longer breaks the loot window ([ae6cfbb](https://github.com/Evanion/wow-addons/commit/ae6cfbbdd3ff6c96e18cec3e85b8c5a0effab0dc))
+
 ## [0.1.6](https://github.com/Evanion/wow-addons/compare/lola-v0.1.5...lola-v0.1.6) (2026-12-29)
 
 
