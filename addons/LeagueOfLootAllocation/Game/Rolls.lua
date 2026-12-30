@@ -40,6 +40,9 @@ function LootRolls.DB()
   db.awards = db.awards or {}
   db.rollTime = db.rollTime or Rolls.TIME
   db.disenchanter = type(db.disenchanter) == "string" and db.disenchanter or ""
+  if db.sr and db.sr.id and db.sr.paged == nil then
+    db.sr.paged = true -- a list saved before LOLA noted that
+  end
   return db
 end
 
@@ -207,6 +210,11 @@ function LootRolls.Locked()
   return sr ~= nil and sr.locked ~= nil and now() - sr.locked < LOCK_TIME
 end
 
+local function sayOpen(sr)
+  local items = sr.max == 1 and "item" or "items"
+  Loot.Say(("Soft reserves are open, %d %s each. %s"):format(sr.max, items, SoftRes.HowTo(sr)))
+end
+
 -- Import(text) -> ok, note: soft reserves pasted on the Soft reserves tab replace the old; what raiders whispered stays
 function LootRolls.Import(text)
   if LootRolls.Locked() then
@@ -235,6 +243,9 @@ function LootRolls.Import(text)
     )
   elseif old and old.open and sr.at - (old.at or 0) < LOCK_TIME then
     sr.open, sr.max = true, sr.max or old.max
+    if sr.max ~= old.max then
+      sayOpen(sr) -- the raid was told another number
+    end
   end
   for player, n in pairs(sr.plus) do -- +1s softres.it keeps: the larger counts
     db.plus[player] = math.max(db.plus[player] or 0, n)
@@ -296,14 +307,25 @@ end
 
 -- by whisper --------------------------------------------------------------------------------------------------------
 
--- SRMax() -> how many items each may reserve: softres.it's number, else the one picked on the tab
+-- SRMax() -> how many items each may reserve: softres.it's number, else the one picked for this list, else the most
+-- anyone on the list has (a CSV, or a list saved without the number); without a list, the one picked last
 function LootRolls.SRMax()
   local db = LootRolls.DB()
-  return db.sr and db.sr.max or db.srMax or 2
+  local sr = db.sr
+  if sr and (sr.max or sr.picked) then
+    return sr.max or sr.picked
+  end
+  local most = sr and SoftRes.Most(sr) or 0
+  return most > 0 and most or db.srMax or 2
 end
 
 function LootRolls.SetSRMax(n)
-  LootRolls.DB().srMax = n
+  local db = LootRolls.DB()
+  if db.sr then
+    db.sr.picked = n
+  else
+    db.srMax = n
+  end
   changed()
 end
 
@@ -320,7 +342,7 @@ function LootRolls.OpenSR()
     return
   end
   sr.open, sr.max, sr.locked = true, max, nil
-  Loot.Say(("Soft reserves are open, %d %s each. %s"):format(max, max == 1 and "item" or "items", SoftRes.HowTo(sr)))
+  sayOpen(sr)
   changed()
 end
 

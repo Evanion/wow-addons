@@ -142,6 +142,21 @@ describe("Soft reserves by whisper", function()
     assert.truthy(whisper(BRYN, "!sr"):find("not reserved anything. Whisper me !sr and link up to 2 items", 1, true))
   end)
 
+  it("takes the number from the list when the page did not say it", function()
+    ns.LootRolls.Import(page("a", { [WREN] = { 11 }, [BRYN] = { 12 } }, 1))
+    db.sr.max, db.sr.pageMax, db.sr.paged = nil, nil, nil -- saved by an older LOLA: only what each reserved
+    ns.LootRolls.OpenSR()
+    assert.truthy(said[1]:find("open, 1 item each. Whisper me !sr and link the item to reserve.", 1, true))
+    ns.LootRolls.ClearSR()
+    ns.LootRolls.Import("ID,Attendee\n11,Wren Alder\n12,Wren Alder\n11,Bryn Oake\n")
+    assert.equal(2, ns.LootRolls.SRMax())
+    ns.LootRolls.SetSRMax(3) -- the one picked for this list wins
+    ns.LootRolls.OpenSR()
+    assert.truthy(said[2]:find("open, 3 items each", 1, true))
+    ns.LootRolls.Import(page("a", { [WREN] = { 11 } }, 1))
+    assert.truthy(said[3]:find("open, 1 item each", 1, true)) -- the page says another number: the raid hears it
+  end)
+
   it("sends the raid the list once for many whispers", function()
     ns.LootRolls.OpenSR()
     ns.LootRolls.Whispered("!sr " .. linked(11), WREN)

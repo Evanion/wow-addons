@@ -746,7 +746,7 @@ local function srState(db)
       open = sr and sr.open,
       locked = ns.LootRolls.Locked() and date("%H:%M", sr.locked) or nil,
       max = ns.LootRolls.SRMax(),
-      page = sr and sr.paged and sr.max ~= nil,
+      page = sr and sr.pageMax ~= nil,
       n = n,
     }
   end

@@ -5,7 +5,8 @@
 --   SoftRes.Read(text, inflate) -> sr, or nil and why
 --     sr = { id, url, t, by = { [player] = { [itemId] = times } }, names = { [lower name] = player },
 --            items = { [itemId] = { player, ... } }, hard = { [itemId] = { for, note } }, plus = { [player] = n },
---            count, players, max, paged }   max: how many each may reserve, when the page says; paged: read from it
+--            count, players, max, pageMax, paged }   max: how many each may have; pageMax: the page's number, when it
+--            says one; paged: read from a page
 --   SoftRes.Who(sr, id) -> { player, ... }, by name    SoftRes.Of(sr, player) -> { { id, times } }, by id
 --   SoftRes.Relink(sr, raid, classes) -> { { typed, name } } newly matched: a reserver who is not in the raid under the
 --                                  name they typed gets their raider's, when only one fits (sr.typed[name] = typed)
@@ -15,6 +16,7 @@
 --   SoftRes.Reminder(sr, raid, locked) -> the lines for raid chat: who has no reserve, the page, and !sr
 --   Reserves by whisper ("!sr" and item links), kept apart so that a new paste does not lose them:
 --   SoftRes.Empty() -> sr with nothing in it           SoftRes.Linked(text) -> the item ids linked in it, each once
+--   SoftRes.Most(sr) -> the most items one player has reserved, 0 when nobody has
 --   SoftRes.Whisper(sr, player, ids, t): these are their reserves now (sr.whispers[player] = { ids, t, page, typed })
 --   SoftRes.Carry(sr, old, t) -> changed, lost: the whispers of the list before it go on top of a new paste.
 --     changed: whose reserves on the page are newer; lost: how many whispers were for another raid's page
@@ -236,7 +238,8 @@ local function fromData(data)
   sr.url = type(meta.url) == "string" and meta.url or (sr.id and ("https://softres.it/raid/" .. sr.id)) or nil
   sr.t = tonumber(meta.updated_at or meta.updatedAt)
   local max = tonumber(meta.maxReservesPerPlayer)
-  sr.max = max and max > 0 and math.floor(max) or nil
+  sr.pageMax = max and max > 0 and math.floor(max) or nil
+  sr.max = sr.pageMax
   for _, e in ipairs(data.softreserves) do
     if type(e) == "table" and type(e.name) == "string" then
       for _, it in ipairs(type(e.items) == "table" and e.items or {}) do
@@ -382,6 +385,18 @@ local WHISPER_TIME = 12 * 3600 -- an older whisper was for another raid
 
 function SoftRes.Empty()
   return new()
+end
+
+function SoftRes.Most(sr)
+  local most = 0
+  for _, items in pairs(sr.by) do
+    local n = 0
+    for _, times in pairs(items) do
+      n = n + times
+    end
+    most = math.max(most, n)
+  end
+  return most
 end
 
 function SoftRes.Linked(text)
